@@ -1,0 +1,35 @@
+version = 0.1
+
+[default.build]
+use_container = false
+# Opcional: cambia la carpeta de compilación para evitar problemas con OneDrive
+# build_dir = "C:\\dev\\sam-build"
+
+[default.deploy]
+stack_name = "safetrade"
+s3_prefix = "safetrade"
+region = "us-east-1"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+profile = "default"
+parameter_overrides = [
+  "DbSecretArn=arn:aws:secretsmanager:us-east-1:355202574237:secret:pg_safetrade-Lt6iku",
+  "LambdaSubnetIds=\"subnet-0770a47f0efcc6e85,subnet-0938a8b3fd61e50ca,subnet-00df5cb390b117961\"",
+  "LambdaSecurityGroupIds=\"sg-0afbb29e50eea75fd\"",
+  "Psycopg2LayerArn=arn:aws:lambda:us-east-1:355202574237:layer:psycopg2:4"
+]
+
+[default.deploy.parameters]
+stack_name = "safetrade"
+resolve_s3 = true
+s3_prefix = "safetrade"
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "DbSecretArn=\"arn:aws:secretsmanager:us-east-1:355202574237:secret:pg_safetrade-Lt6iku\" LambdaSubnetIds=\"subnet-0770a47f0efcc6e85,subnet-0938a8b3fd61e50ca,subnet-00df5cb390b117961\" LambdaSecurityGroupIds=\"sg-0afbb29e50eea75fd\" Psycopg2LayerArn=\"arn:aws:lambda:us-east-1:355202574237:layer:psycopg2:4\""
+image_repositories = []
+profile = "safetrade"
+disable_rollback = true
+confirm_changeset = true
+
+[default.global.parameters]
+region = "us-east-1"

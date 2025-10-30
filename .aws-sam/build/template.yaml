@@ -1,0 +1,183 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: CRUD con AWS Lambda + API Gateway + PostgreSQL (Python 3.12)
+Parameters:
+  DbSecretArn:
+    Type: String
+    Default: arn:aws:secretsmanager:us-east-1:355202574237:secret:pg_safetrade-Lt6iku
+    Description: ARN del Secret en Secrets Manager con las credenciales de Postgres
+  LambdaSubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Default: subnet-0770a47f0efcc6e85,subnet-0938a8b3fd61e50ca,subnet-00df5cb390b117961
+    Description: Subnets privadas donde corre la Lambda
+  LambdaSecurityGroupIds:
+    Type: List<AWS::EC2::SecurityGroup::Id>
+    Default: sg-0afbb29e50eea75fd
+    Description: SG que usa la Lambda
+  Psycopg2LayerArn:
+    Type: String
+    Default: arn:aws:lambda:us-east-1:355202574237:layer:psycopg2:4
+    Description: ARN del layer de psycopg2 (opcional)
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 165
+    MemorySize: 256
+    Tracing: Active
+    Environment:
+      Variables:
+        DB_SECRET_ARN:
+          Ref: DbSecretArn
+        PG_READ_TIMEOUT: '5'
+        PG_WRITE_TIMEOUT: '10'
+Resources:
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+        - '*'
+        AllowHeaders:
+        - '*'
+        AllowMethods:
+        - GET
+        - POST
+        - PUT
+        - DELETE
+  CrudFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: CrudFunction
+      Handler: app.handler
+      Layers:
+      - Ref: Psycopg2LayerArn
+      Policies:
+      - Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action:
+          - secretsmanager:GetSecretValue
+          Resource:
+            Ref: DbSecretArn
+      VpcConfig:
+        SubnetIds:
+          Ref: LambdaSubnetIds
+        SecurityGroupIds:
+          Ref: LambdaSecurityGroupIds
+      Events:
+        UsersCreate:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /users
+            Method: POST
+        UsersList:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /users
+            Method: GET
+        UsersGet:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /users/{id}
+            Method: GET
+        UsersUpdate:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /users/{id}
+            Method: PUT
+        UsersDelete:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /users/{id}
+            Method: DELETE
+        TradeUpdatesCreate:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /trade-updates
+            Method: POST
+        TradeUpdatesList:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /trade-updates
+            Method: GET
+        TradeUpdatesGet:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /trade-updates/{id}
+            Method: GET
+        TradeUpdatesUpdate:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /trade-updates/{id}
+            Method: PUT
+        TradeUpdatesDelete:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /trade-updates/{id}
+            Method: DELETE
+        TradeCreate:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /trade
+            Method: POST
+        TradeList:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /trade
+            Method: GET
+        TradeGet:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /trade/{id}
+            Method: GET
+        TradeUpdate:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /trade/{id}
+            Method: PUT
+        TradeDelete:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /trade/{id}
+            Method: DELETE
+    Metadata:
+      SamResourceId: CrudFunction
+Outputs:
+  ApiId:
+    Description: ID del HttpApi
+    Value:
+      Ref: Api
+  ApiUrl:
+    Description: URL base del API
+    Value:
+      Fn::Sub: https://${Api}.execute-api.${AWS::Region}.amazonaws.com

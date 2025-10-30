@@ -1,0 +1,63 @@
+{
+    "FunctionName": "safetrade-CrudFunction-6Wn0KFhJMPzV",
+    "FunctionArn": "arn:aws:lambda:us-east-1:355202574237:function:safetrade-CrudFunction-6Wn0KFhJMPzV",
+    "Runtime": "python3.12",
+    "Role": "arn:aws:iam::355202574237:role/safetrade-CrudFunctionRole-gNaIZ8F2KBCh",
+    "Handler": "app.handler",
+    "CodeSize": 3335,
+    "Description": "",
+    "Timeout": 165,
+    "MemorySize": 256,
+    "LastModified": "2025-10-29T19:10:42.000+0000",
+    "CodeSha256": "kMJu+LEV5NXm4/g0xawWuC28ObqIlNcEjVzjRxeiHVA=",
+    "Version": "$LATEST",
+    "VpcConfig": {
+        "SubnetIds": [
+            "subnet-0770a47f0efcc6e85",
+            "subnet-0938a8b3fd61e50ca",
+            "subnet-00df5cb390b117961"
+        ],
+        "SecurityGroupIds": [
+            "sg-0afbb29e50eea75fd"
+        ],
+        "VpcId": "vpc-03d6f82bb7119834a",
+        "Ipv6AllowedForDualStack": false
+    },
+    "Environment": {
+        "Variables": {
+            "PG_WRITE_TIMEOUT": "10",
+            "PG_READ_TIMEOUT": "5",
+            "DB_SECRET_ARN": "arn:aws:secretsmanager:us-east-1:355202574237:secret:pg_safetrade-Lt6iku"
+        }
+    },
+    "TracingConfig": {
+        "Mode": "Active"
+    },
+    "RevisionId": "470931de-b35c-44a4-94b6-a5a722b642a0",
+    "Layers": [
+        {
+            "Arn": "arn:aws:lambda:us-east-1:355202574237:layer:psycopg2:4",
+            "CodeSize": 3027366
+        }
+    ],
+    "State": "Active",
+    "LastUpdateStatus": "Successful",
+    "PackageType": "Zip",
+    "Architectures": [
+        "x86_64"
+    ],
+    "EphemeralStorage": {
+        "Size": 512
+    },
+    "SnapStart": {
+        "ApplyOn": "None",
+        "OptimizationStatus": "Off"
+    },
+    "RuntimeVersionConfig": {
+        "RuntimeVersionArn": "arn:aws:lambda:us-east-1::runtime:644f999c44288c3dd580a0b58d0576fe347ce4d089106e2c52ed35b626e0fb3c"
+    },
+    "LoggingConfig": {
+        "LogFormat": "Text",
+        "LogGroup": "/aws/lambda/safetrade-CrudFunction-6Wn0KFhJMPzV"
+    }
+}
