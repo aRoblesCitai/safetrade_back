@@ -120,12 +120,12 @@ def handler(event, context):
                     if trader_id:
                         cur.execute(
                             "INSERT INTO public.\"channel\"(trader_id, is_premium) VALUES (%s, %s) RETURNING channel_id;",
-                            (trader_id, 0)
+                            (trader_id, False)
                         )
                         cur.fetchone()
                         cur.execute(
                             "INSERT INTO public.\"channel\"(trader_id, is_premium) VALUES (%s, %s) RETURNING channel_id;",
-                            (trader_id, 1)
+                            (trader_id, True)
                         )
                         cur.fetchone()
 
