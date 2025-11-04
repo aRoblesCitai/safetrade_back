@@ -17,7 +17,9 @@ parameter_overrides = [
   "DbSecretArn=arn:aws:secretsmanager:us-east-1:355202574237:secret:pg_safetrade-Lt6iku",
   "LambdaSubnetIds=\"subnet-0770a47f0efcc6e85,subnet-0938a8b3fd61e50ca,subnet-00df5cb390b117961\"",
   "LambdaSecurityGroupIds=\"sg-0afbb29e50eea75fd\"",
-  "Psycopg2LayerArn=arn:aws:lambda:us-east-1:355202574237:layer:psycopg2:4"
+  "Psycopg2LayerArn=arn:aws:lambda:us-east-1:355202574237:layer:psycopg2:4",
+  "CognitoUserPoolId=\"us-east-1_yQDvL33XE\"",
+  "CognitoAppClientId=\"7a6hj8ne1l5d1e68dpd49hn9m4\""
 ]
 
 [default.deploy.parameters]
@@ -25,7 +27,7 @@ stack_name = "safetrade"
 resolve_s3 = true
 s3_prefix = "safetrade"
 capabilities = "CAPABILITY_IAM"
-parameter_overrides = "DbSecretArn=\"arn:aws:secretsmanager:us-east-1:355202574237:secret:pg_safetrade-Lt6iku\" LambdaSubnetIds=\"subnet-0770a47f0efcc6e85,subnet-0938a8b3fd61e50ca,subnet-00df5cb390b117961\" LambdaSecurityGroupIds=\"sg-0afbb29e50eea75fd\" Psycopg2LayerArn=\"arn:aws:lambda:us-east-1:355202574237:layer:psycopg2:4\""
+parameter_overrides = "DbSecretArn=\"arn:aws:secretsmanager:us-east-1:355202574237:secret:pg_safetrade-Lt6iku\" LambdaSubnetIds=\"subnet-0770a47f0efcc6e85,subnet-0938a8b3fd61e50ca,subnet-00df5cb390b117961\" LambdaSecurityGroupIds=\"sg-0afbb29e50eea75fd\" CognitoUserPoolId=\"us-east-1_v35RPJW4s\" CognitoAppClientId=\"6eb4q8iu0m6r68qnm8detk6m0m\" Psycopg2LayerArn=\"arn:aws:lambda:us-east-1:355202574237:layer:psycopg2:4\""
 image_repositories = []
 profile = "safetrade"
 disable_rollback = true

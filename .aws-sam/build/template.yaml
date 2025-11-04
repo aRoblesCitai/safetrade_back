@@ -14,6 +14,14 @@ Parameters:
     Type: List<AWS::EC2::SecurityGroup::Id>
     Default: sg-0afbb29e50eea75fd
     Description: SG que usa la Lambda
+  CognitoUserPoolId:
+    Type: String
+    Default: us-east-1_yQDvL33XE
+    Description: ID del User Pool de Cognito (ej. us-east-1_XXXXXXXX)
+  CognitoAppClientId:
+    Type: String
+    Default: 7a6hj8ne1l5d1e68dpd49hn9m4
+    Description: ID del App Client de Cognito (audience para JWT)
   Psycopg2LayerArn:
     Type: String
     Default: arn:aws:lambda:us-east-1:355202574237:layer:psycopg2:4
@@ -44,6 +52,103 @@ Resources:
         - POST
         - PUT
         - DELETE
+        - OPTIONS
+      Auth:
+        Authorizers:
+          CognitoAuthorizer:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer:
+                Fn::Sub: https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}
+              audience:
+              - Ref: CognitoAppClientId
+        DefaultAuthorizer: CognitoAuthorizer
+  PostAuthenticationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: PostAuthenticationFunction
+      Handler: handler.handler
+      Runtime: python3.12
+      Timeout: 30
+      MemorySize: 256
+      Layers:
+      - Ref: Psycopg2LayerArn
+      Environment:
+        Variables:
+          DB_SECRET_ARN:
+            Ref: DbSecretArn
+      Policies:
+      - Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action: secretsmanager:GetSecretValue
+          Resource:
+            Ref: DbSecretArn
+        - Effect: Allow
+          Action:
+          - logs:CreateLogGroup
+          - logs:CreateLogStream
+          - logs:PutLogEvents
+          Resource: '*'
+      VpcConfig:
+        SubnetIds:
+          Ref: LambdaSubnetIds
+        SecurityGroupIds:
+          Ref: LambdaSecurityGroupIds
+    Metadata:
+      SamResourceId: PostAuthenticationFunction
+  AllowCognitoInvokePostAuthentication:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Ref: PostAuthenticationFunction
+      Principal: cognito-idp.amazonaws.com
+      SourceArn:
+        Fn::Sub: arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${CognitoUserPoolId}
+  PostConfirmationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: PostConfirmationFunction
+      Handler: handler.handler
+      Runtime: python3.12
+      Timeout: 30
+      MemorySize: 256
+      Layers:
+      - Ref: Psycopg2LayerArn
+      Environment:
+        Variables:
+          DB_SECRET_ARN:
+            Ref: DbSecretArn
+      Policies:
+      - Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action: secretsmanager:GetSecretValue
+          Resource:
+            Ref: DbSecretArn
+        - Effect: Allow
+          Action:
+          - logs:CreateLogGroup
+          - logs:CreateLogStream
+          - logs:PutLogEvents
+          Resource: '*'
+      VpcConfig:
+        SubnetIds:
+          Ref: LambdaSubnetIds
+        SecurityGroupIds:
+          Ref: LambdaSecurityGroupIds
+    Metadata:
+      SamResourceId: PostConfirmationFunction
+  AllowCognitoInvokePostConfirmationV5:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Ref: PostConfirmationFunction
+      Principal: cognito-idp.amazonaws.com
+      SourceArn:
+        Fn::Sub: arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${CognitoUserPoolId}
   CrudFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -59,6 +164,7 @@ Resources:
           - secretsmanager:GetSecretValue
           Resource:
             Ref: DbSecretArn
+      - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
       VpcConfig:
         SubnetIds:
           Ref: LambdaSubnetIds
@@ -170,6 +276,20 @@ Resources:
               Ref: Api
             Path: /trade/{id}
             Method: DELETE
+        TradeChannelGet:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /trade-channel/{id}
+            Method: GET
+        AssetsGet:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /assets
+            Method: GET
     Metadata:
       SamResourceId: CrudFunction
 Outputs:
