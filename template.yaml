@@ -13,6 +13,16 @@ Parameters:
     Default: "subnet-0770a47f0efcc6e85,subnet-0938a8b3fd61e50ca,subnet-00df5cb390b117961"
     Description: Subnets privadas donde corre la Lambda
 
+  PublicSubnetId:
+    Type: AWS::EC2::Subnet::Id
+    Default: "subnet-0770a47f0efcc6e85"
+    Description: Subnet pública para NAT Gateway (debe tener Internet Gateway)
+
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Default: "vpc-03d6f82bb7119834a"
+    Description: ID del VPC
+
   LambdaSecurityGroupIds:
     Type: List<AWS::EC2::SecurityGroup::Id>
     Default: "sg-0afbb29e50eea75fd"
@@ -62,6 +72,7 @@ Resources:
               audience:
                 - !Ref CognitoAppClientId
         DefaultAuthorizer: CognitoAuthorizer
+
   PostAuthenticationFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -90,6 +101,7 @@ Resources:
       VpcConfig:
         SubnetIds: !Ref LambdaSubnetIds
         SecurityGroupIds: !Ref LambdaSecurityGroupIds
+
   AllowCognitoInvokePostAuthentication:
     Type: AWS::Lambda::Permission
     Properties:
@@ -126,6 +138,7 @@ Resources:
       VpcConfig:
         SubnetIds: !Ref LambdaSubnetIds
         SecurityGroupIds: !Ref LambdaSecurityGroupIds
+
   AllowCognitoInvokePostConfirmationV5:
     Type: AWS::Lambda::Permission
     Properties:
@@ -141,15 +154,25 @@ Resources:
       Handler: app.handler
       Layers:
         - !Ref Psycopg2LayerArn
+      Environment:
+        Variables:
+          DB_SECRET_ARN: !Ref DbSecretArn
+          PG_READ_TIMEOUT: "5"
+          PG_WRITE_TIMEOUT: "10"
+          # SNS Topic para notificaciones asíncronas
+          TRADE_NOTIFICATION_TOPIC_ARN: !Ref TradeNotificationTopic
       Policies:
-        # Política inline para Secrets Manager
         - Version: '2012-10-17'
           Statement:
             - Effect: Allow
               Action:
                 - secretsmanager:GetSecretValue
               Resource: !Ref DbSecretArn
-        # Política gestionada para acceso a la VPC
+            # Permiso para publicar en SNS
+            - Effect: Allow
+              Action:
+                - sns:Publish
+              Resource: !Ref TradeNotificationTopic
         - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
       VpcConfig:
         SubnetIds: !Ref LambdaSubnetIds
@@ -203,9 +226,380 @@ Resources:
         TradeChannelGet:
           Type: HttpApi
           Properties: { ApiId: !Ref Api, Path: "/trade-channel/{id}", Method: GET }
+        ChannelsGet:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: "/channels/{id}", Method: GET }
         AssetsGet:
           Type: HttpApi
           Properties: { ApiId: !Ref Api, Path: "/assets", Method: GET }
+        CountriesGet:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: "/countries", Method: GET }
+        # NEW: endpoints para publicaciones por canal (histórico + create)
+        ChannelPostsList:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: "/channels/{channelId}/posts", Method: GET }
+        ChannelPostsCreate:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: "/channels/{channelId}/posts", Method: POST }
+
+  # ======== NUEVO: WebSocket API v2 (tiempo real) ========
+  WebSocketApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: safetrade-ws
+      ProtocolType: WEBSOCKET
+      RouteSelectionExpression: "$request.body.action"
+
+  # Authorizer Lambda para validar JWT de Cognito en $connect
+  WsAuthFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/websocket/ws_auth/
+      Handler: handler.handler
+      Layers:
+        - !Ref Psycopg2LayerArn
+        - arn:aws:lambda:us-east-1:355202574237:layer:jose:1
+      Timeout: 20
+      MemorySize: 256
+      Environment:
+        Variables:
+          COGNITO_ISSUER: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+          COGNITO_AUDIENCE: !Ref CognitoAppClientId
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: "*"
+
+  # $connect/$disconnect/$default handlers (persisten connectionId en Postgres, NO Dynamo)
+  WsConnectFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/websocket/ws_connect/
+      Handler: handler.handler
+      Layers:
+        - !Ref Psycopg2LayerArn
+      Timeout: 20
+      MemorySize: 256
+      Environment:
+        Variables:
+          DB_SECRET_ARN: !Ref DbSecretArn
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Ref DbSecretArn
+            - Effect: Allow
+              Action: execute-api:ManageConnections
+              Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: "*"
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+      VpcConfig:
+        SubnetIds: !Ref LambdaSubnetIds
+        SecurityGroupIds: !Ref LambdaSecurityGroupIds
+
+  WsDisconnectFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/websocket/ws_disconnect/
+      Handler: handler.handler
+      Layers:
+        - !Ref Psycopg2LayerArn
+      Timeout: 20
+      MemorySize: 256
+      Environment:
+        Variables:
+          DB_SECRET_ARN: !Ref DbSecretArn
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Ref DbSecretArn
+            - Effect: Allow
+              Action: execute-api:ManageConnections
+              Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: "*"
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+      VpcConfig:
+        SubnetIds: !Ref LambdaSubnetIds
+        SecurityGroupIds: !Ref LambdaSecurityGroupIds
+
+  WsDefaultFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/websocket/ws_default/
+      Handler: handler.handler
+      Timeout: 10
+      MemorySize: 256
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: execute-api:ManageConnections
+              Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: "*"
+
+  # Ruta para suscripción a canal (actualiza channel_id para el connectionId en Postgres)
+  WsSubscribeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/websocket/ws_subscribe/
+      Handler: handler.handler
+      Layers:
+        - !Ref Psycopg2LayerArn
+      Timeout: 20
+      MemorySize: 256
+      Environment:
+        Variables:
+          DB_SECRET_ARN: !Ref DbSecretArn
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Ref DbSecretArn
+            - Effect: Allow
+              Action: execute-api:ManageConnections
+              Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: "*"
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+      VpcConfig:
+        SubnetIds: !Ref LambdaSubnetIds
+        SecurityGroupIds: !Ref LambdaSecurityGroupIds
+
+  # Integrations
+  WsConnectIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref WebSocketApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsConnectFunction.Arn}/invocations
+
+  WsDisconnectIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref WebSocketApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsDisconnectFunction.Arn}/invocations
+
+  WsDefaultIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref WebSocketApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsDefaultFunction.Arn}/invocations
+
+  WsSubscribeIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref WebSocketApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsSubscribeFunction.Arn}/invocations
+
+  # Authorizer REQUEST para $connect (Lambda)
+  WsLambdaAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref WebSocketApi
+      AuthorizerType: REQUEST
+      Name: WsJwtAuthorizer
+      AuthorizerUri: !Sub arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsAuthFunction.Arn}/invocations
+      IdentitySource:
+        - route.request.header.Authorization
+
+  # Routes
+  WsRouteConnect:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref WebSocketApi
+      RouteKey: $connect
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref WsLambdaAuthorizer
+      Target: !Sub integrations/${WsConnectIntegration}
+
+  WsRouteDisconnect:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref WebSocketApi
+      RouteKey: $disconnect
+      Target: !Sub integrations/${WsDisconnectIntegration}
+
+  WsRouteDefault:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref WebSocketApi
+      RouteKey: $default
+      Target: !Sub integrations/${WsDefaultIntegration}
+
+  WsRouteSubscribe:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref WebSocketApi
+      RouteKey: subscribe
+      Target: !Sub integrations/${WsSubscribeIntegration}
+
+  # Deployment & Stage ($default)
+  WsDeployment:
+    Type: AWS::ApiGatewayV2::Deployment
+    DependsOn:
+      - WsRouteConnect
+      - WsRouteDisconnect
+      - WsRouteDefault
+      - WsRouteSubscribe
+    Properties:
+      ApiId: !Ref WebSocketApi
+
+  WsStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref WebSocketApi
+      StageName: $default
+      DeploymentId: !Ref WsDeployment
+      AutoDeploy: true
+
+  # Permisos para que API Gateway invoque las Lambdas WS
+  WsConnectPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref WsConnectFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*/$connect
+
+  WsDisconnectPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref WsDisconnectFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*/$disconnect
+
+  WsDefaultPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref WsDefaultFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*/$default
+
+  WsSubscribePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref WsSubscribeFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*/subscribe
+
+  # NEW: Permiso para que API Gateway invoque el Authorizer Lambda
+  WsAuthPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref WsAuthFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/authorizers/${WsLambdaAuthorizer}
+
+  # ---------- NAT Gateway para permitir acceso a internet desde VPC ----------
+  NatGatewayEIP:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      Tags:
+        - Key: Name
+          Value: safetrade-nat-eip
+
+  NatGateway:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      AllocationId: !GetAtt NatGatewayEIP.AllocationId
+      SubnetId: !Ref PublicSubnetId
+      Tags:
+        - Key: Name
+          Value: safetrade-nat-gateway
+
+  # Route Table para las subnets privadas
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VpcId
+      Tags:
+        - Key: Name
+          Value: safetrade-private-rt
+
+  PrivateRoute:
+    Type: AWS::EC2::Route
+    DependsOn: NatGateway
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway
+
+  # ---------- SNS Topic para notificaciones WebSocket asíncronas ----------
+  TradeNotificationTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: safetrade-trade-notifications
+      DisplayName: SafeTrade Trade Notifications
+
+  # Lambda para enviar notificaciones WebSocket (SIN VPC - acceso directo a internet)
+  WsNotifierFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/websocket/ws_notifier/
+      Handler: handler.handler
+      Timeout: 30
+      MemorySize: 256
+      Environment:
+        Variables:
+          WEBSOCKET_API_ENDPOINT: !Sub "https://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/$default"
+          DB_SECRET_ARN: !Ref DbSecretArn
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: execute-api:ManageConnections
+              Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Ref DbSecretArn
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: "*"
+      Events:
+        SNSEvent:
+          Type: SNS
+          Properties:
+            Topic: !Ref TradeNotificationTopic
 
 Outputs:
   ApiId:
@@ -214,3 +608,17 @@ Outputs:
   ApiUrl:
     Description: URL base del API
     Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com"
+  # NEW
+  WebSocketApiId:
+    Description: ID del WebSocket API
+    Value: !Ref WebSocketApi
+  WebSocketUrl:
+    Description: URL del WebSocket (con stage $default)
+    Value: !Sub "wss://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/$default"
+  NatGatewayId:
+    Description: ID del NAT Gateway
+    Value: !Ref NatGateway
+  NatGatewayEIP:
+    Description: Elastic IP del NAT Gateway
+    Value: !Ref NatGatewayEIP
+

@@ -1,6 +1,98 @@
 import re
+import os
+import json
+import boto3
+from decimal import Decimal
 from utils import parse_body, resp
 from db import fetch_all, fetch_one, execute, execute_returning, _get_conn
+
+# ---------- WebSocket helper ----------
+def _notify_websocket_subscribers(channel_id, payload):
+    """
+    Notifica a todos los usuarios suscritos a un canal via WebSocket.
+    
+    Args:
+        channel_id: El ID del canal
+        payload: El objeto a enviar (se serializará a JSON)
+    """
+    try:
+        ws_endpoint = os.environ.get("WEBSOCKET_API_ENDPOINT")
+        if not ws_endpoint:
+            print("WEBSOCKET_API_ENDPOINT no configurado, saltando notificación WS")
+            return
+        
+        # Obtener conexiones activas suscritas a este canal
+        conn = _get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT connection_id 
+                FROM ws_connections 
+                WHERE channel_id = %s 
+                AND last_ping > NOW() - INTERVAL '2 hours'
+                """,
+                (channel_id,)
+            )
+            connections = [row[0] for row in cur.fetchall()]
+        
+        if not connections:
+            print(f"No hay conexiones activas para channel_id={channel_id}")
+            return
+        
+        # Serializar payload (manejar Decimal y datetime)
+        def _default_serializer(obj):
+            if isinstance(obj, Decimal):
+                return float(obj)
+            if hasattr(obj, 'isoformat'):
+                return obj.isoformat()
+            raise TypeError(f"Object of type {type(obj)} is not JSON serializable")
+        
+        message = json.dumps(payload, default=_default_serializer).encode('utf-8')
+        
+        # Construir endpoint correcto para API Gateway Management API
+        # Formato: https://{api-id}.execute-api.{region}.amazonaws.com/{stage}
+        ws_api_id = ws_endpoint.split('.')[0].replace('wss://', '').replace('https://', '')
+        region = os.environ.get('AWS_REGION', 'us-east-1')
+        mgmt_endpoint = f'https://{ws_api_id}.execute-api.{region}.amazonaws.com/$default'
+        
+        print(f"WebSocket Management API endpoint: {mgmt_endpoint}")
+        
+        # Enviar a cada conexión con timeout más largo para VPC
+        import botocore.config
+        apigw_mgmt = boto3.client(
+            'apigatewaymanagementapi',
+            endpoint_url=mgmt_endpoint,
+            config=botocore.config.Config(
+                connect_timeout=10,
+                read_timeout=10,
+                retries={'max_attempts': 2}
+            )
+        )
+        
+        stale_connections = []
+        for conn_id in connections:
+            try:
+                apigw_mgmt.post_to_connection(ConnectionId=conn_id, Data=message)
+                print(f"Mensaje enviado a connection_id={conn_id}")
+            except apigw_mgmt.exceptions.GoneException:
+                print(f"Conexión {conn_id} cerrada, marcando para limpieza")
+                stale_connections.append(conn_id)
+            except Exception as e:
+                print(f"Error enviando a {conn_id}: {e}")
+        
+        # Limpiar conexiones cerradas
+        if stale_connections:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "DELETE FROM ws_connections WHERE connection_id = ANY(%s)",
+                    (stale_connections,)
+                )
+            conn.commit()
+    except Exception as e:
+        # No fallar la petición si las notificaciones WebSocket fallan
+        print(f"Error en notificación WebSocket (no crítico): {e}")
+        import traceback
+        traceback.print_exc()
 
 # ---------- Tabla de rutas (método + regex) ----------
 ROUTES = []
@@ -126,10 +218,11 @@ def get_user(event, qs, params):
         return resp(404, {"message": "User no encontrado"})
     user_id = row.get("user_id")
     row_t = fetch_one(
-        """SELECT 1 FROM public."trader" WHERE user_id = %s;""",
+        """SELECT trader_id FROM public."trader" WHERE user_id = %s;""",
         (int(user_id),),
     )
-    row["is_trader"] = bool(row_t)
+    row["is_trader"] = True if row_t else False
+    row["trader_id"] = row_t["trader_id"] if row_t else None
     return resp(200, row)
 
 @route("PUT", r"/users/(?P<id>[^/]+)")
@@ -140,6 +233,8 @@ def update_user(event, qs, params):
         fields["email"] = data["email"]
     if "avatar_url" in data:
         fields["avatar_url"] = data["avatar_url"]
+    if "country_id" in data:
+        fields["country_id"] = int(data["country_id"]) if data["country_id"] is not None else None
     if not fields:
         return resp(400, {"message": "Nada que actualizar"})
     sets, p = [], []
@@ -148,7 +243,7 @@ def update_user(event, qs, params):
         p.append(v)
     p.append(str(params["id"]))
     sql = f'''UPDATE public."user" SET {", ".join(sets)} WHERE cognito_sub = %s
-              RETURNING user_id, cognito_sub, nickname, name, last_name, phone, email, created_at, updated_at;'''
+              RETURNING user_id, cognito_sub, nickname, name, last_name, phone, email, avatar_url, sex, country_id, created_at, updated_at;'''
     row = execute_returning(sql, p)
     if not row:
         return resp(404, {"message": "User no encontrado"})
@@ -371,6 +466,16 @@ def create_trade(event, qs, params):
     finally:
         conn.autocommit = prev_autocommit
 
+    # Notificar a usuarios suscritos via WebSocket
+    # DESHABILITADO: Causa timeout en VPC - considerar usar SNS/SQS para notificaciones asíncronas
+    # channel_id = trade_row.get("channel_id")
+    # if channel_id:
+    #     _notify_websocket_subscribers(channel_id, {
+    #         "type": "new_trade",
+    #         "trade": trade_row,
+    #         "details": created_details
+    #     })
+
     return resp(201, {"trade": trade_row, "details": created_details})
 
 @route("GET", r"/trade/(?P<id>\d+)")
@@ -470,6 +575,114 @@ def list_assets(event, qs, params):
         """
     )
     return resp(200, {"items": rows})
+
+# ---------- Handlers COUNTRIES ----------
+@route("GET", r"/countries")
+def list_countries(event, qs, params):
+    """
+    Retrieve all countries from the database.
+    
+    Returns:
+        dict: HTTP response with status 200 and a JSON body containing:
+            - items (list): List of country dictionaries with fields:
+                country_id, name_en, name_es, alpha2, alpha3, flag_url
+    """
+    rows = fetch_all(
+        """
+        SELECT country_id, name_en, name_es, alpha2, alpha3, flag_url
+        FROM public."country"
+        ORDER BY name_en ASC;
+        """
+    )
+    return resp(200, {"items": rows})
+
+# ---------- Handlers TRADER ----------
+@route("GET", r"/traders")
+def list_traders(event, qs, params):
+    """
+    Retrieve a paginated list of traders.
+    
+    Query Parameters:
+        limit (str, optional): Maximum number of traders to return. Defaults to "50"
+        user_id (str, optional): Filter by user_id
+        trader_type_id (str, optional): Filter by trader_type_id
+    """
+    limit = int(qs.get("limit", "50"))
+    filters, p = [], []
+    
+    if qs.get("user_id"):
+        filters.append("user_id = %s")
+        p.append(int(qs["user_id"]))
+    if qs.get("trader_type_id"):
+        filters.append("trader_type_id = %s")
+        p.append(int(qs["trader_type_id"]))
+    
+    where = (" WHERE " + " AND ".join(filters)) if filters else ""
+    sql = f"""
+        SELECT trader_id, user_id, trader_type_id, created_at, updated_at
+        FROM public."trader"
+        {where}
+        ORDER BY trader_id DESC
+        LIMIT %s;
+    """
+    p.append(limit)
+    rows = fetch_all(sql, tuple(p))
+    return resp(200, {"items": rows})
+
+@route("GET", r"/traders/(?P<id>\d+)")
+def get_trader(event, qs, params):
+    """Get a single trader by ID."""
+    row = fetch_one(
+        """
+        SELECT trader_id, user_id, trader_type_id, created_at, updated_at
+        FROM public."trader" WHERE trader_id = %s;
+        """,
+        (int(params["id"]),),
+    )
+    if not row:
+        return resp(404, {"message": "Trader no encontrado"})
+    return resp(200, row)
+
+@route("PUT", r"/traders/(?P<id>\d+)")
+def update_trader(event, qs, params):
+    """Update trader information."""
+    data = parse_body(event)
+    fields = {}
+    
+    if "user_id" in data:
+        fields["user_id"] = int(data["user_id"])
+    if "trader_type_id" in data:
+        fields["trader_type_id"] = int(data["trader_type_id"])
+    
+    if not fields:
+        return resp(400, {"message": "Nada que actualizar"})
+    
+    sets, p = [], []
+    for k, v in fields.items():
+        sets.append(f'"{k}" = %s')
+        p.append(v)
+    p.append(int(params["id"]))
+    
+    sql = f'''UPDATE public."trader" SET {", ".join(sets)} WHERE trader_id = %s
+              RETURNING trader_id, user_id, trader_type_id, created_at, updated_at;'''
+    row = execute_returning(sql, tuple(p))
+    if not row:
+        return resp(404, {"message": "Trader no encontrado"})
+    return resp(200, row)
+
+# ---------- Handlers channel ----------
+@route("GET", r"/channels/(?P<id>\d+)")
+def get_channel(event, qs, params):
+    row = fetch_all(
+        """
+        SELECT channel_id, trader_id, is_premium, created_at, updated_at
+        FROM public."channel" WHERE trader_id = %s;
+        """,
+        (int(params["id"]),),
+    )
+    if not row:
+        return resp(404, {"message": "Channel no encontrado"})
+    return resp(200, row)
 
 # ---------- Despachador ----------
 def dispatch(method, path):

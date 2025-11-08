@@ -9,7 +9,7 @@ log.setLevel(logging.INFO)
 
 def handler(event, context):
     # Se invoca en PostAuthentication_Authentication
-    log.info("Event: %s", json.dumps(event))
+    #log.info("Event: %s", json.dumps(event))
     if event.get("triggerSource") != "PostAuthentication_Authentication":
         return event
 
@@ -62,7 +62,6 @@ def handler(event, context):
             'SELECT email, name, last_name, phone, nickname, sex, avatar_url FROM public."user" WHERE cognito_sub = %s',
             (sub,)
         )
-
 
         if existing is None:
             # Create a dedicated DB connection and run inserts in a single transaction
@@ -142,7 +141,6 @@ def handler(event, context):
             finally:
                 if conn:
                     conn.close()
-
 
     except Exception:
         log.exception("Error procesando usuario post-authentication sub=%s", _short_id(sub))
