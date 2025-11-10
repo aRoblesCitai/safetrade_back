@@ -526,6 +526,44 @@ Resources:
           Ref: LambdaSecurityGroupIds
     Metadata:
       SamResourceId: WsSubscribeFunction
+  WsUnsubscribeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: WsUnsubscribeFunction
+      Handler: handler.handler
+      Layers:
+      - Ref: Psycopg2LayerArn
+      Timeout: 20
+      MemorySize: 256
+      Environment:
+        Variables:
+          DB_SECRET_ARN:
+            Ref: DbSecretArn
+      Policies:
+      - Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action: secretsmanager:GetSecretValue
+          Resource:
+            Ref: DbSecretArn
+        - Effect: Allow
+          Action: execute-api:ManageConnections
+          Resource:
+            Fn::Sub: arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*
+        - Effect: Allow
+          Action:
+          - logs:CreateLogGroup
+          - logs:CreateLogStream
+          - logs:PutLogEvents
+          Resource: '*'
+      - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+      VpcConfig:
+        SubnetIds:
+          Ref: LambdaSubnetIds
+        SecurityGroupIds:
+          Ref: LambdaSecurityGroupIds
+    Metadata:
+      SamResourceId: WsUnsubscribeFunction
   WsConnectIntegration:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -558,6 +596,14 @@ Resources:
       IntegrationType: AWS_PROXY
       IntegrationUri:
         Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsSubscribeFunction.Arn}/invocations
+  WsUnsubscribeIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId:
+        Ref: WebSocketApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri:
+        Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsUnsubscribeFunction.Arn}/invocations
   WsLambdaAuthorizer:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
@@ -604,6 +650,14 @@ Resources:
       RouteKey: subscribe
       Target:
         Fn::Sub: integrations/${WsSubscribeIntegration}
+  WsRouteUnsubscribe:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Ref: WebSocketApi
+      RouteKey: unsubscribe
+      Target:
+        Fn::Sub: integrations/${WsUnsubscribeIntegration}
   WsDeployment:
     Type: AWS::ApiGatewayV2::Deployment
     DependsOn:
@@ -611,6 +665,7 @@ Resources:
     - WsRouteDisconnect
     - WsRouteDefault
     - WsRouteSubscribe
+    - WsRouteUnsubscribe
     Properties:
       ApiId:
         Ref: WebSocketApi
@@ -659,6 +714,15 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn:
         Fn::Sub: arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*/subscribe
+  WsUnsubscribePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName:
+        Ref: WsUnsubscribeFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn:
+        Fn::Sub: arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*/unsubscribe
   WsAuthPermission:
     Type: AWS::Lambda::Permission
     Properties:

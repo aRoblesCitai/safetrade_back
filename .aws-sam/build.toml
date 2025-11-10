@@ -81,4 +81,13 @@ manifest_hash = ""
 packagetype = "Zip"
 functions = ["WsNotifierFunction"]
 
+[function_build_definitions.323b85b3-4b2b-4c92-9428-8d6b79ea2d1f]
+codeuri = "C:\\Users\\AndresRobles\\Desktop\\crud-pg\\src\\websocket\\ws_unsubscribe"
+runtime = "python3.12"
+architecture = "x86_64"
+handler = "handler.handler"
+manifest_hash = ""
+packagetype = "Zip"
+functions = ["WsUnsubscribeFunction"]
+
 [layer_build_definitions]

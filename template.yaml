@@ -13,11 +13,6 @@ Parameters:
     Default: "subnet-0770a47f0efcc6e85,subnet-0938a8b3fd61e50ca,subnet-00df5cb390b117961"
     Description: Subnets privadas donde corre la Lambda
 
-  PublicSubnetId:
-    Type: AWS::EC2::Subnet::Id
-    Default: "subnet-0770a47f0efcc6e85"
-    Description: Subnet pública para NAT Gateway (debe tener Internet Gateway)
-
   VpcId:
     Type: AWS::EC2::VPC::Id
     Default: "vpc-03d6f82bb7119834a"
@@ -409,6 +404,39 @@ Resources:
         SubnetIds: !Ref LambdaSubnetIds
         SecurityGroupIds: !Ref LambdaSecurityGroupIds
 
+  # Ruta para desuscripción de canal (elimina registro específico de ws_connections)
+  WsUnsubscribeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/websocket/ws_unsubscribe/
+      Handler: handler.handler
+      Layers:
+        - !Ref Psycopg2LayerArn
+      Timeout: 20
+      MemorySize: 256
+      Environment:
+        Variables:
+          DB_SECRET_ARN: !Ref DbSecretArn
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Ref DbSecretArn
+            - Effect: Allow
+              Action: execute-api:ManageConnections
+              Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: "*"
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+      VpcConfig:
+        SubnetIds: !Ref LambdaSubnetIds
+        SecurityGroupIds: !Ref LambdaSecurityGroupIds
+
   # Integrations
   WsConnectIntegration:
     Type: AWS::ApiGatewayV2::Integration
@@ -437,6 +465,13 @@ Resources:
       ApiId: !Ref WebSocketApi
       IntegrationType: AWS_PROXY
       IntegrationUri: !Sub arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsSubscribeFunction.Arn}/invocations
+
+  WsUnsubscribeIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref WebSocketApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsUnsubscribeFunction.Arn}/invocations
 
   # Authorizer REQUEST para $connect (Lambda)
   WsLambdaAuthorizer:
@@ -480,6 +515,13 @@ Resources:
       RouteKey: subscribe
       Target: !Sub integrations/${WsSubscribeIntegration}
 
+  WsRouteUnsubscribe:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref WebSocketApi
+      RouteKey: unsubscribe
+      Target: !Sub integrations/${WsUnsubscribeIntegration}
+
   # Deployment & Stage ($default)
   WsDeployment:
     Type: AWS::ApiGatewayV2::Deployment
@@ -488,6 +530,7 @@ Resources:
       - WsRouteDisconnect
       - WsRouteDefault
       - WsRouteSubscribe
+      - WsRouteUnsubscribe
     Properties:
       ApiId: !Ref WebSocketApi
 
@@ -532,6 +575,14 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*/subscribe
 
+  WsUnsubscribePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref WsUnsubscribeFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*/unsubscribe
+
   # NEW: Permiso para que API Gateway invoque el Authorizer Lambda
   WsAuthPermission:
     Type: AWS::Lambda::Permission
@@ -540,41 +591,6 @@ Resources:
       Action: lambda:InvokeFunction
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/authorizers/${WsLambdaAuthorizer}
-
-  # ---------- NAT Gateway para permitir acceso a internet desde VPC ----------
-  NatGatewayEIP:
-    Type: AWS::EC2::EIP
-    Properties:
-      Domain: vpc
-      Tags:
-        - Key: Name
-          Value: safetrade-nat-eip
-
-  NatGateway:
-    Type: AWS::EC2::NatGateway
-    Properties:
-      AllocationId: !GetAtt NatGatewayEIP.AllocationId
-      SubnetId: !Ref PublicSubnetId
-      Tags:
-        - Key: Name
-          Value: safetrade-nat-gateway
-
-  # Route Table para las subnets privadas
-  PrivateRouteTable:
-    Type: AWS::EC2::RouteTable
-    Properties:
-      VpcId: !Ref VpcId
-      Tags:
-        - Key: Name
-          Value: safetrade-private-rt
-
-  PrivateRoute:
-    Type: AWS::EC2::Route
-    DependsOn: NatGateway
-    Properties:
-      RouteTableId: !Ref PrivateRouteTable
-      DestinationCidrBlock: 0.0.0.0/0
-      NatGatewayId: !Ref NatGateway
 
   # ---------- VPC Endpoint para Lambda (permite invocar Lambda sin salir de VPC) ----------
   # Security Group para el VPC Endpoint (permite ingress desde las Lambdas)
@@ -654,12 +670,7 @@ Outputs:
   WebSocketUrl:
     Description: URL del WebSocket (con stage $default)
     Value: !Sub "wss://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/$default"
-  NatGatewayId:
-    Description: ID del NAT Gateway
-    Value: !Ref NatGateway
-  NatGatewayEIP:
-    Description: Elastic IP del NAT Gateway
-    Value: !Ref NatGatewayEIP
   LambdaVpcEndpointId:
     Description: ID del VPC Endpoint para Lambda
     Value: !Ref LambdaVpcEndpoint
+

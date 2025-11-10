@@ -35,7 +35,7 @@ def handler(event, context):
     else:
         payload = {
             "type": "unknown_action",
-            "message": "Ruta $default recibió un action no reconocido. Usa 'subscribe', 'ping' o 'echo'.",
+            "message": "Ruta $default recibió un action no reconocido. Usa 'subscribe', 'unsubscribe', 'ping' o 'echo'.",
             "received_action": action
         }
 

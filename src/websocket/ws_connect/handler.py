@@ -13,9 +13,16 @@ def _pg():
     _pg_conn.autocommit=True
     return _pg_conn
 def handler(event, context):
+    """
+    Maneja la conexión inicial del WebSocket.
+    No crea ninguna suscripción todavía - eso se hace con el action 'subscribe'.
+    """
     connection_id = event['requestContext']['connectionId']
     user_id = event['requestContext'].get('authorizer',{}).get('user_id','')
-    conn = _pg()
-    with conn.cursor() as cur:
-        cur.execute('INSERT INTO ws_connections(connection_id,user_id,connected_at) VALUES (%s,%s,NOW()) ON CONFLICT (connection_id) DO UPDATE SET user_id=EXCLUDED.user_id, connected_at=NOW();',(connection_id,user_id))
+    
+    # No insertamos nada aquí - las suscripciones se crean con el action subscribe
+    # Esto evita filas huérfanas sin channel_id
+    
+    print(f"WebSocket conectado: connection_id={connection_id}, user_id={user_id}")
+    
     return {'statusCode':200,'body':'connected'}
