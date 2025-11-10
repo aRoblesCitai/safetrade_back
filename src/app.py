@@ -166,8 +166,10 @@ def list_users(event, qs, params):
     limit = int(qs.get("limit", "50"))
     rows = fetch_all(
         """
-        SELECT user_id, cognito_sub, nickname, name, last_name, avatar_url, sex, phone, email, created_at, updated_at
-        FROM public."user"
+        SELECT user_id, name_es AS country_name, flag_url, cognito_sub, nickname, name, last_name, phone, email, avatar_url, sex, A.created_at, A.updated_at
+        FROM public."user" A
+        LEFT JOIN public."country" B
+        ON B.country_id = A.country_id
         ORDER BY user_id DESC
         LIMIT %s;
         """,
@@ -204,8 +206,10 @@ def create_user(event, qs, params):
 def get_user(event, qs, params):
     row = fetch_one(
         """
-        SELECT user_id, cognito_sub, nickname, name, last_name, phone, email, avatar_url, sex, created_at, updated_at
-        FROM public."user" WHERE cognito_sub = %s;
+        SELECT user_id, name_es AS country_name, flag_url, cognito_sub, nickname, name, last_name, phone, email, avatar_url, sex, A.created_at, A.updated_at
+        FROM public."user" A
+        LEFT JOIN public."country" B
+        ON B.country_id = A.country_id WHERE cognito_sub = %s;
         """,
         (str(params["id"]),),
     )
@@ -545,18 +549,53 @@ def delete_trade(event, qs, params):
 
 @route("GET", r"/trade-channel/(?P<id>\d+)")
 def get_trade_by_channel(event, qs, params):
-    row = fetch_all(
-        """
-        SELECT trade_id, channel_id, trade_type_id, product_id,
+    """
+    Get trades for a specific channel with filters and pagination.
+    
+    Query Parameters:
+        limit (int): Maximum number of trades to return (default: 50)
+        after_id (int): Cursor-based pagination - returns trades with ID > this value
+        trade_type_id (int): Filter by trade type
+        product_id (int): Filter by product
+        asset_id (int): Filter by asset
+        status_id (int): Filter by status
+        action (str): Filter by action (BUY, SELL)
+    """
+    limit = int(qs.get("limit", "50"))
+    after_id = qs.get("after_id")
+    
+    filters = ["channel_id = %s"]
+    params_list = [int(params["id"])]
+    
+    # Filtros opcionales
+    for key in ("trade_type_id", "product_id", "asset_id", "status_id"):
+        if qs.get(key) is not None:
+            filters.append(f"{key} = %s")
+            params_list.append(int(qs[key]))
+    
+    if qs.get("action"):
+        filters.append("action = %s")
+        params_list.append(qs["action"].upper())
+    
+    if after_id:
+        filters.append("trade_id > %s")
+        params_list.append(int(after_id))
+    
+    where = " WHERE " + " AND ".join(filters)
+    
+    sql = f"""
+        SELECT trade_id, channel_id, trade_type_id, product_id, status_id,
                action, confidence, stake, description,
                entry_price, stop_loss, created_at, updated_at, asset_id
-        FROM public.trade WHERE channel_id = %s;
-        """,
-        (int(params["id"]),),
-    )
-    if not row:
-        return resp(404, {"message": "Trade no encontrado"})
-    return resp(200, row)
+        FROM public.trade
+        {where}
+        ORDER BY trade_id DESC
+        LIMIT %s;
+    """
+    params_list.append(limit)
+    
+    rows = fetch_all(sql, tuple(params_list))
+    return resp(200, {"items": rows, "channel_id": int(params["id"])})
 
 # ---------- Handlers ASSETS ----------
 @route("GET", r"/assets")

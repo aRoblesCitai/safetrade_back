@@ -10,10 +10,6 @@ Parameters:
     Type: List<AWS::EC2::Subnet::Id>
     Default: subnet-0770a47f0efcc6e85,subnet-0938a8b3fd61e50ca,subnet-00df5cb390b117961
     Description: Subnets privadas donde corre la Lambda
-  PublicSubnetId:
-    Type: AWS::EC2::Subnet::Id
-    Default: subnet-0770a47f0efcc6e85
-    Description: "Subnet p\xFAblica para NAT Gateway (debe tener Internet Gateway)"
   VpcId:
     Type: AWS::EC2::VPC::Id
     Default: vpc-03d6f82bb7119834a
@@ -370,7 +366,7 @@ Resources:
       Handler: handler.handler
       Layers:
       - Ref: Psycopg2LayerArn
-      - arn:aws:lambda:us-east-1:355202574237:layer:jose:1
+      - arn:aws:lambda:us-east-1:355202574237:layer:jose:3
       Timeout: 20
       MemorySize: 256
       Environment:
@@ -397,12 +393,17 @@ Resources:
       Handler: handler.handler
       Layers:
       - Ref: Psycopg2LayerArn
+      - arn:aws:lambda:us-east-1:355202574237:layer:jose:3
       Timeout: 20
       MemorySize: 256
       Environment:
         Variables:
           DB_SECRET_ARN:
             Ref: DbSecretArn
+          COGNITO_ISSUER:
+            Fn::Sub: https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}
+          COGNITO_AUDIENCE:
+            Ref: CognitoAppClientId
       Policies:
       - Version: '2012-10-17'
         Statement:
@@ -420,12 +421,6 @@ Resources:
           - logs:CreateLogStream
           - logs:PutLogEvents
           Resource: '*'
-      - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
-      VpcConfig:
-        SubnetIds:
-          Ref: LambdaSubnetIds
-        SecurityGroupIds:
-          Ref: LambdaSecurityGroupIds
     Metadata:
       SamResourceId: WsConnectFunction
   WsDisconnectFunction:
@@ -621,9 +616,7 @@ Resources:
       ApiId:
         Ref: WebSocketApi
       RouteKey: $connect
-      AuthorizationType: CUSTOM
-      AuthorizerId:
-        Ref: WsLambdaAuthorizer
+      AuthorizationType: NONE
       Target:
         Fn::Sub: integrations/${WsConnectIntegration}
   WsRouteDisconnect:
@@ -732,42 +725,6 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn:
         Fn::Sub: arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/authorizers/${WsLambdaAuthorizer}
-  NatGatewayEIP:
-    Type: AWS::EC2::EIP
-    Properties:
-      Domain: vpc
-      Tags:
-      - Key: Name
-        Value: safetrade-nat-eip
-  NatGateway:
-    Type: AWS::EC2::NatGateway
-    Properties:
-      AllocationId:
-        Fn::GetAtt:
-        - NatGatewayEIP
-        - AllocationId
-      SubnetId:
-        Ref: PublicSubnetId
-      Tags:
-      - Key: Name
-        Value: safetrade-nat-gateway
-  PrivateRouteTable:
-    Type: AWS::EC2::RouteTable
-    Properties:
-      VpcId:
-        Ref: VpcId
-      Tags:
-      - Key: Name
-        Value: safetrade-private-rt
-  PrivateRoute:
-    Type: AWS::EC2::Route
-    DependsOn: NatGateway
-    Properties:
-      RouteTableId:
-        Ref: PrivateRouteTable
-      DestinationCidrBlock: '0.0.0.0/0'
-      NatGatewayId:
-        Ref: NatGateway
   VpcEndpointSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
@@ -849,14 +806,6 @@ Outputs:
     Description: URL del WebSocket (con stage $default)
     Value:
       Fn::Sub: wss://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/$default
-  NatGatewayId:
-    Description: ID del NAT Gateway
-    Value:
-      Ref: NatGateway
-  NatGatewayEIP:
-    Description: Elastic IP del NAT Gateway
-    Value:
-      Ref: NatGatewayEIP
   LambdaVpcEndpointId:
     Description: ID del VPC Endpoint para Lambda
     Value:

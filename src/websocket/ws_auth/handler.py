@@ -19,6 +19,19 @@ def _fetch_jwks(issuer: str):
         return data["keys"]
 
 def _get_token(event):
+    """
+    Extrae el JWT token del evento.
+    Prioridad:
+    1. Query parameter 'token' (para React Native y navegadores web)
+    2. Header 'Authorization' (para clientes que soporten headers)
+    """
+    # Intentar obtener desde query parameters primero (React Native, web)
+    query_params = event.get("queryStringParameters") or {}
+    token = query_params.get("token")
+    if token:
+        return token
+    
+    # Intentar obtener desde headers (clientes nativos como wscat, Postman)
     auth = (event.get("headers") or {}).get("Authorization") or (event.get("headers") or {}).get("authorization")
     if not auth:
         return None
@@ -28,6 +41,9 @@ def _get_token(event):
     return None
 
 def handler(event, context):
+    # Debug: imprimir el evento completo para ver la estructura
+    print(f"Event received: {json.dumps(event)}")
+    
     issuer = os.environ["COGNITO_ISSUER"]
     audience = os.environ["COGNITO_AUDIENCE"]
     token = _get_token(event)
@@ -37,6 +53,8 @@ def handler(event, context):
     
     if not token:
         print("Missing token")
+        print(f"Query params: {event.get('queryStringParameters')}")
+        print(f"Headers: {event.get('headers')}")
         raise Exception("Unauthorized")
     
     headers = jwt.get_unverified_header(token)

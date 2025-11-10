@@ -269,7 +269,7 @@ Resources:
       Handler: handler.handler
       Layers:
         - !Ref Psycopg2LayerArn
-        - arn:aws:lambda:us-east-1:355202574237:layer:jose:1
+        - arn:aws:lambda:us-east-1:355202574237:layer:jose:3
       Timeout: 20
       MemorySize: 256
       Environment:
@@ -294,11 +294,14 @@ Resources:
       Handler: handler.handler
       Layers:
         - !Ref Psycopg2LayerArn
+        - arn:aws:lambda:us-east-1:355202574237:layer:jose:3
       Timeout: 20
       MemorySize: 256
       Environment:
         Variables:
           DB_SECRET_ARN: !Ref DbSecretArn
+          COGNITO_ISSUER: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+          COGNITO_AUDIENCE: !Ref CognitoAppClientId
       Policies:
         - Version: '2012-10-17'
           Statement:
@@ -314,10 +317,6 @@ Resources:
                 - logs:CreateLogStream
                 - logs:PutLogEvents
               Resource: "*"
-        - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
-      VpcConfig:
-        SubnetIds: !Ref LambdaSubnetIds
-        SecurityGroupIds: !Ref LambdaSecurityGroupIds
 
   WsDisconnectFunction:
     Type: AWS::Serverless::Function
@@ -490,8 +489,7 @@ Resources:
     Properties:
       ApiId: !Ref WebSocketApi
       RouteKey: $connect
-      AuthorizationType: CUSTOM
-      AuthorizerId: !Ref WsLambdaAuthorizer
+      AuthorizationType: NONE
       Target: !Sub integrations/${WsConnectIntegration}
 
   WsRouteDisconnect:
