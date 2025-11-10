@@ -6,38 +6,30 @@ from decimal import Decimal
 from utils import parse_body, resp
 from db import fetch_all, fetch_one, execute, execute_returning, _get_conn
 
-# ---------- WebSocket helper ----------
-def _notify_websocket_subscribers(channel_id, payload):
+# ---------- Notificación asíncrona via Lambda ----------
+def _queue_trade_notification(channel_id, payload):
     """
-    Notifica a todos los usuarios suscritos a un canal via WebSocket.
+    Invoca WsNotifierFunction de forma asíncrona para procesar notificaciones WebSocket.
+    Esta función consulta los connection IDs de la DB (estamos en VPC) y los pasa directamente,
+    para que WsNotifierFunction pueda estar FUERA del VPC y llamar a API Gateway sin problemas.
     
     Args:
         channel_id: El ID del canal
-        payload: El objeto a enviar (se serializará a JSON)
+        payload: El objeto a enviar (será procesado por WsNotifierFunction)
     """
     try:
-        ws_endpoint = os.environ.get("WEBSOCKET_API_ENDPOINT")
-        if not ws_endpoint:
-            print("WEBSOCKET_API_ENDPOINT no configurado, saltando notificación WS")
+        notifier_function_arn = os.environ.get("WS_NOTIFIER_FUNCTION_ARN")
+        if not notifier_function_arn:
+            print("WS_NOTIFIER_FUNCTION_ARN no configurado")
             return
         
-        # Obtener conexiones activas suscritas a este canal
-        conn = _get_conn()
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT connection_id 
-                FROM ws_connections 
-                WHERE channel_id = %s 
-                AND last_ping > NOW() - INTERVAL '2 hours'
-                """,
-                (channel_id,)
-            )
-            connections = [row[0] for row in cur.fetchall()]
-        
-        if not connections:
+        # Obtener conexiones activas del canal (estamos en VPC, tenemos acceso a la DB)
+        connection_ids = _get_active_websocket_connections(channel_id)
+        if not connection_ids:
             print(f"No hay conexiones activas para channel_id={channel_id}")
             return
+        
+        print(f"Encontradas {len(connection_ids)} conexiones activas para channel_id={channel_id}")
         
         # Serializar payload (manejar Decimal y datetime)
         def _default_serializer(obj):
@@ -47,52 +39,55 @@ def _notify_websocket_subscribers(channel_id, payload):
                 return obj.isoformat()
             raise TypeError(f"Object of type {type(obj)} is not JSON serializable")
         
-        message = json.dumps(payload, default=_default_serializer).encode('utf-8')
+        # Payload para WsNotifierFunction con connection_ids ya resueltos
+        event_payload = {
+            "connection_ids": connection_ids,
+            "payload": payload
+        }
         
-        # Construir endpoint correcto para API Gateway Management API
-        # Formato: https://{api-id}.execute-api.{region}.amazonaws.com/{stage}
-        ws_api_id = ws_endpoint.split('.')[0].replace('wss://', '').replace('https://', '')
-        region = os.environ.get('AWS_REGION', 'us-east-1')
-        mgmt_endpoint = f'https://{ws_api_id}.execute-api.{region}.amazonaws.com/$default'
-        
-        print(f"WebSocket Management API endpoint: {mgmt_endpoint}")
-        
-        # Enviar a cada conexión con timeout más largo para VPC
+        # Invocar Lambda asíncronamente con timeout muy corto
         import botocore.config
-        apigw_mgmt = boto3.client(
-            'apigatewaymanagementapi',
-            endpoint_url=mgmt_endpoint,
+        lambda_client = boto3.client(
+            'lambda',
             config=botocore.config.Config(
-                connect_timeout=10,
-                read_timeout=10,
-                retries={'max_attempts': 2}
+                connect_timeout=1,
+                read_timeout=1,
+                retries={'max_attempts': 0}
             )
         )
         
-        stale_connections = []
-        for conn_id in connections:
-            try:
-                apigw_mgmt.post_to_connection(ConnectionId=conn_id, Data=message)
-                print(f"Mensaje enviado a connection_id={conn_id}")
-            except apigw_mgmt.exceptions.GoneException:
-                print(f"Conexión {conn_id} cerrada, marcando para limpieza")
-                stale_connections.append(conn_id)
-            except Exception as e:
-                print(f"Error enviando a {conn_id}: {e}")
+        print(f"Invocando {notifier_function_arn} para {len(connection_ids)} conexiones")
         
-        # Limpiar conexiones cerradas
-        if stale_connections:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "DELETE FROM ws_connections WHERE connection_id = ANY(%s)",
-                    (stale_connections,)
-                )
-            conn.commit()
+        response = lambda_client.invoke(
+            FunctionName=notifier_function_arn,
+            InvocationType='Event',  # Asíncrono - no espera respuesta
+            Payload=json.dumps(event_payload, default=_default_serializer).encode('utf-8')
+        )
+        
+        print(f"Notificación encolada, StatusCode={response.get('StatusCode')}")
     except Exception as e:
-        # No fallar la petición si las notificaciones WebSocket fallan
-        print(f"Error en notificación WebSocket (no crítico): {e}")
+        # No fallar la creación del trade si la notificación falla
+        print(f"Error encolando notificación (no crítico): {e}")
         import traceback
         traceback.print_exc()
+
+
+def _get_active_websocket_connections(channel_id):
+    """Obtiene conexiones WebSocket activas del canal desde la base de datos."""
+    try:
+        rows = fetch_all(
+            """
+            SELECT connection_id 
+            FROM ws_connections 
+            WHERE channel_id = %s 
+            AND last_ping > NOW() - INTERVAL '2 hours'
+            """,
+            (channel_id,)
+        )
+        return [row['connection_id'] for row in rows]
+    except Exception as e:
+        print(f"Error consultando conexiones WebSocket: {e}")
+        return []
 
 # ---------- Tabla de rutas (método + regex) ----------
 ROUTES = []
@@ -466,15 +461,14 @@ def create_trade(event, qs, params):
     finally:
         conn.autocommit = prev_autocommit
 
-    # Notificar a usuarios suscritos via WebSocket
-    # DESHABILITADO: Causa timeout en VPC - considerar usar SNS/SQS para notificaciones asíncronas
-    # channel_id = trade_row.get("channel_id")
-    # if channel_id:
-    #     _notify_websocket_subscribers(channel_id, {
-    #         "type": "new_trade",
-    #         "trade": trade_row,
-    #         "details": created_details
-    #     })
+    # Notificar a usuarios suscritos via Lambda asíncrona (usando VPC Endpoint)
+    channel_id = trade_row.get("channel_id")
+    if channel_id:
+        _queue_trade_notification(channel_id, {
+            "type": "new_trade",
+            "trade": trade_row,
+            "details": created_details
+        })
 
     return resp(201, {"trade": trade_row, "details": created_details})
 

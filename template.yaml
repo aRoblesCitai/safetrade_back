@@ -43,6 +43,21 @@ Parameters:
     Default: arn:aws:lambda:us-east-1:355202574237:layer:psycopg2:4
     Description: ARN del layer de psycopg2 (opcional)
 
+  DbHost:
+    Type: String
+    Default: "database-1.c0xblrbqxpaz.us-east-1.rds.amazonaws.com"
+    Description: Hostname de la base de datos PostgreSQL
+
+  DbPort:
+    Type: String
+    Default: "5432"
+    Description: Puerto de la base de datos PostgreSQL
+
+  DbName:
+    Type: String
+    Default: "safetrade"
+    Description: Nombre de la base de datos PostgreSQL
+
 Globals:
   Function:
     Runtime: python3.12
@@ -159,8 +174,8 @@ Resources:
           DB_SECRET_ARN: !Ref DbSecretArn
           PG_READ_TIMEOUT: "5"
           PG_WRITE_TIMEOUT: "10"
-          # SNS Topic para notificaciones asíncronas
-          TRADE_NOTIFICATION_TOPIC_ARN: !Ref TradeNotificationTopic
+          # Lambda para notificaciones asíncronas (invocación directa)
+          WS_NOTIFIER_FUNCTION_ARN: !GetAtt WsNotifierFunction.Arn
       Policies:
         - Version: '2012-10-17'
           Statement:
@@ -168,11 +183,11 @@ Resources:
               Action:
                 - secretsmanager:GetSecretValue
               Resource: !Ref DbSecretArn
-            # Permiso para publicar en SNS
+            # Permiso para invocar WsNotifierFunction asíncronamente
             - Effect: Allow
               Action:
-                - sns:Publish
-              Resource: !Ref TradeNotificationTopic
+                - lambda:InvokeFunction
+              Resource: !GetAtt WsNotifierFunction.Arn
         - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
       VpcConfig:
         SubnetIds: !Ref LambdaSubnetIds
@@ -561,6 +576,34 @@ Resources:
       DestinationCidrBlock: 0.0.0.0/0
       NatGatewayId: !Ref NatGateway
 
+  # ---------- VPC Endpoint para Lambda (permite invocar Lambda sin salir de VPC) ----------
+  # Security Group para el VPC Endpoint (permite ingress desde las Lambdas)
+  VpcEndpointSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for Lambda VPC Endpoint
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          SourceSecurityGroupId: !Select [0, !Ref LambdaSecurityGroupIds]
+          Description: Allow HTTPS from Lambda functions
+      Tags:
+        - Key: Name
+          Value: safetrade-vpce-lambda-sg
+
+  LambdaVpcEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref VpcId
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.lambda'
+      VpcEndpointType: Interface
+      PrivateDnsEnabled: true
+      SubnetIds: !Ref LambdaSubnetIds
+      SecurityGroupIds:
+        - !Ref VpcEndpointSecurityGroup
+
   # ---------- SNS Topic para notificaciones WebSocket asíncronas ----------
   TradeNotificationTopic:
     Type: AWS::SNS::Topic
@@ -568,7 +611,8 @@ Resources:
       TopicName: safetrade-trade-notifications
       DisplayName: SafeTrade Trade Notifications
 
-  # Lambda para enviar notificaciones WebSocket (SIN VPC - acceso directo a internet)
+  # Lambda para enviar notificaciones WebSocket (FUERA de VPC para llamar a API Gateway)
+  # Recibe connection IDs ya resueltos desde CrudFunction (que está en VPC con acceso a DB)
   WsNotifierFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -576,30 +620,25 @@ Resources:
       Handler: handler.handler
       Timeout: 30
       MemorySize: 256
+      # NO tiene VpcConfig - debe estar fuera del VPC para llamar a API Gateway Management API
       Environment:
         Variables:
           WEBSOCKET_API_ENDPOINT: !Sub "https://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/$default"
-          DB_SECRET_ARN: !Ref DbSecretArn
       Policies:
         - Version: '2012-10-17'
           Statement:
             - Effect: Allow
               Action: execute-api:ManageConnections
-              Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
-            - Effect: Allow
-              Action: secretsmanager:GetSecretValue
-              Resource: !Ref DbSecretArn
+              Resource: 
+                - !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
+                - !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/$default/*"
+                - !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/$default/POST/@connections/*"
             - Effect: Allow
               Action:
                 - logs:CreateLogGroup
                 - logs:CreateLogStream
                 - logs:PutLogEvents
               Resource: "*"
-      Events:
-        SNSEvent:
-          Type: SNS
-          Properties:
-            Topic: !Ref TradeNotificationTopic
 
 Outputs:
   ApiId:
@@ -621,4 +660,6 @@ Outputs:
   NatGatewayEIP:
     Description: Elastic IP del NAT Gateway
     Value: !Ref NatGatewayEIP
-
+  LambdaVpcEndpointId:
+    Description: ID del VPC Endpoint para Lambda
+    Value: !Ref LambdaVpcEndpoint

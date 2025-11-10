@@ -34,6 +34,18 @@ Parameters:
     Type: String
     Default: arn:aws:lambda:us-east-1:355202574237:layer:psycopg2:4
     Description: ARN del layer de psycopg2 (opcional)
+  DbHost:
+    Type: String
+    Default: database-1.c0xblrbqxpaz.us-east-1.rds.amazonaws.com
+    Description: Hostname de la base de datos PostgreSQL
+  DbPort:
+    Type: String
+    Default: '5432'
+    Description: Puerto de la base de datos PostgreSQL
+  DbName:
+    Type: String
+    Default: safetrade
+    Description: Nombre de la base de datos PostgreSQL
 Globals:
   Function:
     Runtime: python3.12
@@ -170,8 +182,10 @@ Resources:
             Ref: DbSecretArn
           PG_READ_TIMEOUT: '5'
           PG_WRITE_TIMEOUT: '10'
-          WEBSOCKET_API_ENDPOINT:
-            Fn::Sub: https://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/$default
+          WS_NOTIFIER_FUNCTION_ARN:
+            Fn::GetAtt:
+            - WsNotifierFunction
+            - Arn
       Policies:
       - Version: '2012-10-17'
         Statement:
@@ -182,9 +196,11 @@ Resources:
             Ref: DbSecretArn
         - Effect: Allow
           Action:
-          - execute-api:ManageConnections
+          - lambda:InvokeFunction
           Resource:
-          - Fn::Sub: arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*/POST/@connections/*
+            Fn::GetAtt:
+            - WsNotifierFunction
+            - Arn
       - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
       VpcConfig:
         SubnetIds:
@@ -688,6 +704,70 @@ Resources:
       DestinationCidrBlock: '0.0.0.0/0'
       NatGatewayId:
         Ref: NatGateway
+  VpcEndpointSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for Lambda VPC Endpoint
+      VpcId:
+        Ref: VpcId
+      SecurityGroupIngress:
+      - IpProtocol: tcp
+        FromPort: 443
+        ToPort: 443
+        SourceSecurityGroupId:
+          Fn::Select:
+          - 0
+          - Ref: LambdaSecurityGroupIds
+        Description: Allow HTTPS from Lambda functions
+      Tags:
+      - Key: Name
+        Value: safetrade-vpce-lambda-sg
+  LambdaVpcEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId:
+        Ref: VpcId
+      ServiceName:
+        Fn::Sub: com.amazonaws.${AWS::Region}.lambda
+      VpcEndpointType: Interface
+      PrivateDnsEnabled: true
+      SubnetIds:
+        Ref: LambdaSubnetIds
+      SecurityGroupIds:
+      - Ref: VpcEndpointSecurityGroup
+  TradeNotificationTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: safetrade-trade-notifications
+      DisplayName: SafeTrade Trade Notifications
+  WsNotifierFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: WsNotifierFunction
+      Handler: handler.handler
+      Timeout: 30
+      MemorySize: 256
+      Environment:
+        Variables:
+          WEBSOCKET_API_ENDPOINT:
+            Fn::Sub: https://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/$default
+      Policies:
+      - Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action: execute-api:ManageConnections
+          Resource:
+          - Fn::Sub: arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*
+          - Fn::Sub: arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/$default/*
+          - Fn::Sub: arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/$default/POST/@connections/*
+        - Effect: Allow
+          Action:
+          - logs:CreateLogGroup
+          - logs:CreateLogStream
+          - logs:PutLogEvents
+          Resource: '*'
+    Metadata:
+      SamResourceId: WsNotifierFunction
 Outputs:
   ApiId:
     Description: ID del HttpApi
@@ -713,3 +793,7 @@ Outputs:
     Description: Elastic IP del NAT Gateway
     Value:
       Ref: NatGatewayEIP
+  LambdaVpcEndpointId:
+    Description: ID del VPC Endpoint para Lambda
+    Value:
+      Ref: LambdaVpcEndpoint

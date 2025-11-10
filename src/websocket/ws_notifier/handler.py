@@ -5,91 +5,60 @@ from decimal import Decimal
 
 def handler(event, context):
     """
-    Lambda que recibe notificaciones de SNS y las envía a usuarios WebSocket suscritos.
-    Esta Lambda NO está en VPC, por lo que puede acceder directamente a API Gateway.
+    Lambda que recibe invocaciones directas y envía notificaciones a usuarios WebSocket.
+    Esta Lambda está FUERA del VPC para poder llamar a API Gateway Management API sin problemas.
+    Los connection IDs ya vienen resueltos en el evento desde CrudFunction (que está en VPC).
+    
+    Event format:
+    {
+        "connection_ids": [<str>, ...],
+        "payload": <dict>
+    }
     """
     ws_endpoint = os.environ.get("WEBSOCKET_API_ENDPOINT")
     if not ws_endpoint:
         print("WEBSOCKET_API_ENDPOINT no configurado")
         return {"statusCode": 200}
     
-    # Procesar cada mensaje SNS
-    for record in event.get("Records", []):
-        try:
-            # El mensaje SNS contiene el payload serializado
-            sns_message = json.loads(record["Sns"]["Message"])
-            channel_id = sns_message.get("channel_id")
-            payload = sns_message.get("payload")
-            
-            if not channel_id or not payload:
-                print(f"Mensaje SNS inválido: {sns_message}")
-                continue
-            
-            # Obtener conexiones activas del canal
-            connections = _get_active_connections(channel_id)
-            
-            if not connections:
-                print(f"No hay conexiones activas para channel_id={channel_id}")
-                continue
-            
-            # Enviar notificaciones
-            _send_to_connections(ws_endpoint, connections, payload)
-            
-        except Exception as e:
-            print(f"Error procesando mensaje SNS: {e}")
-            import traceback
-            traceback.print_exc()
-    
-    return {"statusCode": 200}
-
-
-def _get_active_connections(channel_id):
-    """Obtiene conexiones activas suscritas al canal desde la base de datos."""
-    import psycopg2
-    
-    db_secret_arn = os.environ.get("DB_SECRET_ARN")
-    if not db_secret_arn:
-        print("DB_SECRET_ARN no configurado")
-        return []
-    
-    # Obtener credenciales de la base de datos
-    sm = boto3.client('secretsmanager')
-    secret = sm.get_secret_value(SecretId=db_secret_arn)
-    db_config = json.loads(secret['SecretString'])
-    
-    # Conectar a la base de datos
-    conn = psycopg2.connect(
-        host=db_config['host'],
-        dbname=db_config['dbname'],
-        user=db_config['username'],
-        password=db_config['password'],
-        connect_timeout=5
-    )
-    
     try:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT connection_id 
-                FROM ws_connections 
-                WHERE channel_id = %s 
-                AND last_ping > NOW() - INTERVAL '2 hours'
-                """,
-                (channel_id,)
-            )
-            return [row[0] for row in cur.fetchall()]
-    finally:
-        conn.close()
+        # Event contiene connection_ids y payload directamente
+        connection_ids = event.get("connection_ids")
+        payload = event.get("payload")
+        
+        if not connection_ids or not payload:
+            print(f"Evento inválido: {event}")
+            return {"statusCode": 400, "body": "connection_ids y payload son requeridos"}
+        
+        if not isinstance(connection_ids, list):
+            print(f"connection_ids debe ser una lista: {connection_ids}")
+            return {"statusCode": 400, "body": "connection_ids debe ser una lista"}
+        
+        print(f"Recibidos {len(connection_ids)} connection IDs")
+        
+        # Enviar notificaciones
+        _send_to_connections(ws_endpoint, connection_ids, payload)
+        
+        return {"statusCode": 200}
+        
+    except Exception as e:
+        print(f"Error procesando notificación: {e}")
+        import traceback
+        traceback.print_exc()
+        return {"statusCode": 500, "body": str(e)}
 
 
 def _send_to_connections(ws_endpoint, connections, payload):
     """Envía el payload a todas las conexiones WebSocket."""
-    # Construir endpoint correcto
+    # Construir endpoint correcto para Management API
+    # El endpoint debe incluir el stage: https://{api-id}.execute-api.{region}.amazonaws.com/{stage}
     ws_api_id = ws_endpoint.split('.')[0].replace('wss://', '').replace('https://', '')
     region = os.environ.get('AWS_REGION', 'us-east-1')
-    mgmt_endpoint = f'https://{ws_api_id}.execute-api.{region}.amazonaws.com/$default'
+    stage = '$default'  # WebSocket API siempre usa $default
+    mgmt_endpoint = f'https://{ws_api_id}.execute-api.{region}.amazonaws.com/{stage}'
     
     print(f"Enviando a {len(connections)} conexiones via {mgmt_endpoint}")
+    print(f"Connection IDs: {connections}")
+    print(f"WebSocket API ID: {ws_api_id}")
     
     # Serializar payload
     def _default_serializer(obj):
@@ -100,56 +69,40 @@ def _send_to_connections(ws_endpoint, connections, payload):
         raise TypeError(f"Object of type {type(obj)} is not JSON serializable")
     
     message = json.dumps(payload, default=_default_serializer).encode('utf-8')
+    print(f"Mensaje serializado: {len(message)} bytes")
     
-    # Cliente de API Gateway Management
+    # Cliente de API Gateway Management con timeout corto
+    from botocore.config import Config
+    config = Config(
+        connect_timeout=5,
+        read_timeout=10,
+        retries={'max_attempts': 0}
+    )
+    
     apigw_mgmt = boto3.client(
         'apigatewaymanagementapi',
-        endpoint_url=mgmt_endpoint
+        endpoint_url=mgmt_endpoint,
+        region_name=region,
+        config=config
     )
     
-    stale_connections = []
+    success_count = 0
+    error_count = 0
+    
     for conn_id in connections:
         try:
-            apigw_mgmt.post_to_connection(ConnectionId=conn_id, Data=message)
-            print(f"✓ Mensaje enviado a {conn_id}")
+            print(f"Intentando enviar a {conn_id}...")
+            response = apigw_mgmt.post_to_connection(ConnectionId=conn_id, Data=message)
+            print(f"✓ Mensaje enviado a {conn_id}, respuesta: {response}")
+            success_count += 1
         except apigw_mgmt.exceptions.GoneException:
-            print(f"✗ Conexión {conn_id} cerrada")
-            stale_connections.append(conn_id)
+            print(f"✗ Conexión {conn_id} cerrada (GoneException)")
+            error_count += 1
         except Exception as e:
             print(f"✗ Error enviando a {conn_id}: {e}")
+            print(f"Tipo de error: {type(e)}")
+            error_count += 1
+            import traceback
+            traceback.print_exc()
     
-    # Limpiar conexiones cerradas
-    if stale_connections:
-        _cleanup_stale_connections(stale_connections)
-
-
-def _cleanup_stale_connections(connection_ids):
-    """Elimina conexiones cerradas de la base de datos."""
-    import psycopg2
-    
-    db_secret_arn = os.environ.get("DB_SECRET_ARN")
-    if not db_secret_arn:
-        return
-    
-    sm = boto3.client('secretsmanager')
-    secret = sm.get_secret_value(SecretId=db_secret_arn)
-    db_config = json.loads(secret['SecretString'])
-    
-    conn = psycopg2.connect(
-        host=db_config['host'],
-        dbname=db_config['dbname'],
-        user=db_config['username'],
-        password=db_config['password'],
-        connect_timeout=5
-    )
-    
-    try:
-        with conn.cursor() as cur:
-            cur.execute(
-                "DELETE FROM ws_connections WHERE connection_id = ANY(%s)",
-                (connection_ids,)
-            )
-        conn.commit()
-        print(f"Limpiadas {len(connection_ids)} conexiones obsoletas")
-    finally:
-        conn.close()
+    print(f"Resumen: {success_count} exitosos, {error_count} errores")
