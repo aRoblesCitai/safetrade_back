@@ -393,17 +393,12 @@ Resources:
       Handler: handler.handler
       Layers:
       - Ref: Psycopg2LayerArn
-      - arn:aws:lambda:us-east-1:355202574237:layer:jose:3
       Timeout: 20
       MemorySize: 256
       Environment:
         Variables:
           DB_SECRET_ARN:
             Ref: DbSecretArn
-          COGNITO_ISSUER:
-            Fn::Sub: https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}
-          COGNITO_AUDIENCE:
-            Ref: CognitoAppClientId
       Policies:
       - Version: '2012-10-17'
         Statement:
@@ -421,6 +416,12 @@ Resources:
           - logs:CreateLogStream
           - logs:PutLogEvents
           Resource: '*'
+      - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+      VpcConfig:
+        SubnetIds:
+          Ref: LambdaSubnetIds
+        SecurityGroupIds:
+          Ref: LambdaSecurityGroupIds
     Metadata:
       SamResourceId: WsConnectFunction
   WsDisconnectFunction:
@@ -608,15 +609,15 @@ Resources:
       Name: WsJwtAuthorizer
       AuthorizerUri:
         Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsAuthFunction.Arn}/invocations
-      IdentitySource:
-      - route.request.header.Authorization
   WsRouteConnect:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId:
         Ref: WebSocketApi
       RouteKey: $connect
-      AuthorizationType: NONE
+      AuthorizationType: CUSTOM
+      AuthorizerId:
+        Ref: WsLambdaAuthorizer
       Target:
         Fn::Sub: integrations/${WsConnectIntegration}
   WsRouteDisconnect:
@@ -659,9 +660,12 @@ Resources:
     - WsRouteDefault
     - WsRouteSubscribe
     - WsRouteUnsubscribe
+    - WsLambdaAuthorizer
     Properties:
       ApiId:
         Ref: WebSocketApi
+      Description:
+        Fn::Sub: Deployment at ${AWS::StackName} - query params auth
   WsStage:
     Type: AWS::ApiGatewayV2::Stage
     Properties:

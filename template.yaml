@@ -294,14 +294,11 @@ Resources:
       Handler: handler.handler
       Layers:
         - !Ref Psycopg2LayerArn
-        - arn:aws:lambda:us-east-1:355202574237:layer:jose:3
       Timeout: 20
       MemorySize: 256
       Environment:
         Variables:
           DB_SECRET_ARN: !Ref DbSecretArn
-          COGNITO_ISSUER: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
-          COGNITO_AUDIENCE: !Ref CognitoAppClientId
       Policies:
         - Version: '2012-10-17'
           Statement:
@@ -317,6 +314,10 @@ Resources:
                 - logs:CreateLogStream
                 - logs:PutLogEvents
               Resource: "*"
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+      VpcConfig:
+        SubnetIds: !Ref LambdaSubnetIds
+        SecurityGroupIds: !Ref LambdaSecurityGroupIds
 
   WsDisconnectFunction:
     Type: AWS::Serverless::Function
@@ -480,8 +481,8 @@ Resources:
       AuthorizerType: REQUEST
       Name: WsJwtAuthorizer
       AuthorizerUri: !Sub arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsAuthFunction.Arn}/invocations
-      IdentitySource:
-        - route.request.header.Authorization
+      # IdentitySource removido para permitir query params (?token=...) y headers (Authorization)
+      # El authorizer valida ambos métodos en el código
 
   # Routes
   WsRouteConnect:
@@ -489,7 +490,8 @@ Resources:
     Properties:
       ApiId: !Ref WebSocketApi
       RouteKey: $connect
-      AuthorizationType: NONE
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref WsLambdaAuthorizer
       Target: !Sub integrations/${WsConnectIntegration}
 
   WsRouteDisconnect:
@@ -529,8 +531,10 @@ Resources:
       - WsRouteDefault
       - WsRouteSubscribe
       - WsRouteUnsubscribe
+      - WsLambdaAuthorizer
     Properties:
       ApiId: !Ref WebSocketApi
+      Description: !Sub "Deployment at ${AWS::StackName} - query params auth"
 
   WsStage:
     Type: AWS::ApiGatewayV2::Stage

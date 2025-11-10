@@ -19,7 +19,6 @@ def handler(event, context):
     Cada suscripción crea/actualiza un registro en ws_connections.
     """
     connection_id = event['requestContext']['connectionId']
-    user_id = event['requestContext'].get('authorizer',{}).get('user_id','')
     body = json.loads(event.get('body','{}'))
     channel_id = body.get('channelId')
     
@@ -28,6 +27,14 @@ def handler(event, context):
     
     conn = _pg()
     with conn.cursor() as cur:
+        # Obtener user_id de la sesión guardada en $connect
+        cur.execute('SELECT user_id FROM ws_user_sessions WHERE connection_id = %s', (connection_id,))
+        row = cur.fetchone()
+        user_id = row[0] if row else None
+        
+        if not user_id:
+            return {'statusCode':401,'body':json.dumps({'error':'session_not_found'})}
+        
         # INSERT con ON CONFLICT para permitir múltiples suscripciones
         # Si ya existe (connection_id, channel_id), actualiza last_ping
         cur.execute('''
