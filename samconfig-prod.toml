@@ -1,0 +1,25 @@
+version = 0.1
+
+[prod.build]
+use_container = false
+
+[prod.deploy]
+stack_name = "safetrade-prod"
+s3_prefix = "safetrade-prod"
+region = "us-east-1"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+profile = "safetrade"
+parameter_overrides = [
+  "LambdaSubnetIds=\"subnet-0770a47f0efcc6e85,subnet-0938a8b3fd61e50ca,subnet-00df5cb390b117961\"",
+  "VpcId=\"vpc-03d6f82bb7119834a\"",
+  "LambdaSecurityGroupIds=\"sg-0afbb29e50eea75fd\"",
+  "Psycopg2LayerArn=arn:aws:lambda:us-east-1:355202574237:layer:psycopg2:4",
+  "CognitoUserPoolId=\"us-east-1_v35RPJW4s\"",
+  "CognitoAppClientId=\"6eb4q8iu0m6r68qnm8detk6m0m\"",
+  "Environment=\"prod\""
+]
+
+[prod.global.parameters]
+region = "us-east-1"

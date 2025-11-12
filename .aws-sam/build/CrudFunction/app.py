@@ -597,6 +597,104 @@ def get_trade_by_channel(event, qs, params):
     rows = fetch_all(sql, tuple(params_list))
     return resp(200, {"items": rows, "channel_id": int(params["id"])})
 
+@route("GET", r"/trade-message-channel/(?P<id>\d+)")
+def get_trade_message_by_channel(event, qs, params):
+    """
+    Get trades and messages for a specific channel with filters and pagination.
+    
+    Query Parameters:
+        limit (int): Maximum number of trades to return (default: 50)
+        after_id (int): Cursor-based pagination - returns trades with ID > this value
+        trade_type_id (int): Filter by trade type
+        product_id (int): Filter by product
+        asset_id (int): Filter by asset
+        status_id (int): Filter by status
+        action (str): Filter by action (BUY, SELL)
+        messages_limit (int): Maximum number of messages to return (default: 50)
+        messages_order (str): Order for messages - "asc" or "desc" (default: "desc")
+    """
+    channel_id = int(params["id"])
+    limit = int(qs.get("limit", "50"))
+    after_id = qs.get("after_id")
+    
+    # === OBTENER TRADES ===
+    filters = ["channel_id = %s"]
+    params_list = [channel_id]
+    
+    # Filtros opcionales para trades
+    for key in ("trade_type_id", "product_id", "asset_id", "status_id"):
+        if qs.get(key) is not None:
+            filters.append(f"{key} = %s")
+            params_list.append(int(qs[key]))
+    
+    if qs.get("action"):
+        filters.append("action = %s")
+        params_list.append(qs["action"].upper())
+    
+    if after_id:
+        filters.append("trade_id > %s")
+        params_list.append(int(after_id))
+    
+    where = " WHERE " + " AND ".join(filters)
+    
+    trades_sql = f"""
+        SELECT trade_id, channel_id, trade_type_id, product_id, status_id,
+               action, confidence, stake, description,
+               entry_price, stop_loss, created_at, updated_at, asset_id
+        FROM public.trade
+        {where}
+        ORDER BY trade_id DESC
+        LIMIT %s;
+    """
+    params_list.append(limit)
+    
+    trades = fetch_all(trades_sql, tuple(params_list))
+    
+    # === OBTENER MENSAJES ===
+    messages_limit = int(qs.get("messages_limit", "50"))
+    messages_order = qs.get("messages_order", "desc").upper()
+    
+    if messages_order not in ["ASC", "DESC"]:
+        messages_order = "DESC"
+    
+    messages_sql = f"""
+        SELECT message_id, channel_id, trade_id, content, image_url, created_at
+        FROM public.message
+        WHERE channel_id = %s
+        ORDER BY created_at {messages_order}
+        LIMIT %s;
+    """
+    
+    messages = fetch_all(messages_sql, (channel_id, messages_limit))
+    
+    # === UNIR TRADES Y MESSAGES ===
+    # Crear una lista combinada con un campo 'type' para distinguir
+    combined_items = []
+    
+    # Agregar trades con type='trade'
+    for trade in trades:
+        trade_item = dict(trade)
+        trade_item['type'] = 'trade'
+        trade_item['timestamp'] = trade_item['created_at']
+        combined_items.append(trade_item)
+    
+    # Agregar messages con type='message'
+    for message in messages:
+        message_item = dict(message)
+        message_item['type'] = 'message'
+        message_item['timestamp'] = message_item['created_at']
+        combined_items.append(message_item)
+    
+    # Ordenar por timestamp descendente (más reciente primero)
+    combined_items.sort(key=lambda x: x['timestamp'], reverse=True)
+    
+    return resp(200, {
+        "channel_id": channel_id,
+        "combined_items": combined_items,
+        "trades_count": len(trades),
+        "messages_count": len(messages)
+    })
+
 # ---------- Handlers ASSETS ----------
 @route("GET", r"/assets")
 def list_assets(event, qs, params):
@@ -716,6 +814,111 @@ def get_channel(event, qs, params):
     if not row:
         return resp(404, {"message": "Channel no encontrado"})
     return resp(200, row)
+
+# ---------- Handlers channel messages ----------
+@route("POST", r"/messages")
+def create_channel_message(event, qs, params):
+    """
+    Crear un nuevo mensaje en un canal y notificar vía WebSocket.
+    
+    Body (JSON):
+        channel_id (int): ID del canal donde se publica
+        trade_id (int): ID del trade relacionado
+        content (str, optional): Contenido del mensaje
+        image_url (str, optional): URL de imagen adjunta
+    """
+    data = parse_body(event)
+    if "channel_id" not in data:
+        return resp(400, {"message": "channel_id es obligatorio"})
+    channel_id = int(data["channel_id"])
+    trade_id = data.get("trade_id")
+    if trade_id is not None:
+        trade_id = int(trade_id)
+    content = data.get("content")
+    image_url = data.get("image_url")
+    
+    # Insertar mensaje
+    sql = """
+        INSERT INTO public."message" (channel_id, trade_id, content, image_url)
+        VALUES (%s, %s, %s, %s)
+        RETURNING message_id, channel_id, trade_id, content, image_url;
+    """
+    row = execute_returning(sql, (channel_id, trade_id, content, image_url))
+    
+    if not row:
+        return resp(500, {"message": "Error al crear mensaje"})
+    
+    # Notificar a través de WebSocket
+    _queue_trade_notification(channel_id, {
+        "type": "new_message",
+        "message": row
+    })
+    
+    return resp(201, row)
+
+@route("GET", r"/messages/(?P<channelId>\d+)")
+def list_channel_messages(event, qs, params):
+    """
+    Obtener mensajes de un canal con paginación.
+    
+    Query Parameters:
+        limit (str, optional): Número máximo de mensajes. Default: "50"
+        offset (str, optional): Offset para paginación. Default: "0"
+        order (str, optional): "asc" o "desc". Default: "desc"
+    """
+    channel_id = int(params["channelId"])
+    limit = int(qs.get("limit", "50"))
+    offset = int(qs.get("offset", "0"))
+    order = qs.get("order", "desc").upper()
+    
+    if order not in ["ASC", "DESC"]:
+        order = "DESC"
+    
+    sql = f"""
+        SELECT message_id, channel_id, trader_id, trade_id, content, image_url, created_at
+        FROM public."message"
+        WHERE channel_id = %s
+        ORDER BY created_at {order}
+        LIMIT %s OFFSET %s;
+    """
+    
+    rows = fetch_all(sql, (channel_id, limit, offset))
+    
+    # Contar total de mensajes en el canal
+    count_sql = 'SELECT COUNT(*) as total FROM public."message" WHERE channel_id = %s;'
+    count_row = fetch_one(count_sql, (channel_id,))
+    total = count_row["total"] if count_row else 0
+    
+    return resp(200, {
+        "items": rows,
+        "total": total,
+        "limit": limit,
+        "offset": offset
+    })
+
+# ---------- DEBUG: Listar tablas y estructura ----------
+@route("GET", r"/debug/tables")
+def debug_tables(event, qs, params):
+    """Lista todas las tablas de la DB con sus columnas"""
+    tables = fetch_all("""
+        SELECT table_name 
+        FROM information_schema.tables 
+        WHERE table_schema = 'public' 
+        ORDER BY table_name;
+    """)
+    
+    result = {}
+    for t in tables:
+        table_name = t['table_name']
+        columns = fetch_all("""
+            SELECT column_name, data_type, is_nullable
+            FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = %s
+            ORDER BY ordinal_position;
+        """, (table_name,))
+        result[table_name] = columns
+    
+    return resp(200, result)
 
 # ---------- Despachador ----------
 def dispatch(method, path):

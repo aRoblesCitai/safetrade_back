@@ -3,11 +3,6 @@ Transform: AWS::Serverless-2016-10-31
 Description: CRUD con AWS Lambda + API Gateway + PostgreSQL (Python 3.12)
 
 Parameters:
-  DbSecretArn:
-    Type: String
-    Default: arn:aws:secretsmanager:us-east-1:355202574237:secret:pg_safetrade-Lt6iku
-    Description: ARN del Secret en Secrets Manager con las credenciales de Postgres
-
   LambdaSubnetIds:
     Type: List<AWS::EC2::Subnet::Id>
     Default: "subnet-0770a47f0efcc6e85,subnet-0938a8b3fd61e50ca,subnet-00df5cb390b117961"
@@ -37,21 +32,22 @@ Parameters:
     Type: String
     Default: arn:aws:lambda:us-east-1:355202574237:layer:psycopg2:4
     Description: ARN del layer de psycopg2 (opcional)
-
-  DbHost:
+  
+  MyIpAddress:
     Type: String
-    Default: "database-1.c0xblrbqxpaz.us-east-1.rds.amazonaws.com"
-    Description: Hostname de la base de datos PostgreSQL
+    Default: "187.190.194.39/32"
+    Description: Tu IP pública para acceso a la DB desde pgAdmin
 
-  DbPort:
+  Environment:
     Type: String
-    Default: "5432"
-    Description: Puerto de la base de datos PostgreSQL
+    Default: dev
+    AllowedValues: 
+      - dev
+      - prod
+    Description: Ambiente de despliegue (dev permite acceso público a DB, prod lo bloquea)
 
-  DbName:
-    Type: String
-    Default: "safetrade"
-    Description: Nombre de la base de datos PostgreSQL
+Conditions:
+  IsDevEnvironment: !Equals [!Ref Environment, dev]
 
 Globals:
   Function:
@@ -61,7 +57,7 @@ Globals:
     Tracing: Active
     Environment:
       Variables:
-        DB_SECRET_ARN: !Ref DbSecretArn
+        DB_SECRET_ARN: !Ref DBSecret
         PG_READ_TIMEOUT: "5"
         PG_WRITE_TIMEOUT: "10"
 
@@ -95,13 +91,13 @@ Resources:
         - !Ref Psycopg2LayerArn
       Environment:
         Variables:
-          DB_SECRET_ARN: !Ref DbSecretArn
+          DB_SECRET_ARN: !Ref DBSecret
       Policies:
         - Version: '2012-10-17'
           Statement:
             - Effect: Allow
               Action: secretsmanager:GetSecretValue
-              Resource: !Ref DbSecretArn
+              Resource: !Ref DBSecret
             - Effect: Allow
               Action:
                 - logs:CreateLogGroup
@@ -132,13 +128,13 @@ Resources:
         - !Ref Psycopg2LayerArn
       Environment:
         Variables:
-          DB_SECRET_ARN: !Ref DbSecretArn
+          DB_SECRET_ARN: !Ref DBSecret
       Policies:
         - Version: '2012-10-17'
           Statement:
             - Effect: Allow
               Action: secretsmanager:GetSecretValue
-              Resource: !Ref DbSecretArn
+              Resource: !Ref DBSecret
             - Effect: Allow
               Action:
                 - logs:CreateLogGroup
@@ -166,7 +162,7 @@ Resources:
         - !Ref Psycopg2LayerArn
       Environment:
         Variables:
-          DB_SECRET_ARN: !Ref DbSecretArn
+          DB_SECRET_ARN: !Ref DBSecret
           PG_READ_TIMEOUT: "5"
           PG_WRITE_TIMEOUT: "10"
           # Lambda para notificaciones asíncronas (invocación directa)
@@ -177,7 +173,7 @@ Resources:
             - Effect: Allow
               Action:
                 - secretsmanager:GetSecretValue
-              Resource: !Ref DbSecretArn
+              Resource: !Ref DBSecret
             # Permiso para invocar WsNotifierFunction asíncronamente
             - Effect: Allow
               Action:
@@ -236,6 +232,9 @@ Resources:
         TradeChannelGet:
           Type: HttpApi
           Properties: { ApiId: !Ref Api, Path: "/trade-channel/{id}", Method: GET }
+        TradeMessageChannelGet:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: "/trade-message-channel/{id}", Method: GET }
         ChannelsGet:
           Type: HttpApi
           Properties: { ApiId: !Ref Api, Path: "/channels/{id}", Method: GET }
@@ -245,13 +244,17 @@ Resources:
         CountriesGet:
           Type: HttpApi
           Properties: { ApiId: !Ref Api, Path: "/countries", Method: GET }
-        # NEW: endpoints para publicaciones por canal (histórico + create)
-        ChannelPostsList:
+        DebugTables:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/channels/{channelId}/posts", Method: GET }
-        ChannelPostsCreate:
+          Properties: { ApiId: !Ref Api, Path: "/debug/tables", Method: GET }
+        # Endpoints para mensajes de canal (integrado con WebSocket)
+        ChannelMessagesList:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/channels/{channelId}/posts", Method: POST }
+          Properties: { ApiId: !Ref Api, Path: "/messages/{channelId}", Method: GET }
+        ChannelMessagesCreate:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: "/messages", Method: POST }
+
 
   # ======== NUEVO: WebSocket API v2 (tiempo real) ========
   WebSocketApi:
@@ -298,13 +301,13 @@ Resources:
       MemorySize: 256
       Environment:
         Variables:
-          DB_SECRET_ARN: !Ref DbSecretArn
+          DB_SECRET_ARN: !Ref DBSecret
       Policies:
         - Version: '2012-10-17'
           Statement:
             - Effect: Allow
               Action: secretsmanager:GetSecretValue
-              Resource: !Ref DbSecretArn
+              Resource: !Ref DBSecret
             - Effect: Allow
               Action: execute-api:ManageConnections
               Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
@@ -330,13 +333,13 @@ Resources:
       MemorySize: 256
       Environment:
         Variables:
-          DB_SECRET_ARN: !Ref DbSecretArn
+          DB_SECRET_ARN: !Ref DBSecret
       Policies:
         - Version: '2012-10-17'
           Statement:
             - Effect: Allow
               Action: secretsmanager:GetSecretValue
-              Resource: !Ref DbSecretArn
+              Resource: !Ref DBSecret
             - Effect: Allow
               Action: execute-api:ManageConnections
               Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
@@ -383,13 +386,13 @@ Resources:
       MemorySize: 256
       Environment:
         Variables:
-          DB_SECRET_ARN: !Ref DbSecretArn
+          DB_SECRET_ARN: !Ref DBSecret
       Policies:
         - Version: '2012-10-17'
           Statement:
             - Effect: Allow
               Action: secretsmanager:GetSecretValue
-              Resource: !Ref DbSecretArn
+              Resource: !Ref DBSecret
             - Effect: Allow
               Action: execute-api:ManageConnections
               Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
@@ -416,13 +419,13 @@ Resources:
       MemorySize: 256
       Environment:
         Variables:
-          DB_SECRET_ARN: !Ref DbSecretArn
+          DB_SECRET_ARN: !Ref DBSecret
       Policies:
         - Version: '2012-10-17'
           Statement:
             - Effect: Allow
               Action: secretsmanager:GetSecretValue
-              Resource: !Ref DbSecretArn
+              Resource: !Ref DBSecret
             - Effect: Allow
               Action: execute-api:ManageConnections
               Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
@@ -658,6 +661,86 @@ Resources:
                 - logs:PutLogEvents
               Resource: "*"
 
+  # ========== RDS DATABASE ==========
+  DBSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for RDS PostgreSQL instance
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        # Permitir acceso desde las Lambdas (siempre)
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Select [0, !Ref LambdaSecurityGroupIds]
+        # Permitir acceso desde tu IP para pgAdmin (solo en dev)
+        - !If
+          - IsDevEnvironment
+          - IpProtocol: tcp
+            FromPort: 5432
+            ToPort: 5432
+            CidrIp: !Ref MyIpAddress
+          - !Ref AWS::NoValue
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-db-sg"
+
+  DBSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupName: !Sub "${AWS::StackName}-db-subnet-group"
+      DBSubnetGroupDescription: Subnet group for RDS PostgreSQL
+      SubnetIds: !Ref LambdaSubnetIds
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-db-subnet-group"
+
+  DBSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub "${AWS::StackName}-db-credentials"
+      Description: RDS PostgreSQL master credentials
+      GenerateSecretString:
+        SecretStringTemplate: '{"username": "postgres", "dbname": "db"}'
+        GenerateStringKey: "password"
+        PasswordLength: 32
+        ExcludeCharacters: '"@/\'
+
+  SafetradeDB:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      DBInstanceIdentifier: !Sub "${AWS::StackName}-db"
+      DBInstanceClass: db.t4g.micro
+      Engine: postgres
+      EngineVersion: "17.4"
+      MasterUsername: !Sub '{{resolve:secretsmanager:${DBSecret}:SecretString:username}}'
+      MasterUserPassword: !Sub '{{resolve:secretsmanager:${DBSecret}:SecretString:password}}'
+      DBSnapshotIdentifier: safetrade-snapshot-20251111-092426
+      VPCSecurityGroups:
+        - !Ref DBSecurityGroup
+      DBSubnetGroupName: !Ref DBSubnetGroup
+      PubliclyAccessible: !If [IsDevEnvironment, true, false]
+      BackupRetentionPeriod: 7
+      PreferredBackupWindow: "04:55-05:25"
+      PreferredMaintenanceWindow: "fri:07:36-fri:08:06"
+      MultiAZ: false
+      AutoMinorVersionUpgrade: false
+      DeletionProtection: false
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-postgres-db"
+        - Key: app
+          Value: safetrade
+
+  SecretRDSAttachment:
+    Type: AWS::SecretsManager::SecretTargetAttachment
+    Properties:
+      SecretId: !Ref DBSecret
+      TargetId: !Ref SafetradeDB
+      TargetType: AWS::RDS::DBInstance
+
 Outputs:
   ApiId:
     Description: ID del HttpApi
@@ -675,4 +758,16 @@ Outputs:
   LambdaVpcEndpointId:
     Description: ID del VPC Endpoint para Lambda
     Value: !Ref LambdaVpcEndpoint
+  DBEndpoint:
+    Description: Endpoint de la base de datos RDS
+    Value: !GetAtt SafetradeDB.Endpoint.Address
+  DBPort:
+    Description: Puerto de la base de datos RDS
+    Value: !GetAtt SafetradeDB.Endpoint.Port
+  DBSecretArn:
+    Description: ARN del Secret con las credenciales de la DB
+    Value: !Ref DBSecret
+  DBName:
+    Description: Nombre de la base de datos
+    Value: safetrade
 
