@@ -89,6 +89,53 @@ def _get_active_websocket_connections(channel_id):
         print(f"Error consultando conexiones WebSocket: {e}")
         return []
 
+def _get_enriched_trade(trade_id):
+    """
+    Obtiene un trade enriquecido con datos de status, asset, trade_type y sus trade_details.
+    Cada trade_detail también incluye su status enriquecido.
+    """
+    # Obtener trade principal con JOINs
+    trade_sql = """
+        SELECT 
+            t.trade_id, t.channel_id, t.action, t.confidence, t.stake, 
+            t.description, t.entry_price, t.stop_loss, t.created_at, t.updated_at,
+            s.status_id, s.status_name,
+            a.asset_id, a.asset_name, a.asset_type_id,
+            at.type_name as asset_type_name,
+            tt.trade_type_id, tt.name as trade_type_name
+        FROM public."trade" t
+        LEFT JOIN public."status" s ON t.status_id = s.status_id
+        LEFT JOIN public."asset" a ON t.asset_id = a.asset_id
+        LEFT JOIN public."asset_type" at ON a.asset_type_id = at.asset_type_id
+        LEFT JOIN public."trade_type" tt ON t.trade_type_id = tt.trade_type_id
+        WHERE t.trade_id = %s;
+    """
+    trade = fetch_one(trade_sql, (trade_id,))
+    
+    if not trade:
+        return None
+    
+    # Obtener trade_details enriquecidos con status
+    details_sql = """
+        SELECT 
+            td.trade_details_id, td.trade_id, td.take_profit, 
+            td.created_at, td.updated_at,
+            s.status_id, s.status_name
+        FROM public."trade_details" td
+        LEFT JOIN public."status" s ON td.status_id = s.status_id
+        WHERE td.trade_id = %s
+        ORDER BY td.trade_details_id;
+    """
+    details_rows = fetch_all(details_sql, (trade_id,))
+    
+    # Convertir todo a dicts serializables
+    result = dict(trade)
+    result['details'] = [dict(d) for d in details_rows] if details_rows else []
+    
+    print(f"[DEBUG] Trade {trade_id} enriched with {len(result['details'])} details")
+    
+    return result
+
 # ---------- Tabla de rutas (método + regex) ----------
 ROUTES = []
 
@@ -468,10 +515,12 @@ def create_trade(event, qs, params):
     # Notificar a usuarios suscritos via Lambda asíncrona (usando VPC Endpoint)
     channel_id = trade_row.get("channel_id")
     if channel_id:
+        # Obtener datos enriquecidos con JOINs para WebSocket (incluyendo details enriquecidos)
+        enriched_trade = _get_enriched_trade(trade_id)
+        
         _queue_trade_notification(channel_id, {
             "type": "new_trade",
-            "trade": trade_row,
-            "details": created_details
+            "trade": enriched_trade if enriched_trade else {"trade": trade_row, "details": created_details}
         })
 
     return resp(201, {"trade": trade_row, "details": created_details})
@@ -530,11 +579,23 @@ def update_trade(event, qs, params):
          WHERE trade_id = %s
         RETURNING trade_id, channel_id, trade_type_id, product_id,
                   action, confidence, stake, description,
-                  entry_price, stop_loss, created_at, updated_at, asset_id;
+                  entry_price, stop_loss, created_at, updated_at, asset_id, status_id;
     """
     row = execute_returning(sql, tuple(p))
     if not row:
         return resp(404, {"message": "Trade no encontrado"})
+    
+    # Notificar actualización via WebSocket con datos enriquecidos
+    channel_id = row.get("channel_id")
+    trade_id = row.get("trade_id")
+    if channel_id and trade_id:
+        enriched_trade = _get_enriched_trade(trade_id)
+        
+        _queue_trade_notification(channel_id, {
+            "type": "trade_update",
+            "trade": enriched_trade if enriched_trade else row
+        })
+    
     return resp(200, row)
 
 @route("DELETE", r"/trade/(?P<id>\d+)")
@@ -841,7 +902,7 @@ def create_channel_message(event, qs, params):
     sql = """
         INSERT INTO public."message" (channel_id, trade_id, content, image_url)
         VALUES (%s, %s, %s, %s)
-        RETURNING message_id, channel_id, trade_id, content, image_url;
+        RETURNING message_id, channel_id, trade_id, content, image_url, created_at;
     """
     row = execute_returning(sql, (channel_id, trade_id, content, image_url))
     

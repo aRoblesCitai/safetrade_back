@@ -45,4 +45,4 @@ def handler(event, context):
         # Conexión ya no existe; no necesitamos limpiar en DB aquí porque $default no escribe DB
         pass
 
-    return {"statusCode": 200, "body": "ok"}
+    return {"statusCode": 200, "body": json.dumps("ok")}
