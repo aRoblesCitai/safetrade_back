@@ -345,6 +345,27 @@ Resources:
               Ref: Api
             Path: /countries
             Method: GET
+        TradersList:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /traders
+            Method: GET
+        TradersGet:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /traders/{id}
+            Method: GET
+        TradersUpdate:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /traders/{id}
+            Method: PUT
         DebugTables:
           Type: HttpApi
           Properties:
@@ -366,6 +387,41 @@ Resources:
               Ref: Api
             Path: /messages
             Method: POST
+        FollowTrader:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /follow
+            Method: POST
+        UnfollowTrader:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /unfollow
+            Method: POST
+        TraderFollowers:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /followers/{traderId}
+            Method: GET
+        UserFollowing:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /following/{userId}
+            Method: GET
+        FollowStatus:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /follow/status
+            Method: GET
     Metadata:
       SamResourceId: CrudFunction
   WebSocketApi:

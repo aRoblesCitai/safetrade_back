@@ -244,6 +244,16 @@ Resources:
         CountriesGet:
           Type: HttpApi
           Properties: { ApiId: !Ref Api, Path: "/countries", Method: GET }
+        # Endpoints para traders
+        TradersList:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: "/traders", Method: GET }
+        TradersGet:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: "/traders/{id}", Method: GET }
+        TradersUpdate:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: "/traders/{id}", Method: PUT }
         DebugTables:
           Type: HttpApi
           Properties: { ApiId: !Ref Api, Path: "/debug/tables", Method: GET }
@@ -254,6 +264,22 @@ Resources:
         ChannelMessagesCreate:
           Type: HttpApi
           Properties: { ApiId: !Ref Api, Path: "/messages", Method: POST }
+        # Endpoints para seguir/dejar de seguir traders
+        FollowTrader:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: "/follow", Method: POST }
+        UnfollowTrader:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: "/unfollow", Method: POST }
+        TraderFollowers:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: "/followers/{traderId}", Method: GET }
+        UserFollowing:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: "/following/{userId}", Method: GET }
+        FollowStatus:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: "/follow/status", Method: GET }
 
 
   # ======== NUEVO: WebSocket API v2 (tiempo real) ========

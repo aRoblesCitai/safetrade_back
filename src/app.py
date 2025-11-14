@@ -71,7 +71,6 @@ def _queue_trade_notification(channel_id, payload):
         import traceback
         traceback.print_exc()
 
-
 def _get_active_websocket_connections(channel_id):
     """Obtiene conexiones WebSocket activas del canal desde la base de datos."""
     try:
@@ -955,6 +954,263 @@ def list_channel_messages(event, qs, params):
         "total": total,
         "limit": limit,
         "offset": offset
+    })
+
+# ---------- FOLLOWERS: Seguir/Dejar de seguir traders ----------
+@route("POST", r"/follow")
+def follow_trader(event, qs, params):
+    """
+    Seguir a un trader.
+    
+    Body:
+        user_id (int): ID del usuario que sigue
+        trader_id (int): ID del trader a seguir
+    
+    Returns:
+        201: Follower creado o reactivado
+        400: Parámetros faltantes o inválidos
+        409: Ya está siguiendo activamente
+    """
+    body = parse_body(event)
+    user_id = body.get("user_id")
+    trader_id = body.get("trader_id")
+    
+    if not user_id or not trader_id:
+        return resp(400, {"message": "user_id y trader_id son requeridos"})
+    
+    # Verificar si ya existe relación
+    existing = fetch_one(
+        "SELECT follower_id, is_active FROM follower WHERE user_id = %s AND trader_id = %s",
+        (user_id, trader_id)
+    )
+    
+    if existing:
+        if existing['is_active']:
+            return resp(409, {"message": "Ya estás siguiendo a este trader"})
+        
+        # Reactivar follow inactivo
+        execute(
+            "UPDATE follower SET is_active = true WHERE follower_id = %s",
+            (existing['follower_id'],)
+        )
+        
+        # Registrar en historial
+        execute(
+            "INSERT INTO follower_history (user_id, trader_id, action) VALUES (%s, %s, 'follow')",
+            (user_id, trader_id)
+        )
+        
+        return resp(200, {
+            "message": "Ahora sigues a este trader nuevamente",
+            "follower_id": existing['follower_id'],
+            "action": "reactivated"
+        })
+    
+    # Crear nueva relación
+    follower_id = execute_returning(
+        "INSERT INTO follower (user_id, trader_id, is_active) VALUES (%s, %s, true) RETURNING follower_id",
+        (user_id, trader_id)
+    )
+    
+    if not follower_id:
+        return resp(500, {"message": "Error al crear seguimiento"})
+    
+    # Registrar en historial
+    execute(
+        "INSERT INTO follower_history (user_id, trader_id, action) VALUES (%s, %s, 'follow')",
+        (user_id, trader_id)
+    )
+    
+    return resp(201, {
+        "message": "Ahora sigues a este trader",
+        "follower_id": follower_id['follower_id'],
+        "action": "created"
+    })
+
+@route("POST", r"/unfollow")
+def unfollow_trader(event, qs, params):
+    """
+    Dejar de seguir a un trader.
+    
+    Body:
+        user_id (int): ID del usuario que deja de seguir
+        trader_id (int): ID del trader a dejar de seguir
+    
+    Returns:
+        200: Successfully unfollowed
+        400: Parámetros faltantes
+        404: No existe relación activa
+    """
+    body = parse_body(event)
+    user_id = body.get("user_id")
+    trader_id = body.get("trader_id")
+    
+    if not user_id or not trader_id:
+        return resp(400, {"message": "user_id y trader_id son requeridos"})
+    
+    # Verificar si existe relación activa
+    existing = fetch_one(
+        "SELECT follower_id, is_active FROM follower WHERE user_id = %s AND trader_id = %s",
+        (user_id, trader_id)
+    )
+    
+    if not existing or not existing['is_active']:
+        return resp(404, {"message": "No estás siguiendo a este trader"})
+    
+    # Desactivar follow (soft delete)
+    execute(
+        "UPDATE follower SET is_active = false WHERE follower_id = %s",
+        (existing['follower_id'],)
+    )
+    
+    # Registrar en historial
+    execute(
+        "INSERT INTO follower_history (user_id, trader_id, action) VALUES (%s, %s, 'unfollow')",
+        (user_id, trader_id)
+    )
+    
+    return resp(200, {
+        "message": "Has dejado de seguir a este trader",
+        "follower_id": existing['follower_id']
+    })
+
+@route("GET", r"/followers/(?P<traderId>\d+)")
+def get_trader_followers(event, qs, params):
+    """
+    Obtener lista de seguidores activos de un trader.
+    
+    Path Parameters:
+        traderId (int): ID del trader
+    
+    Query Parameters:
+        limit (str, optional): Número máximo de resultados. Default: "50"
+        offset (str, optional): Offset para paginación. Default: "0"
+    
+    Returns:
+        200: Lista de seguidores con información de usuario
+    """
+    trader_id = int(params["traderId"])
+    limit = int(qs.get("limit", "50"))
+    offset = int(qs.get("offset", "0"))
+    
+    # Obtener seguidores activos con información de usuario
+    sql = """
+        SELECT 
+            f.follower_id,
+            f.user_id,
+            f.trader_id,
+            f.created_at as followed_at,
+            u.nickname,
+            u.email,
+            concat(u.name, ' ', u.last_name) AS user_name
+		FROM follower f
+        JOIN "user" u ON f.user_id = u.user_id
+        WHERE f.trader_id = %s AND f.is_active = true
+        ORDER BY f.created_at DESC
+        LIMIT %s OFFSET %s
+    """
+    
+    rows = fetch_all(sql, (trader_id, limit, offset))
+    
+    # Contar total de seguidores activos
+    count_sql = "SELECT COUNT(*) as total FROM follower WHERE trader_id = %s AND is_active = true"
+    count_row = fetch_one(count_sql, (trader_id,))
+    total = count_row["total"] if count_row else 0
+    
+    return resp(200, {
+        "items": [dict(row) for row in rows],
+        "total": total,
+        "limit": limit,
+        "offset": offset
+    })
+
+@route("GET", r"/following/(?P<userId>\d+)")
+def get_user_following(event, qs, params):
+    """
+    Obtener lista de traders que sigue un usuario.
+    
+    Path Parameters:
+        userId (int): ID del usuario
+    
+    Query Parameters:
+        limit (str, optional): Número máximo de resultados. Default: "50"
+        offset (str, optional): Offset para paginación. Default: "0"
+    
+    Returns:
+        200: Lista de traders seguidos
+    """
+    user_id = int(params["userId"])
+    limit = int(qs.get("limit", "50"))
+    offset = int(qs.get("offset", "0"))
+    
+    # Obtener traders seguidos con información del trader
+    sql = """
+	SELECT
+            f.follower_id,
+            f.user_id,
+            f.trader_id,
+            f.created_at as followed_at,
+            concat(u.name, ' ', u.last_name) AS trader_name,
+			u.nickname as trader_nickname,
+			tt.name as trader_type,
+            t.description as trader_bio
+        FROM follower f
+        JOIN trader t ON f.trader_id = t.trader_id
+		JOIN trader_type tt ON t.trader_type_id = tt.trader_type_id
+        JOIN "user" u ON t.user_id = u.user_id
+        WHERE f.user_id = %s AND f.is_active = true
+        ORDER BY f.created_at DESC
+    LIMIT %s OFFSET %s
+    """
+    
+    rows = fetch_all(sql, (user_id, limit, offset))
+    
+    # Contar total de traders seguidos
+    count_sql = "SELECT COUNT(*) as total FROM follower WHERE user_id = %s AND is_active = true"
+    count_row = fetch_one(count_sql, (user_id,))
+    total = count_row["total"] if count_row else 0
+    
+    return resp(200, {
+        "items": [dict(row) for row in rows],
+        "total": total,
+        "limit": limit,
+        "offset": offset
+    })
+
+@route("GET", r"/follow/status")
+def check_follow_status(event, qs, params):
+    """
+    Verificar si un usuario está siguiendo a un trader.
+    
+    Query Parameters:
+        user_id (str): ID del usuario
+        trader_id (str): ID del trader
+    
+    Returns:
+        200: Estado del seguimiento
+        400: Parámetros faltantes
+    """
+    user_id = qs.get("user_id")
+    trader_id = qs.get("trader_id")
+    
+    if not user_id or not trader_id:
+        return resp(400, {"message": "user_id y trader_id son requeridos"})
+    
+    existing = fetch_one(
+        "SELECT follower_id, is_active, created_at FROM follower WHERE user_id = %s AND trader_id = %s",
+        (int(user_id), int(trader_id))
+    )
+    
+    if not existing:
+        return resp(200, {
+            "is_following": False,
+            "follower_id": None
+        })
+    
+    return resp(200, {
+        "is_following": existing['is_active'],
+        "follower_id": existing['follower_id'],
+        "followed_at": existing['created_at']
     })
 
 # ---------- DEBUG: Listar tablas y estructura ----------

@@ -1,0 +1,629 @@
+{
+  "info": {
+    "name": "SafeTrade API",
+    "_postman_id": "safetrade-api-v1",
+    "description": "Complete API collection for SafeTrade trading platform",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://rrmbdjqcnb.execute-api.us-east-1.amazonaws.com",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users?limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["users"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Number of results"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "1"]
+            }
+          }
+        },
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cognito_user_id\": \"abc123\",\n  \"username\": \"jane_doe\",\n  \"email\": \"jane@example.com\",\n  \"full_name\": \"Jane Doe\",\n  \"bio\": \"Day trader\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["users"]
+            }
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"jane_updated\",\n  \"bio\": \"Professional trader\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Traders",
+      "item": [
+        {
+          "name": "List Traders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/traders?limit=20&offset=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["traders"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Trader by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/traders/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["traders", "1"]
+            }
+          }
+        },
+        {
+          "name": "Update Trader",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Updated bio\",\n  \"rating\": 4.7\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/traders/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["traders", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Trades",
+      "item": [
+        {
+          "name": "List Trades",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/trade?limit=10&channel_id=6",
+              "host": ["{{baseUrl}}"],
+              "path": ["trade"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "channel_id",
+                  "value": "6",
+                  "description": "Filter by channel"
+                },
+                {
+                  "key": "status_id",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "Filter by status"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Trade (Enriched + WebSocket)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"channel_id\": 6,\n  \"trade_type_id\": 2,\n  \"action\": \"BUY\",\n  \"confidence\": 85,\n  \"stake\": 5,\n  \"description\": \"Bitcoin long position\",\n  \"entry_price\": \"45000.00\",\n  \"stop_loss\": \"43000.00\",\n  \"asset_id\": 3,\n  \"status_id\": 1,\n  \"take_profits\": [\n    {\n      \"take_profit\": \"50000.00\",\n      \"status_id\": 1\n    },\n    {\n      \"take_profit\": \"55000.00\",\n      \"status_id\": 1\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/trade",
+              "host": ["{{baseUrl}}"],
+              "path": ["trade"]
+            }
+          }
+        },
+        {
+          "name": "Get Trade by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/trade/89",
+              "host": ["{{baseUrl}}"],
+              "path": ["trade", "89"]
+            }
+          }
+        },
+        {
+          "name": "Update Trade (Enriched + WebSocket)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stop_loss\": \"44000.00\",\n  \"status_id\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/trade/89",
+              "host": ["{{baseUrl}}"],
+              "path": ["trade", "89"]
+            }
+          }
+        },
+        {
+          "name": "Delete Trade",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/trade/89",
+              "host": ["{{baseUrl}}"],
+              "path": ["trade", "89"]
+            }
+          }
+        },
+        {
+          "name": "Get Trades by Channel",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/trade-channel/6?limit=20&offset=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["trade-channel", "6"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Combined Trades + Messages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/trade-message-channel/6?limit=20&offset=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["trade-message-channel", "6"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Trade Updates",
+      "item": [
+        {
+          "name": "List Trade Updates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/trade-updates?limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["trade-updates"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Trade Update",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trade_id\": 89,\n  \"update_text\": \"Take profit 1 hit\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/trade-updates",
+              "host": ["{{baseUrl}}"],
+              "path": ["trade-updates"]
+            }
+          }
+        },
+        {
+          "name": "Get Trade Update by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/trade-updates/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["trade-updates", "1"]
+            }
+          }
+        },
+        {
+          "name": "Update Trade Update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"update_text\": \"Updated text\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/trade-updates/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["trade-updates", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Trade Update",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/trade-updates/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["trade-updates", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Channels",
+      "item": [
+        {
+          "name": "Get Channel by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/channels/6",
+              "host": ["{{baseUrl}}"],
+              "path": ["channels", "6"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Messages",
+      "item": [
+        {
+          "name": "Create Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"channel_id\": 6,\n  \"trade_id\": 89,\n  \"content\": \"Great trade setup!\",\n  \"image_url\": \"https://example.com/chart.png\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/messages",
+              "host": ["{{baseUrl}}"],
+              "path": ["messages"]
+            }
+          }
+        },
+        {
+          "name": "List Channel Messages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/messages/6?limit=20&offset=0&order=desc",
+              "host": ["{{baseUrl}}"],
+              "path": ["messages", "6"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                },
+                {
+                  "key": "order",
+                  "value": "desc",
+                  "description": "asc or desc"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Followers",
+      "item": [
+        {
+          "name": "Follow Trader",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": 1,\n  \"trader_id\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/follow",
+              "host": ["{{baseUrl}}"],
+              "path": ["follow"]
+            }
+          }
+        },
+        {
+          "name": "Unfollow Trader",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": 1,\n  \"trader_id\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/unfollow",
+              "host": ["{{baseUrl}}"],
+              "path": ["unfollow"]
+            }
+          }
+        },
+        {
+          "name": "Get Trader Followers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/followers/5?limit=20&offset=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["followers", "5"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get User Following",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/following/1?limit=20&offset=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["following", "1"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Check Follow Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/follow/status?user_id=1&trader_id=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["follow", "status"],
+              "query": [
+                {
+                  "key": "user_id",
+                  "value": "1"
+                },
+                {
+                  "key": "trader_id",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reference Data",
+      "item": [
+        {
+          "name": "List Assets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/assets",
+              "host": ["{{baseUrl}}"],
+              "path": ["assets"]
+            }
+          }
+        },
+        {
+          "name": "List Countries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/countries",
+              "host": ["{{baseUrl}}"],
+              "path": ["countries"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Debug",
+      "item": [
+        {
+          "name": "List All Database Tables",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/debug/tables",
+              "host": ["{{baseUrl}}"],
+              "path": ["debug", "tables"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
