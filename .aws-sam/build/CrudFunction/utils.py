@@ -2,6 +2,10 @@ import json, base64
 from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
+from typing import Type, TypeVar
+from pydantic import BaseModel, ValidationError
+
+T = TypeVar('T', bound=BaseModel)
 
 def parse_body(event):
     body = event.get("body")
@@ -13,6 +17,79 @@ def parse_body(event):
         return json.loads(body)
     except Exception:
         return {}
+
+def validate_body(event, model: Type[T]) -> tuple[T | None, dict | None]:
+    """
+    Validate request body against a Pydantic model.
+    
+    Args:
+        event: Lambda event object
+        model: Pydantic model class to validate against
+    
+    Returns:
+        tuple: (validated_model, error_response)
+               If validation succeeds: (model_instance, None)
+               If validation fails: (None, error_dict)
+    """
+    try:
+        body = parse_body(event)
+        validated = model(**body)
+        return validated, None
+    except ValidationError as e:
+        errors = []
+        for error in e.errors():
+            field = " -> ".join(str(loc) for loc in error['loc'])
+            errors.append({
+                "field": field,
+                "message": error['msg'],
+                "type": error['type']
+            })
+        return None, {
+            "message": "Validation error",
+            "errors": errors
+        }
+    except Exception as e:
+        return None, {
+            "message": "Invalid request body",
+            "error": str(e)
+        }
+
+
+def validate_query_params(query_params: dict, model: Type[T]) -> tuple[T | None, dict | None]:
+    """
+    Validate query parameters against a Pydantic model.
+    
+    Args:
+        query_params: Dict of query parameters from event
+        model: Pydantic model class to validate against
+    
+    Returns:
+        tuple: (validated_model, error_response)
+               If validation succeeds: (model_instance, None)
+               If validation fails: (None, error_dict)
+    """
+    try:
+        # Pydantic will coerce strings to appropriate types
+        validated = model(**query_params)
+        return validated, None
+    except ValidationError as e:
+        errors = []
+        for error in e.errors():
+            field = " -> ".join(str(loc) for loc in error['loc'])
+            errors.append({
+                "field": field,
+                "message": error['msg'],
+                "type": error['type']
+            })
+        return None, {
+            "message": "Query parameter validation error",
+            "errors": errors
+        }
+    except Exception as e:
+        return None, {
+            "message": "Invalid query parameters",
+            "error": str(e)
+        }
 
 def _coerce(obj):
     # Serializa tipos no JSON nativos

@@ -3,8 +3,13 @@ import os
 import json
 import boto3
 from decimal import Decimal
-from utils import parse_body, resp
+from utils import parse_body, resp, validate_body, validate_query_params
 from db import fetch_all, fetch_one, execute, execute_returning, _get_conn
+from schemas import (
+    UserCreate, UserUpdate, UserResponse, UserListResponse,
+    FollowerParams, PaginationParams, TradeQueryParams,
+    TradeCreate, TradeUpdate, TradeListQuery, TradeChannelQuery, TakeProfit
+)
 
 # ---------- Notificación asíncrona via Lambda ----------
 def _queue_trade_notification(channel_id, payload):
@@ -225,10 +230,19 @@ def list_users(event, qs, params):
 
 @route("POST", r"/users")
 def create_user(event, qs, params):
-    data = parse_body(event)
-    required = ["cognito_sub", "email"]
-    if any(not data.get(k) for k in required):
-        return resp(400, {"message": "cognito_sub y email son obligatorios"})
+    """
+    Create a new user with Pydantic validation.
+    
+    Validates request body against UserCreate schema.
+    Returns 400 with validation errors if invalid.
+    Returns 201 with created user if successful.
+    """
+    # Validate request body
+    validated_data, error = validate_body(event, UserCreate)
+    if error:
+        return resp(400, error)
+    
+    # Insert user
     row = execute_returning(
         """
         INSERT INTO public."user" (cognito_sub, nickname, name, last_name, phone, email, avatar_url, sex)
@@ -236,14 +250,14 @@ def create_user(event, qs, params):
         RETURNING user_id, cognito_sub, nickname, name, last_name, phone, email, avatar_url, sex, created_at, updated_at;
         """,
         (
-            data["cognito_sub"].strip(),
-            data.get("nickname"),
-            data.get("name"),
-            data.get("last_name"),
-            data.get("phone"),
-            data["email"].strip(),
-            data.get("avatar_url"),
-            data.get("sex"),
+            validated_data.cognito_sub,
+            validated_data.nickname,
+            validated_data.name,
+            validated_data.last_name,
+            validated_data.phone,
+            validated_data.email,
+            validated_data.avatar_url,
+            validated_data.sex,
         ),
     )
     return resp(201, row)
@@ -272,26 +286,42 @@ def get_user(event, qs, params):
 
 @route("PUT", r"/users/(?P<id>[^/]+)")
 def update_user(event, qs, params):
-    data = parse_body(event)
-    fields = {k: data.get(k) for k in ["nickname", "name", "last_name", "phone", "sex"] if k in data and data.get(k) is not None}
-    if "email" in data:
-        fields["email"] = data["email"]
-    if "avatar_url" in data:
-        fields["avatar_url"] = data["avatar_url"]
-    if "country_id" in data:
-        fields["country_id"] = int(data["country_id"]) if data["country_id"] is not None else None
-    if not fields:
+    """
+    Update user with Pydantic validation.
+    
+    Validates request body against UserUpdate schema.
+    Only updates fields that are provided (not None).
+    Returns 400 with validation errors if invalid.
+    Returns 400 if no fields to update.
+    Returns 404 if user not found.
+    Returns 200 with updated user if successful.
+    """
+    # Validate request body
+    validated_data, error = validate_body(event, UserUpdate)
+    if error:
+        return resp(400, error)
+    
+    # Check if there are any fields to update
+    if not validated_data.has_updates():
         return resp(400, {"message": "Nada que actualizar"})
-    sets, p = [], []
+    
+    # Get fields to update
+    fields = validated_data.get_update_fields()
+    
+    # Build dynamic SQL
+    sets, params_list = [], []
     for k, v in fields.items():
         sets.append(f'"{k}" = %s')
-        p.append(v)
-    p.append(str(params["id"]))
+        params_list.append(v)
+    params_list.append(str(params["id"]))
+    
     sql = f'''UPDATE public."user" SET {", ".join(sets)} WHERE cognito_sub = %s
               RETURNING user_id, cognito_sub, nickname, name, last_name, phone, email, avatar_url, sex, country_id, created_at, updated_at;'''
-    row = execute_returning(sql, p)
+    
+    row = execute_returning(sql, params_list)
     if not row:
         return resp(404, {"message": "User no encontrado"})
+    
     return resp(200, row)
 
 @route("DELETE", r"/users/(?P<id>[^/]+)")
@@ -396,41 +426,35 @@ def list_trades(event, qs, params):
     """
     Retrieve a paginated list of trades with optional filtering.
 
-    Args:
-        event: The event object containing request information
-        qs (dict): Query string parameters containing filter criteria and pagination options
-        params: Additional parameters (unused in this function)
-
     Query Parameters:
-        limit (str, optional): Maximum number of trades to return. Defaults to "50"
-        after_id (str, optional): Trade ID for cursor-based pagination. Returns trades with ID greater than this value
-        channel_id (str, optional): Filter trades by channel ID
-        trade_type_id (str, optional): Filter trades by trade type ID  
-        product_id (str, optional): Filter trades by product ID
-        asset_id (str, optional): Filter trades by asset ID
+        limit (int): Maximum number of trades to return. Default: 50, Max: 100
+        after_id (int): Trade ID for cursor-based pagination
+        channel_id (int): Filter trades by channel ID
+        trade_type_id (int): Filter trades by trade type ID  
+        product_id (int): Filter trades by product ID
+        asset_id (int): Filter trades by asset ID
+        status_id (int): Filter trades by status ID
 
     Returns:
-        dict: HTTP response with status 200 and body containing:
-            - items (list): List of trade records with fields:
-                trade_id, channel_id, trade_type_id, product_id, action,
-                confidence, stake, description, entry_price, stop_loss,
-                created_at, updated_at, asset_id
-
-    Notes:
-        - Results are ordered by trade_id in descending order (newest first)
-        - Uses cursor-based pagination with after_id for efficient large dataset traversal
-        - All filter parameters are cast to integers for SQL safety
+        200: List of trades
+        400: Invalid query parameters
     """
-    limit = int(qs.get("limit", "50"))
-    after_id = qs.get("after_id")
+    # Validate query parameters
+    validated_params, error = validate_query_params(qs, TradeListQuery)
+    if error:
+        return resp(400, error)
+    
     filters, p = [], []
     for key in ("channel_id", "trade_type_id", "product_id", "asset_id", "status_id"):
-        if qs.get(key) is not None:
+        value = getattr(validated_params, key, None)
+        if value is not None:
             filters.append(f"{key} = %s")
-            p.append(int(qs[key]))
-    if after_id:
+            p.append(value)
+    
+    if validated_params.after_id is not None:
         filters.append("trade_id > %s")
-        p.append(int(after_id))
+        p.append(validated_params.after_id)
+    
     where = (" WHERE " + " AND ".join(filters)) if filters else ""
     sql = f"""
         SELECT trade_id, channel_id, trade_type_id, product_id,
@@ -441,15 +465,44 @@ def list_trades(event, qs, params):
         ORDER BY trade_id DESC
         LIMIT %s;
     """
-    p.append(limit)
+    p.append(validated_params.limit)
     rows = fetch_all(sql, tuple(p))
     return resp(200, {"items": rows})
 
 @route("POST", r"/trade")
 def create_trade(event, qs, params):
+    """
+    Create a new trade with optional take profit targets.
+    
+    Returns:
+        201: Trade created successfully
+        400: Validation error
+        409: Foreign key constraint violation
+        500: Database error
+    """
     from db import _get_conn
     import psycopg2.extras
-    data = parse_body(event)
+    
+    # Debug: Log raw body
+    raw_body = parse_body(event)
+    print(f"DEBUG - Raw body: {raw_body}")
+    print(f"DEBUG - 'details' in body: {'details' in raw_body}")
+    if 'details' in raw_body:
+        print(f"DEBUG - raw details value: {raw_body['details']}")
+        print(f"DEBUG - raw details type: {type(raw_body['details'])}")
+    
+    # Validate request body with Pydantic
+    validated_data, error = validate_body(event, TradeCreate)
+    if error:
+        return resp(400, error)
+    
+    # Debug: Log validated details
+    print(f"DEBUG - validated_data.details: {validated_data.details}")
+    print(f"DEBUG - type: {type(validated_data.details)}")
+    if validated_data.details:
+        print(f"DEBUG - details length: {len(validated_data.details)}")
+        for idx, d in enumerate(validated_data.details):
+            print(f"DEBUG - detail {idx}: status_id={d.status_id}, take_profit={d.take_profit}")
 
     trade_sql = """
         INSERT INTO public.trade (
@@ -466,19 +519,19 @@ def create_trade(event, qs, params):
                   entry_price, stop_loss, created_at, updated_at, asset_id, status_id;
     """
     trade_params = (
-        int(data["channel_id"]) if data.get("channel_id") is not None else None,
-        int(data["trade_type_id"]) if data.get("trade_type_id") is not None else None,
-        int(data["product_id"]) if data.get("product_id") is not None else None,
-        data.get("action"),
-        int(data["confidence"]) if data.get("confidence") is not None else None,
-        int(data["stake"]) if data.get("stake") is not None else None,
-        data.get("description"),
-        str(data["entry_price"]) if data.get("entry_price") is not None else None,
-        str(data["stop_loss"]) if data.get("stop_loss") is not None else None,
-        int(data["asset_id"]) if data.get("asset_id") is not None else None,
-        int(data["status_id"]) if data.get("status_id") is not None else 4,
+        validated_data.channel_id,
+        validated_data.trade_type_id,
+        validated_data.product_id,
+        validated_data.action,
+        validated_data.confidence,
+        validated_data.stake,
+        validated_data.description,
+        str(validated_data.entry_price),
+        str(validated_data.stop_loss),
+        validated_data.asset_id,
+        validated_data.status_id,
     )
-    details = data.get("details") or []
+    details = validated_data.details or []
 
     conn = _get_conn()
     prev_autocommit = conn.autocommit
@@ -497,10 +550,9 @@ def create_trade(event, qs, params):
                     RETURNING trade_details_id, trade_id, status_id, take_profit, created_at, updated_at;
                 """
                 for d in details:
-                    status_id = int(d["status_id"]) if d.get("status_id") is not None else None
-                    tp = str(d["take_profit"]) if d.get("take_profit") is not None else None
-                    cur.execute(det_sql, (trade_id, status_id, tp))
-                    created_details.append(cur.fetchone())
+                    # d is already a validated TakeProfit model
+                    cur.execute(det_sql, (trade_id, d.status_id, str(d.take_profit)))
+                    created_details.append(dict(cur.fetchone()))
         conn.commit()
     except Exception as e:
         conn.rollback()
@@ -548,29 +600,37 @@ def get_trade(event, qs, params):
         """,
         (trade_id,),
     )
-    row["details"] = details
+    row["details"] = [dict(d) for d in details] if details else []
     return resp(200, row)
 
 @route("PUT", r"/trade/(?P<id>\d+)")
 def update_trade(event, qs, params):
-    data = parse_body(event)
-    updatable = [
-        "channel_id", "trade_type_id", "product_id",
-        "action", "confidence", "stake", "description",
-        "entry_price", "stop_loss", "asset_id"
-    ]
-    fields = {k: data.get(k) for k in updatable if k in data}
-    if not fields:
+    """
+    Update an existing trade.
+    
+    Returns:
+        200: Trade updated successfully
+        400: Validation error or nothing to update
+        404: Trade not found
+    """
+    # Validate request body with Pydantic
+    validated_data, error = validate_body(event, TradeUpdate)
+    if error:
+        return resp(400, error)
+    
+    if not validated_data.has_updates():
         return resp(400, {"message": "Nada que actualizar"})
+    
+    fields = validated_data.get_update_fields()
     sets, p = [], []
+    
     for k, v in fields.items():
         sets.append(f"{k} = %s")
-        if k in ("channel_id", "trade_type_id", "product_id", "confidence", "stake", "asset_id"):
-            p.append(int(v) if v is not None else None)
-        elif k in ("entry_price", "stop_loss"):
-            p.append(str(v) if v is not None else None)
+        if k in ("entry_price", "stop_loss"):
+            p.append(str(v))
         else:
             p.append(v)
+    
     p.append(int(params["id"]))
     sql = f"""
         UPDATE public.trade
@@ -613,33 +673,40 @@ def get_trade_by_channel(event, qs, params):
     Get trades for a specific channel with filters and pagination.
     
     Query Parameters:
-        limit (int): Maximum number of trades to return (default: 50)
-        after_id (int): Cursor-based pagination - returns trades with ID > this value
+        limit (int): Maximum number of trades to return. Default: 50, Max: 100
+        after_id (int): Cursor-based pagination
         trade_type_id (int): Filter by trade type
         product_id (int): Filter by product
         asset_id (int): Filter by asset
         status_id (int): Filter by status
         action (str): Filter by action (BUY, SELL)
+    
+    Returns:
+        200: List of trades for channel
+        400: Invalid query parameters
     """
-    limit = int(qs.get("limit", "50"))
-    after_id = qs.get("after_id")
+    # Validate query parameters
+    validated_params, error = validate_query_params(qs, TradeChannelQuery)
+    if error:
+        return resp(400, error)
     
     filters = ["channel_id = %s"]
     params_list = [int(params["id"])]
     
     # Filtros opcionales
     for key in ("trade_type_id", "product_id", "asset_id", "status_id"):
-        if qs.get(key) is not None:
+        value = getattr(validated_params, key, None)
+        if value is not None:
             filters.append(f"{key} = %s")
-            params_list.append(int(qs[key]))
+            params_list.append(value)
     
-    if qs.get("action"):
+    if validated_params.action:
         filters.append("action = %s")
-        params_list.append(qs["action"].upper())
+        params_list.append(validated_params.action)
     
-    if after_id:
+    if validated_params.after_id is not None:
         filters.append("trade_id > %s")
-        params_list.append(int(after_id))
+        params_list.append(validated_params.after_id)
     
     where = " WHERE " + " AND ".join(filters)
     
@@ -652,7 +719,7 @@ def get_trade_by_channel(event, qs, params):
         ORDER BY trade_id DESC
         LIMIT %s;
     """
-    params_list.append(limit)
+    params_list.append(validated_params.limit)
     
     rows = fetch_all(sql, tuple(params_list))
     return resp(200, {"items": rows, "channel_id": int(params["id"])})
@@ -1083,15 +1150,19 @@ def get_trader_followers(event, qs, params):
         traderId (int): ID del trader
     
     Query Parameters:
-        limit (str, optional): Número máximo de resultados. Default: "50"
+        limit (str, optional): Número máximo de resultados. Default: "20", Max: "100"
         offset (str, optional): Offset para paginación. Default: "0"
     
     Returns:
         200: Lista de seguidores con información de usuario
+        400: Parámetros inválidos
     """
     trader_id = int(params["traderId"])
-    limit = int(qs.get("limit", "50"))
-    offset = int(qs.get("offset", "0"))
+    
+    # Validate pagination parameters
+    validated_params, error = validate_query_params(qs, PaginationParams)
+    if error:
+        return resp(400, error)
     
     # Obtener seguidores activos con información de usuario
     sql = """
@@ -1110,7 +1181,7 @@ def get_trader_followers(event, qs, params):
         LIMIT %s OFFSET %s
     """
     
-    rows = fetch_all(sql, (trader_id, limit, offset))
+    rows = fetch_all(sql, (trader_id, validated_params.limit, validated_params.offset))
     
     # Contar total de seguidores activos
     count_sql = "SELECT COUNT(*) as total FROM follower WHERE trader_id = %s AND is_active = true"
@@ -1120,8 +1191,8 @@ def get_trader_followers(event, qs, params):
     return resp(200, {
         "items": [dict(row) for row in rows],
         "total": total,
-        "limit": limit,
-        "offset": offset
+        "limit": validated_params.limit,
+        "offset": validated_params.offset
     })
 
 @route("GET", r"/following/(?P<userId>\d+)")
@@ -1133,15 +1204,19 @@ def get_user_following(event, qs, params):
         userId (int): ID del usuario
     
     Query Parameters:
-        limit (str, optional): Número máximo de resultados. Default: "50"
+        limit (str, optional): Número máximo de resultados. Default: "20", Max: "100"
         offset (str, optional): Offset para paginación. Default: "0"
     
     Returns:
         200: Lista de traders seguidos
+        400: Parámetros inválidos
     """
     user_id = int(params["userId"])
-    limit = int(qs.get("limit", "50"))
-    offset = int(qs.get("offset", "0"))
+    
+    # Validate pagination parameters
+    validated_params, error = validate_query_params(qs, PaginationParams)
+    if error:
+        return resp(400, error)
     
     # Obtener traders seguidos con información del trader
     sql = """
@@ -1163,7 +1238,7 @@ def get_user_following(event, qs, params):
     LIMIT %s OFFSET %s
     """
     
-    rows = fetch_all(sql, (user_id, limit, offset))
+    rows = fetch_all(sql, (user_id, validated_params.limit, validated_params.offset))
     
     # Contar total de traders seguidos
     count_sql = "SELECT COUNT(*) as total FROM follower WHERE user_id = %s AND is_active = true"
@@ -1173,8 +1248,8 @@ def get_user_following(event, qs, params):
     return resp(200, {
         "items": [dict(row) for row in rows],
         "total": total,
-        "limit": limit,
-        "offset": offset
+        "limit": validated_params.limit,
+        "offset": validated_params.offset
     })
 
 @route("GET", r"/follow/status")
@@ -1188,17 +1263,16 @@ def check_follow_status(event, qs, params):
     
     Returns:
         200: Estado del seguimiento
-        400: Parámetros faltantes
+        400: Parámetros faltantes o inválidos
     """
-    user_id = qs.get("user_id")
-    trader_id = qs.get("trader_id")
-    
-    if not user_id or not trader_id:
-        return resp(400, {"message": "user_id y trader_id son requeridos"})
+    # Validate query parameters with Pydantic
+    validated_params, error = validate_query_params(qs, FollowerParams)
+    if error:
+        return resp(400, error)
     
     existing = fetch_one(
         "SELECT follower_id, is_active, created_at FROM follower WHERE user_id = %s AND trader_id = %s",
-        (int(user_id), int(trader_id))
+        (validated_params.user_id, validated_params.trader_id)
     )
     
     if not existing:
