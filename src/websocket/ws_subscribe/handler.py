@@ -19,7 +19,12 @@ def handler(event, context):
     Cada suscripción crea/actualiza un registro en ws_connections.
     """
     connection_id = event['requestContext']['connectionId']
-    body = json.loads(event.get('body','{}'))
+    
+    try:
+        body = json.loads(event.get('body', '{}'))
+    except json.JSONDecodeError as e:
+        return {'statusCode':400,'body':json.dumps({'error':'invalid_json','details':str(e)})}
+    
     channel_id = body.get('channelId')
     
     if not channel_id:
