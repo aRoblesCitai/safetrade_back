@@ -45,7 +45,7 @@ def handler(event, context):
         
         remaining_channels = [row[0] for row in cur.fetchall()]
     
-    print(f"Connection {connection_id} desuscrito del canal {channel_id}. Canales restantes: {remaining_channels}")
+    #print(f"Connection {connection_id} desuscrito del canal {channel_id}. Canales restantes: {remaining_channels}")
     
     return {
         'statusCode': 200,

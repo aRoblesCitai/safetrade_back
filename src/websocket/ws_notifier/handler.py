@@ -33,7 +33,7 @@ def handler(event, context):
             print(f"connection_ids debe ser una lista: {connection_ids}")
             return {"statusCode": 400, "body": "connection_ids debe ser una lista"}
         
-        print(f"Recibidos {len(connection_ids)} connection IDs")
+        #print(f"Recibidos {len(connection_ids)} connection IDs")
         
         # Enviar notificaciones
         _send_to_connections(ws_endpoint, connection_ids, payload)
@@ -56,9 +56,9 @@ def _send_to_connections(ws_endpoint, connections, payload):
     stage = '$default'  # WebSocket API siempre usa $default
     mgmt_endpoint = f'https://{ws_api_id}.execute-api.{region}.amazonaws.com/{stage}'
     
-    print(f"Enviando a {len(connections)} conexiones via {mgmt_endpoint}")
-    print(f"Connection IDs: {connections}")
-    print(f"WebSocket API ID: {ws_api_id}")
+    #print(f"Enviando a {len(connections)} conexiones via {mgmt_endpoint}")
+    #print(f"Connection IDs: {connections}")
+    #print(f"WebSocket API ID: {ws_api_id}")
     
     # Serializar payload
     def _default_serializer(obj):
@@ -69,7 +69,7 @@ def _send_to_connections(ws_endpoint, connections, payload):
         raise TypeError(f"Object of type {type(obj)} is not JSON serializable")
     
     message = json.dumps(payload, default=_default_serializer).encode('utf-8')
-    print(f"Mensaje serializado: {len(message)} bytes")
+    #print(f"Mensaje serializado: {len(message)} bytes")
     
     # Cliente de API Gateway Management con timeout corto
     from botocore.config import Config
@@ -91,9 +91,9 @@ def _send_to_connections(ws_endpoint, connections, payload):
     
     for conn_id in connections:
         try:
-            print(f"Intentando enviar a {conn_id}...")
+            #print(f"Intentando enviar a {conn_id}...")
             response = apigw_mgmt.post_to_connection(ConnectionId=conn_id, Data=message)
-            print(f"✓ Mensaje enviado a {conn_id}, respuesta: {response}")
+            #print(f"✓ Mensaje enviado a {conn_id}, respuesta: {response}")
             success_count += 1
         except apigw_mgmt.exceptions.GoneException:
             print(f"✗ Conexión {conn_id} cerrada (GoneException)")

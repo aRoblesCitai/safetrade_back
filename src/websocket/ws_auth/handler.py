@@ -42,7 +42,7 @@ def _get_token(event):
 
 def handler(event, context):
     # Debug: imprimir el evento completo para ver la estructura
-    print(f"Event received: {json.dumps(event)}")
+    #print(f"Event received: {json.dumps(event)}")
     
     issuer = os.environ["COGNITO_ISSUER"]
     audience = os.environ["COGNITO_AUDIENCE"]
@@ -53,8 +53,8 @@ def handler(event, context):
     
     if not token:
         print("Missing token")
-        print(f"Query params: {event.get('queryStringParameters')}")
-        print(f"Headers: {event.get('headers')}")
+        #print(f"Query params: {event.get('queryStringParameters')}")
+        #print(f"Headers: {event.get('headers')}")
         raise Exception("Unauthorized")
     
     headers = jwt.get_unverified_header(token)

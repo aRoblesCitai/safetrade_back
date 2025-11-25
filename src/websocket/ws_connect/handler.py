@@ -52,6 +52,6 @@ def handler(event, context):
         print(f"Error saving user session: {e}")
         # No bloqueamos la conexión si falla guardar en DB
     
-    print(f"WebSocket connected: connection_id={connection_id}, user_id={user_id}")
+    #print(f"WebSocket connected: connection_id={connection_id}, user_id={user_id}")
     
     return {'statusCode': 200, 'body': 'connected'}

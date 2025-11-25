@@ -60,7 +60,7 @@ def handler(event, context):
         
         subscribed_channels = [row[0] for row in cur.fetchall()]
     
-    print(f"Connection {connection_id} suscrito a canal {channel_id}. Canales totales: {subscribed_channels}")
+    #print(f"Connection {connection_id} suscrito a canal {channel_id}. Canales totales: {subscribed_channels}")
     
     return {
         'statusCode': 200,
