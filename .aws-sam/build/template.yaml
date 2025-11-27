@@ -803,21 +803,35 @@ Resources:
   VpcEndpointSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: Security group for Lambda VPC Endpoint
+      GroupDescription: Security group for Lambda and VPC Endpoints
       VpcId:
         Ref: VpcId
       SecurityGroupIngress:
       - IpProtocol: tcp
         FromPort: 443
         ToPort: 443
-        SourceSecurityGroupId:
-          Fn::Select:
-          - 0
-          - Ref: LambdaSecurityGroupIds
+        SourceSecurityGroupId: sg-0afbb29e50eea75fd
         Description: Allow HTTPS from Lambda functions
+      SecurityGroupEgress:
+      - IpProtocol: -1
+        CidrIp: '0.0.0.0/0'
+        Description: Allow all outbound traffic
       Tags:
       - Key: Name
-        Value: safetrade-vpce-lambda-sg
+        Value: safetrade-vpce-sg
+  SecretsManagerVpcEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId:
+        Ref: VpcId
+      ServiceName:
+        Fn::Sub: com.amazonaws.${AWS::Region}.secretsmanager
+      VpcEndpointType: Interface
+      PrivateDnsEnabled: true
+      SubnetIds:
+        Ref: LambdaSubnetIds
+      SecurityGroupIds:
+      - Ref: VpcEndpointSecurityGroup
   LambdaVpcEndpoint:
     Type: AWS::EC2::VPCEndpoint
     Properties:
@@ -831,11 +845,6 @@ Resources:
         Ref: LambdaSubnetIds
       SecurityGroupIds:
       - Ref: VpcEndpointSecurityGroup
-  TradeNotificationTopic:
-    Type: AWS::SNS::Topic
-    Properties:
-      TopicName: safetrade-trade-notifications
-      DisplayName: SafeTrade Trade Notifications
   WsNotifierFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -957,6 +966,181 @@ Resources:
       TargetId:
         Ref: SafetradeDB
       TargetType: AWS::RDS::DBInstance
+  TradeQualificationQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName:
+        Fn::Sub: ${AWS::StackName}-trade-qualification-events
+      VisibilityTimeout: 30
+      MessageRetentionPeriod: 345600
+      ReceiveMessageWaitTimeSeconds: 20
+      RedrivePolicy:
+        deadLetterTargetArn:
+          Fn::GetAtt:
+          - TradeQualificationDLQ
+          - Arn
+        maxReceiveCount: 3
+      Tags:
+      - Key: Name
+        Value:
+          Fn::Sub: ${AWS::StackName}-qualification-queue
+  TradeQualificationDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName:
+        Fn::Sub: ${AWS::StackName}-trade-qualification-dlq
+      MessageRetentionPeriod: 1209600
+      Tags:
+      - Key: Name
+        Value:
+          Fn::Sub: ${AWS::StackName}-qualification-dlq
+  RedisSubnetGroup:
+    Type: AWS::ElastiCache::SubnetGroup
+    Properties:
+      Description: Subnet group for Redis cluster
+      SubnetIds:
+        Ref: LambdaSubnetIds
+      CacheSubnetGroupName:
+        Fn::Sub: ${AWS::StackName}-redis-subnet-group
+  RedisSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for Redis cluster
+      VpcId:
+        Ref: VpcId
+      SecurityGroupIngress:
+      - IpProtocol: tcp
+        FromPort: 6379
+        ToPort: 6379
+        SourceSecurityGroupId:
+          Fn::Select:
+          - 0
+          - Ref: LambdaSecurityGroupIds
+        Description: Allow Redis access from Lambda
+      Tags:
+      - Key: Name
+        Value:
+          Fn::Sub: ${AWS::StackName}-redis-sg
+  RedisCluster:
+    Type: AWS::ElastiCache::CacheCluster
+    Properties:
+      Engine: redis
+      CacheNodeType: cache.t4g.micro
+      NumCacheNodes: 1
+      Port: 6379
+      CacheSubnetGroupName:
+        Ref: RedisSubnetGroup
+      VpcSecurityGroupIds:
+      - Ref: RedisSecurityGroup
+      PreferredMaintenanceWindow: sun:05:00-sun:06:00
+      SnapshotRetentionLimit: 1
+      SnapshotWindow: '03:00-04:00'
+      Tags:
+      - Key: Name
+        Value:
+          Fn::Sub: ${AWS::StackName}-redis
+  QualificationConsumerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName:
+        Fn::Sub: ${AWS::StackName}-QualificationConsumer
+      CodeUri: QualificationConsumerFunction
+      Handler: handler.handler
+      Runtime: python3.12
+      Timeout: 30
+      MemorySize: 512
+      Layers:
+      - Ref: Psycopg2LayerArn
+      VpcConfig:
+        SubnetIds:
+          Ref: LambdaSubnetIds
+        SecurityGroupIds:
+          Ref: LambdaSecurityGroupIds
+      Environment:
+        Variables:
+          DB_SECRET_ARN:
+            Ref: DBSecret
+          FEATURE_TRADE_QUALIFICATION: 'true'
+          QUALIFICATION_SAMPLE_RATE: '1.0'
+          WS_NOTIFIER_FUNCTION_ARN:
+            Fn::GetAtt:
+            - WsNotifierFunction
+            - Arn
+      Events:
+        SQSEvent:
+          Type: SQS
+          Properties:
+            Queue:
+              Fn::GetAtt:
+              - TradeQualificationQueue
+              - Arn
+            BatchSize: 10
+            MaximumBatchingWindowInSeconds: 5
+      Policies:
+      - Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action: secretsmanager:GetSecretValue
+          Resource:
+            Ref: DBSecret
+        - Effect: Allow
+          Action:
+          - lambda:InvokeFunction
+          Resource:
+            Fn::GetAtt:
+            - WsNotifierFunction
+            - Arn
+        - Effect: Allow
+          Action:
+          - cloudwatch:PutMetricData
+          Resource: '*'
+    Metadata:
+      SamResourceId: QualificationConsumerFunction
+  TradeSyncFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName:
+        Fn::Sub: ${AWS::StackName}-TradeSync
+      CodeUri: TradeSyncFunction
+      Handler: trade_sync.handler
+      Runtime: python3.12
+      Timeout: 300
+      MemorySize: 512
+      Layers:
+      - Ref: Psycopg2LayerArn
+      VpcConfig:
+        SubnetIds:
+          Ref: LambdaSubnetIds
+        SecurityGroupIds:
+          Ref: LambdaSecurityGroupIds
+      Environment:
+        Variables:
+          DB_SECRET_ARN:
+            Ref: DBSecret
+          REDIS_HOST:
+            Fn::GetAtt:
+            - RedisCluster
+            - RedisEndpoint.Address
+          REDIS_PORT:
+            Fn::GetAtt:
+            - RedisCluster
+            - RedisEndpoint.Port
+      Events:
+        ScheduledSync:
+          Type: Schedule
+          Properties:
+            Schedule: rate(5 minutes)
+            Description: Sync active trades to Redis every 5 minutes
+            Enabled: true
+      Policies:
+      - Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Action: secretsmanager:GetSecretValue
+          Resource:
+            Ref: DBSecret
+    Metadata:
+      SamResourceId: TradeSyncFunction
 Outputs:
   ApiId:
     Description: ID del HttpApi
@@ -978,6 +1162,10 @@ Outputs:
     Description: ID del VPC Endpoint para Lambda
     Value:
       Ref: LambdaVpcEndpoint
+  SecretsManagerVpcEndpointId:
+    Description: ID del VPC Endpoint para Secrets Manager
+    Value:
+      Ref: SecretsManagerVpcEndpoint
   DBEndpoint:
     Description: Endpoint de la base de datos RDS
     Value:
@@ -997,3 +1185,37 @@ Outputs:
   DBName:
     Description: Nombre de la base de datos
     Value: safetrade
+  TradeQualificationQueueUrl:
+    Description: "URL de la cola SQS para eventos de calificaci\xF3n"
+    Value:
+      Ref: TradeQualificationQueue
+  TradeQualificationQueueArn:
+    Description: "ARN de la cola SQS para eventos de calificaci\xF3n"
+    Value:
+      Fn::GetAtt:
+      - TradeQualificationQueue
+      - Arn
+  RedisEndpoint:
+    Description: Endpoint del cluster Redis
+    Value:
+      Fn::GetAtt:
+      - RedisCluster
+      - RedisEndpoint.Address
+  RedisPort:
+    Description: Puerto del cluster Redis
+    Value:
+      Fn::GetAtt:
+      - RedisCluster
+      - RedisEndpoint.Port
+  QualificationConsumerFunctionArn:
+    Description: "ARN de la funci\xF3n Lambda consumidora de calificaciones"
+    Value:
+      Fn::GetAtt:
+      - QualificationConsumerFunction
+      - Arn
+  TradeSyncFunctionArn:
+    Description: "ARN de la funci\xF3n Lambda de sincronizaci\xF3n de trades"
+    Value:
+      Fn::GetAtt:
+      - TradeSyncFunction
+      - Arn

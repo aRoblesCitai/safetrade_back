@@ -1,0 +1,20 @@
+{
+  "Records": [
+    {
+      "messageId": "test-msg-1",
+      "receiptHandle": "test-handle",
+      "body": "{\"event_type\": \"entry_hit\", \"trade_id\": 130, \"observed_price\": \"2.0\", \"timestamp\": \"2025-11-26T16:36:00Z\"}",
+      "attributes": {
+        "ApproximateReceiveCount": "1",
+        "SentTimestamp": "1732635900000",
+        "SenderId": "test-sender",
+        "ApproximateFirstReceiveTimestamp": "1732635900000"
+      },
+      "messageAttributes": {},
+      "md5OfBody": "test-md5",
+      "eventSource": "aws:sqs",
+      "eventSourceARN": "arn:aws:sqs:us-east-1:355202574237:safetrade-trade-qualification-events",
+      "awsRegion": "us-east-1"
+    }
+  ]
+}

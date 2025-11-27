@@ -83,3 +83,7 @@ def execute(sql, params=None):
     conn = _get_conn()
     with conn.cursor() as cur:
         cur.execute(sql, params or ())
+
+def get_connection():
+    """Return the shared connection for manual transaction handling"""
+    return _get_conn()

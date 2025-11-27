@@ -15,13 +15,14 @@ def _get_secret():
     global _secret_cache
     if _secret_cache:
         return _secret_cache
-    #log.info("DB: fetching secret from Secrets Manager...")
+    arn = os.environ.get("DB_SECRET_ARN")
+    if not arn:
+        raise RuntimeError("DB_SECRET_ARN not set")
     sm = boto3.client("secretsmanager")
-    resp = sm.get_secret_value(SecretId=os.environ["DB_SECRET_ARN"])
+    resp = sm.get_secret_value(SecretId=arn)
     secret_str = resp.get("SecretString")
     data = json.loads(secret_str)
     _secret_cache = data
-    #log.info("DB: secret fetched OK")
     return data
 
 def _connect():

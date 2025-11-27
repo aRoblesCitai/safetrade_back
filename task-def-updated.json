@@ -1,0 +1,42 @@
+{
+    "family": "safetrade-price-ingestor",
+    "taskRoleArn": "arn:aws:iam::355202574237:role/safetrade-ecs-task-role",
+    "executionRoleArn": "arn:aws:iam::355202574237:role/safetrade-ecs-execution-role",
+    "networkMode": "awsvpc",
+    "requiresCompatibilities": ["FARGATE"],
+    "cpu": "256",
+    "memory": "512",
+    "containerDefinitions": [
+        {
+            "name": "price-ingestor",
+            "image": "355202574237.dkr.ecr.us-east-1.amazonaws.com/safetrade-price-ingestor:latest",
+            "essential": true,
+            "environment": [
+                {
+                    "name": "REDIS_HOST",
+                    "value": "saf-re-181xg8g04v05j.ktpilx.0001.use1.cache.amazonaws.com"
+                },
+                {
+                    "name": "SQS_QUEUE_URL",
+                    "value": "https://sqs.us-east-1.amazonaws.com/355202574237/safetrade-trade-qualification-events"
+                },
+                {
+                    "name": "REDIS_PORT",
+                    "value": "6379"
+                },
+                {
+                    "name": "LIVE_RATES_API_KEY",
+                    "value": "159b17b152"
+                }
+            ],
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-group": "/ecs/safetrade-price-ingestor",
+                    "awslogs-region": "us-east-1",
+                    "awslogs-stream-prefix": "safetrade-ingestor"
+                }
+            }
+        }
+    ]
+}

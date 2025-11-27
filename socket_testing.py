@@ -18,7 +18,7 @@ def connect():
 	
 	#Use the 'trial' as key to establish a 2-minute streaming connection with real-time data.
 	#After the 2-minute test, the server will drop the connection and block the IP for an Hour.
-	sio.emit('key', '01b38f5805')
+	sio.emit('key', '159b17b152')
 
 @sio.event
 def rates(rates):

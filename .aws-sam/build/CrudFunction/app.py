@@ -25,16 +25,16 @@ def _queue_trade_notification(channel_id, payload):
     try:
         notifier_function_arn = os.environ.get("WS_NOTIFIER_FUNCTION_ARN")
         if not notifier_function_arn:
-            print("WS_NOTIFIER_FUNCTION_ARN no configurado")
+            # print("WS_NOTIFIER_FUNCTION_ARN no configurado")
             return
         
         # Obtener conexiones activas del canal (estamos en VPC, tenemos acceso a la DB)
         connection_ids = _get_active_websocket_connections(channel_id)
         if not connection_ids:
-            print(f"No hay conexiones activas para channel_id={channel_id}")
+            # print(f"No hay conexiones activas para channel_id={channel_id}")
             return
         
-        print(f"Encontradas {len(connection_ids)} conexiones activas para channel_id={channel_id}")
+        # print(f"Encontradas {len(connection_ids)} conexiones activas para channel_id={channel_id}")
         
         # Serializar payload (manejar Decimal y datetime)
         def _default_serializer(obj):
@@ -61,7 +61,7 @@ def _queue_trade_notification(channel_id, payload):
             )
         )
         
-        print(f"Invocando {notifier_function_arn} para {len(connection_ids)} conexiones")
+        # print(f"Invocando {notifier_function_arn} para {len(connection_ids)} conexiones")
         
         response = lambda_client.invoke(
             FunctionName=notifier_function_arn,
@@ -69,7 +69,7 @@ def _queue_trade_notification(channel_id, payload):
             Payload=json.dumps(event_payload, default=_default_serializer).encode('utf-8')
         )
         
-        print(f"Notificación encolada, StatusCode={response.get('StatusCode')}")
+        # print(f"Notificación encolada, StatusCode={response.get('StatusCode')}")
     except Exception as e:
         # No fallar la creación del trade si la notificación falla
         print(f"Error encolando notificación (no crítico): {e}")
@@ -136,7 +136,7 @@ def _get_enriched_trade(trade_id):
     result = dict(trade)
     result['details'] = [dict(d) for d in details_rows] if details_rows else []
     
-    print(f"[DEBUG] Trade {trade_id} enriched with {len(result['details'])} details")
+    # print(f"[DEBUG] Trade {trade_id} enriched with {len(result['details'])} details")
     
     return result
 
@@ -485,11 +485,11 @@ def create_trade(event, qs, params):
     
     # Debug: Log raw body
     raw_body = parse_body(event)
-    print(f"DEBUG - Raw body: {raw_body}")
-    print(f"DEBUG - 'details' in body: {'details' in raw_body}")
-    if 'details' in raw_body:
-        print(f"DEBUG - raw details value: {raw_body['details']}")
-        print(f"DEBUG - raw details type: {type(raw_body['details'])}")
+    # print(f"DEBUG - Raw body: {raw_body}")
+    # print(f"DEBUG - 'details' in body: {'details' in raw_body}")
+    # if 'details' in raw_body:
+    #     print(f"DEBUG - raw details value: {raw_body['details']}")
+    #     print(f"DEBUG - raw details type: {type(raw_body['details'])}")
     
     # Validate request body with Pydantic
     validated_data, error = validate_body(event, TradeCreate)
@@ -497,12 +497,12 @@ def create_trade(event, qs, params):
         return resp(400, error)
     
     # Debug: Log validated details
-    print(f"DEBUG - validated_data.details: {validated_data.details}")
-    print(f"DEBUG - type: {type(validated_data.details)}")
-    if validated_data.details:
-        print(f"DEBUG - details length: {len(validated_data.details)}")
-        for idx, d in enumerate(validated_data.details):
-            print(f"DEBUG - detail {idx}: status_id={d.status_id}, take_profit={d.take_profit}")
+    # print(f"DEBUG - validated_data.details: {validated_data.details}")
+    # print(f"DEBUG - type: {type(validated_data.details)}")
+    # if validated_data.details:
+    #     print(f"DEBUG - details length: {len(validated_data.details)}")
+    #     for idx, d in enumerate(validated_data.details):
+    #         print(f"DEBUG - detail {idx}: status_id={d.status_id}, take_profit={d.take_profit}")
 
     trade_sql = """
         INSERT INTO public.trade (
