@@ -1,14 +1,14 @@
 {
   "Records": [
     {
-      "messageId": "test-msg-1",
-      "receiptHandle": "test-handle",
-      "body": "{\"event_type\": \"entry_hit\", \"trade_id\": 130, \"observed_price\": \"2.0\", \"timestamp\": \"2025-11-26T16:36:00Z\"}",
+      "messageId": "test-msg-tp-reached",
+      "receiptHandle": "test-handle-140",
+      "body": "{\"event_type\": \"tp_reached\", \"trade_id\": 140, \"tp_id\": 263, \"observed_price\": \"50000.50\", \"timestamp\": \"2025-11-27T19:25:00Z\"}",
       "attributes": {
         "ApproximateReceiveCount": "1",
-        "SentTimestamp": "1732635900000",
+        "SentTimestamp": "1732735500000",
         "SenderId": "test-sender",
-        "ApproximateFirstReceiveTimestamp": "1732635900000"
+        "ApproximateFirstReceiveTimestamp": "1732735500000"
       },
       "messageAttributes": {},
       "md5OfBody": "test-md5",

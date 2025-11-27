@@ -1,1 +1,1 @@
-{"statusCode": 404, "headers": {"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"}, "body": "{\"message\": \"Ruta no encontrada\"}"}
+{"statusCode": 200, "body": "{\"processed\": 0, \"tp_reached\": 0, \"sl_hit\": 0, \"entry_hit\": 0, \"errors\": 1}"}
