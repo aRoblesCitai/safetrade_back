@@ -127,11 +127,13 @@ DELETE /users/{cognito_sub}
 
 #### List Traders
 ```http
-GET /traders?limit=50&user_id=1&trader_type_id=1
+GET /traders?limit=50&after_timestamp=2025-11-27T19:00:00Z&after_id=trader:123&user_id=1&trader_type_id=1
 ```
 
 **Query Parameters:**
-- `limit` (optional): Maximum number of traders to return (default: 50)
+- `limit` (optional): Maximum number of traders to return (default: 50, max: 100)
+- `after_timestamp` (optional): ISO 8601 timestamp for cursor pagination (returns traders before this)
+- `after_id` (optional): Format "trader:123" - used with after_timestamp for tie-breaking
 - `user_id` (optional): Filter by user_id
 - `trader_type_id` (optional): Filter by trader_type_id
 
@@ -140,15 +142,26 @@ GET /traders?limit=50&user_id=1&trader_type_id=1
 {
   "items": [
     {
-      "trader_id": 1,
+      "trader_id": 123,
       "user_id": 5,
       "trader_type_id": 1,
       "created_at": "2025-11-10T12:00:00Z",
-      "updated_at": "2025-11-10T12:00:00Z"
+      "updated_at": "2025-11-10T12:00:00Z",
+      "id": "trader:123",
+      "timestamp": "2025-11-10T12:00:00Z"
     }
-  ]
+  ],
+  "has_more": true,
+  "next_cursor": {
+    "after_timestamp": "2025-11-10T12:00:00Z",
+    "after_id": "trader:123"
+  }
 }
 ```
+
+**Pagination:**
+- First request: `GET /traders?limit=50`
+- Next page: Use `next_cursor` values from previous response
 
 #### Get Trader
 ```http
@@ -165,6 +178,93 @@ Content-Type: application/json
   "trader_type_id": 2
 }
 ```
+
+---
+
+### Followers
+
+#### Get Trader Followers
+```http
+GET /followers/{trader_id}?limit=50&after_timestamp=2025-11-27T19:00:00Z&after_id=follower:123
+```
+
+**Path Parameters:**
+- `trader_id`: ID del trader
+
+**Query Parameters:**
+- `limit` (optional): Maximum number of followers (default: 50, max: 100)
+- `after_timestamp` (optional): ISO 8601 timestamp for cursor pagination (returns followers before this)
+- `after_id` (optional): Format "follower:123" - used with after_timestamp for tie-breaking
+
+**Response:**
+```json
+{
+  "items": [
+    {
+      "follower_id": 123,
+      "user_id": 5,
+      "trader_id": 10,
+      "followed_at": "2025-11-10T12:00:00Z",
+      "nickname": "trader_joe",
+      "email": "joe@example.com",
+      "user_name": "Joe Smith",
+      "id": "follower:123",
+      "timestamp": "2025-11-10T12:00:00Z"
+    }
+  ],
+  "has_more": true,
+  "next_cursor": {
+    "after_timestamp": "2025-11-10T12:00:00Z",
+    "after_id": "follower:123"
+  }
+}
+```
+
+**Pagination:**
+- First request: `GET /followers/{trader_id}?limit=50`
+- Next page: Use `next_cursor` values from previous response
+
+#### Get User Following
+```http
+GET /following/{user_id}?limit=50&after_timestamp=2025-11-27T19:00:00Z&after_id=follower:123
+```
+
+**Path Parameters:**
+- `user_id`: ID del usuario
+
+**Query Parameters:**
+- `limit` (optional): Maximum number of followed traders (default: 50, max: 100)
+- `after_timestamp` (optional): ISO 8601 timestamp for cursor pagination (returns following before this)
+- `after_id` (optional): Format "follower:123" - used with after_timestamp for tie-breaking
+
+**Response:**
+```json
+{
+  "items": [
+    {
+      "follower_id": 123,
+      "user_id": 5,
+      "trader_id": 10,
+      "followed_at": "2025-11-10T12:00:00Z",
+      "trader_name": "John Doe",
+      "trader_nickname": "john_trader",
+      "trader_type": "Premium",
+      "trader_bio": "Expert in crypto trading",
+      "id": "follower:123",
+      "timestamp": "2025-11-10T12:00:00Z"
+    }
+  ],
+  "has_more": true,
+  "next_cursor": {
+    "after_timestamp": "2025-11-10T12:00:00Z",
+    "after_id": "follower:123"
+  }
+}
+```
+
+**Pagination:**
+- First request: `GET /following/{user_id}?limit=50`
+- Next page: Use `next_cursor` values from previous response
 
 ---
 
@@ -194,17 +294,21 @@ GET /channels/{trader_id}
 
 #### List Trades
 ```http
-GET /trade?limit=50&after_id=100&channel_id=1&trade_type_id=1&product_id=1&asset_id=1&status_id=4
+GET /trade?limit=50&after_timestamp=2025-11-27T19:00:00Z&after_id=trade:123&channel_id=1&trade_type_id=1&product_id=1&asset_id=1&status_id=4&status_ids=1,2,3&trade_id=100&action=BUY
 ```
 
 **Query Parameters:**
-- `limit` (optional): Maximum number of trades (default: 50)
-- `after_id` (optional): Cursor-based pagination - returns trades with ID > this value
+- `limit` (optional): Maximum number of trades (default: 50, max: 100)
+- `after_timestamp` (optional): ISO 8601 timestamp for cursor pagination (returns trades before this)
+- `after_id` (optional): Format "trade:123" - used with after_timestamp for tie-breaking
 - `channel_id` (optional): Filter by channel
 - `trade_type_id` (optional): Filter by trade type
 - `product_id` (optional): Filter by product
 - `asset_id` (optional): Filter by asset
-- `status_id` (optional): Filter by status
+- `status_id` (optional): Filter by single status
+- `status_ids` (optional): Filter by multiple statuses (comma-separated, e.g., "1,2,3")
+- `trade_id` (optional): Filter by specific trade ID
+- `action` (optional): Filter by action (BUY/SELL)
 
 **Response:**
 ```json
@@ -223,12 +327,38 @@ GET /trade?limit=50&after_id=100&channel_id=1&trade_type_id=1&product_id=1&asset
       "stop_loss": "1.2000",
       "asset_id": 5,
       "status_id": 4,
+      "status_name": "Active",
+      "asset_name": "Bitcoin",
+      "asset_type_name": "Cryptocurrency",
+      "trade_type_name": "Swing Trade",
       "created_at": "2025-11-10T12:00:00Z",
-      "updated_at": "2025-11-10T12:00:00Z"
+      "updated_at": "2025-11-10T12:00:00Z",
+      "type": "trade",
+      "timestamp": "2025-11-10T12:00:00Z",
+      "id": "trade:123",
+      "details": [
+        {
+          "trade_details_id": 1,
+          "take_profit": "50000.00",
+          "status_id": 4,
+          "status_name": "Completed",
+          "created_at": "2025-11-10T12:00:00Z",
+          "updated_at": "2025-11-10T12:00:00Z"
+        }
+      ]
     }
-  ]
+  ],
+  "has_more": true,
+  "next_cursor": {
+    "after_timestamp": "2025-11-10T12:00:00Z",
+    "after_id": "trade:123"
+  }
 }
 ```
+
+**Pagination:**
+- First request: `GET /trade?limit=50`
+- Next page: Use `next_cursor` values from previous response
 
 #### Create Trade
 ```http

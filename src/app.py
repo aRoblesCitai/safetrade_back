@@ -430,11 +430,13 @@ def list_trades(event, qs, params):
         limit (int): Maximum number of trades to return. Default: 50, Max: 100
         after_timestamp (str): ISO 8601 timestamp for cursor pagination (returns trades before this)
         after_id (str): Use format "trade:123" with after_timestamp for tie-breaking
+        trade_id (int): Filter by specific trade ID
         channel_id (int): Filter trades by channel ID
         trade_type_id (int): Filter trades by trade type ID  
         product_id (int): Filter trades by product ID
         asset_id (int): Filter trades by asset ID
-        status_id (int): Filter trades by status ID
+        status_id (int): Filter trades by single status ID (mutually exclusive with status_ids)
+        status_ids (str): Comma-separated list of status IDs (e.g. "1,2,3")
         action (str): Filter trades by action (BUY, SELL)
 
     Returns:
@@ -447,6 +449,8 @@ def list_trades(event, qs, params):
                     "trade_id": 123,
                     "status_id": int,
                     "status_name": str,
+                    "trade_type_id": int,
+                    "trade_type_name": str,
                     "asset_id": int,
                     "asset_name": str,
                     "asset_type_name": str,
@@ -499,7 +503,13 @@ def list_trades(event, qs, params):
     # Filters
     trade_filters = []
     trade_params = []
-    for key in ("channel_id", "trade_type_id", "product_id", "asset_id", "status_id"):
+    
+    # Single trade_id filter (takes precedence - returns 1 or 0 results)
+    if qs.get("trade_id") is not None:
+        trade_filters.append("t.trade_id = %s")
+        trade_params.append(int(qs["trade_id"]))
+    
+    for key in ("channel_id", "trade_type_id", "product_id", "asset_id"):
         value = getattr(validated_params, key, None)
         if value is not None:
             trade_filters.append(f"t.{key} = %s")
@@ -508,14 +518,38 @@ def list_trades(event, qs, params):
         trade_filters.append("t.action = %s")
         trade_params.append(validated_params.action.upper())
 
-    # Cursor filter
+    # Multiple status_ids filter (overrides single status_id if provided)
+    status_ids_raw = qs.get("status_ids")
+    if status_ids_raw:
+        try:
+            status_id_list = [int(x) for x in status_ids_raw.split(",") if x.strip()]
+        except ValueError:
+            return resp(400, {"message": "status_ids debe ser una lista de enteros separados por comas"})
+        if status_id_list:
+            placeholders = ",".join(["%s"] * len(status_id_list))
+            trade_filters.append(f"t.status_id IN ({placeholders})")
+            trade_params.extend(status_id_list)
+    else:
+        # Fallback single status_id
+        value = getattr(validated_params, "status_id", None)
+        if value is not None:
+            trade_filters.append("t.status_id = %s")
+            trade_params.append(value)
+
+    # Aplica el filtro de paginación al final para evitar mezclarlo con otros filtros
+    pagination_filter = None
+    pagination_params = []
     if after_timestamp:
         if after_numeric_id:
-            trade_filters.append("(t.created_at < %s OR (t.created_at = %s AND t.trade_id < %s))")
-            trade_params.extend([after_timestamp, after_timestamp, after_numeric_id])
+            pagination_filter = "(t.created_at < %s OR (t.created_at = %s AND t.trade_id < %s))"
+            pagination_params = [after_timestamp, after_timestamp, after_numeric_id]
         else:
-            trade_filters.append("t.created_at < %s")
-            trade_params.append(after_timestamp)
+            pagination_filter = "t.created_at < %s"
+            pagination_params = [after_timestamp]
+
+    if pagination_filter:
+        trade_filters.append(pagination_filter)
+        trade_params.extend(pagination_params)
 
     trade_where = (" WHERE " + " AND ".join(trade_filters)) if trade_filters else ""
 
@@ -525,13 +559,14 @@ def list_trades(event, qs, params):
             t.trade_id, t.channel_id, t.trade_type_id, t.product_id, t.status_id,
             t.action, t.confidence, t.stake, t.description,
             t.entry_price, t.stop_loss, t.created_at, t.updated_at, t.asset_id,
-            s.status_name,
+            s.status_name, TT.name as trade_type_name,
             a.asset_display_name as asset_name,
             at.type_name AS asset_type_name
         FROM public.trade t
         LEFT JOIN public.status s ON t.status_id = s.status_id
         LEFT JOIN public.asset a ON t.asset_id = a.asset_id
         LEFT JOIN public.asset_type at ON a.asset_type_id = at.asset_type_id
+        LEFT JOIN public.trade_type TT ON t.trade_type_id = TT.trade_type_id
         {trade_where}
         ORDER BY t.created_at DESC, t.trade_id DESC
         LIMIT %s;
@@ -562,11 +597,9 @@ def list_trades(event, qs, params):
             tid = d['trade_id']
             details_map.setdefault(tid, []).append(dict(d))
 
-    # Build items and pagination
+    # Build items and pagination (no sort, no redundant slicing)
     items = []
-    for idx, t in enumerate(trades):
-        if idx >= limit:
-            break
+    for t in trades[:limit]:
         it = dict(t)
         it['type'] = 'trade'
         it['timestamp'] = it['created_at']
@@ -574,21 +607,25 @@ def list_trades(event, qs, params):
         it['details'] = details_map.get(it['trade_id'], [])
         items.append(it)
 
-    # Sort and paginate
-    items.sort(key=lambda x: (x['timestamp'], x['id']), reverse=True)
     has_more = len(trades) > limit
-    final_items = items[:limit]
-
     next_cursor = None
-    if has_more and final_items:
-        last = final_items[-1]
+    if has_more and items:
+        last = items[-1]
+        # Forzar el tipo de timestamp a string ISO
+        ts = last['timestamp']
+        if hasattr(ts, 'isoformat'):
+            ts_str = ts.isoformat()
+        elif isinstance(ts, str):
+            ts_str = ts
+        else:
+            ts_str = str(ts)
         next_cursor = {
-            'after_timestamp': last['timestamp'].isoformat() if hasattr(last['timestamp'], 'isoformat') else str(last['timestamp']),
+            'after_timestamp': ts_str,
             'after_id': last['id']
         }
 
     return resp(200, {
-        'items': final_items,
+        'items': items,
         'has_more': has_more,
         'next_cursor': next_cursor
     })
@@ -700,33 +737,6 @@ def create_trade(event, qs, params):
 
     return resp(201, {"trade": trade_row, "details": created_details})
 
-@route("GET", r"/trade/(?P<id>\d+)")
-def get_trade(event, qs, params):
-    trade_id = int(params["id"])
-    row = fetch_one(
-        """
-        SELECT trade_id, channel_id, trade_type_id, product_id,
-               action, confidence, stake, description,
-               entry_price, stop_loss, created_at, updated_at, asset_id, status_id
-        FROM public.trade
-        WHERE trade_id = %s;
-        """,
-        (trade_id,),
-    )
-    if not row:
-        return resp(404, {"message": "Trade no encontrado"})
-    details = fetch_all(
-        """
-        SELECT trade_details_id, trade_id, status_id, take_profit, created_at, updated_at
-        FROM public.trade_details
-        WHERE trade_id = %s
-        ORDER BY trade_details_id ASC;
-        """,
-        (trade_id,),
-    )
-    row["details"] = [dict(d) for d in details] if details else []
-    return resp(200, row)
-
 @route("PUT", r"/trade/(?P<id>\d+)")
 def update_trade(event, qs, params):
     """
@@ -791,63 +801,6 @@ def delete_trade(event, qs, params):
         return resp(404, {"message": "Trade no encontrado"})
     return resp(204, {})
 
-@route("GET", r"/trade-channel/(?P<id>\d+)")
-def get_trade_by_channel(event, qs, params):
-    """
-    Get trades for a specific channel with filters and pagination.
-    
-    Query Parameters:
-        limit (int): Maximum number of trades to return. Default: 50, Max: 100
-        after_id (int): Cursor-based pagination
-        trade_type_id (int): Filter by trade type
-        product_id (int): Filter by product
-        asset_id (int): Filter by asset
-        status_id (int): Filter by status
-        action (str): Filter by action (BUY, SELL)
-    
-    Returns:
-        200: List of trades for channel
-        400: Invalid query parameters
-    """
-    # Validate query parameters
-    validated_params, error = validate_query_params(qs, TradeChannelQuery)
-    if error:
-        return resp(400, error)
-    
-    filters = ["channel_id = %s"]
-    params_list = [int(params["id"])]
-    
-    # Filtros opcionales
-    for key in ("trade_type_id", "product_id", "asset_id", "status_id"):
-        value = getattr(validated_params, key, None)
-        if value is not None:
-            filters.append(f"{key} = %s")
-            params_list.append(value)
-    
-    if validated_params.action:
-        filters.append("action = %s")
-        params_list.append(validated_params.action)
-    
-    if validated_params.after_id is not None:
-        filters.append("trade_id > %s")
-        params_list.append(validated_params.after_id)
-    
-    where = " WHERE " + " AND ".join(filters)
-    
-    sql = f"""
-        SELECT trade_id, channel_id, trade_type_id, product_id, status_id,
-               action, confidence, stake, description,
-               entry_price, stop_loss, created_at, updated_at, asset_id
-        FROM public.trade
-        {where}
-        ORDER BY trade_id DESC
-        LIMIT %s;
-    """
-    params_list.append(validated_params.limit)
-    
-    rows = fetch_all(sql, tuple(params_list))
-    return resp(200, {"items": rows, "channel_id": int(params["id"])})
-
 @route("GET", r"/trade-message-channel/(?P<id>\d+)")
 def get_trade_message_by_channel(event, qs, params):
     """
@@ -860,7 +813,8 @@ def get_trade_message_by_channel(event, qs, params):
         trade_type_id (int): Filter trades by trade type
         product_id (int): Filter trades by product
         asset_id (int): Filter trades by asset
-        status_id (int): Filter trades by status
+        status_id (int): Filter trades by single status (exclusive with status_ids)
+        status_ids (str): Comma-separated list of status IDs (e.g. "1,2,3")
         action (str): Filter trades by action (BUY, SELL)
     
     Returns:
@@ -874,6 +828,8 @@ def get_trade_message_by_channel(event, qs, params):
                     "trade_id": 123,
                     "status_id": 1,
                     "status_name": "WIN",
+                    "trade_type_id": 2,
+                    "trade_type_name": "Swing Trade",
                     "asset_id": 3,
                     "asset_name": "BTC_USD",
                     "asset_type_name": "Cryptocurrency",
@@ -935,7 +891,7 @@ def get_trade_message_by_channel(event, qs, params):
     trade_params = [channel_id]
     
     # Filtros opcionales para trades
-    for key in ("trade_type_id", "product_id", "asset_id", "status_id"):
+    for key in ("trade_type_id", "product_id", "asset_id"):
         if qs.get(key) is not None:
             trade_filters.append(f"t.{key} = %s")
             trade_params.append(int(qs[key]))
@@ -943,6 +899,22 @@ def get_trade_message_by_channel(event, qs, params):
     if qs.get("action"):
         trade_filters.append("t.action = %s")
         trade_params.append(qs["action"].upper())
+
+    # Multi-status filter overrides single
+    status_ids_raw = qs.get("status_ids")
+    if status_ids_raw:
+        try:
+            status_id_list = [int(x) for x in status_ids_raw.split(",") if x.strip()]
+        except ValueError:
+            return resp(400, {"message": "status_ids debe ser una lista de enteros separados por comas"})
+        if status_id_list:
+            placeholders = ",".join(["%s"] * len(status_id_list))
+            trade_filters.append(f"t.status_id IN ({placeholders})")
+            trade_params.extend(status_id_list)
+    else:
+        if qs.get("status_id") is not None:
+            trade_filters.append("t.status_id = %s")
+            trade_params.append(int(qs["status_id"]))
     
     # Cursor-based pagination
     if after_timestamp:
@@ -965,13 +937,14 @@ def get_trade_message_by_channel(event, qs, params):
             t.trade_id, t.channel_id, t.trade_type_id, t.product_id, t.status_id,
             t.action, t.confidence, t.stake, t.description,
             t.entry_price, t.stop_loss, t.created_at, t.updated_at, t.asset_id,
-            s.status_name,
+            s.status_name, TT.name as trade_type_name,
             a.asset_display_name as asset_name,
             at.type_name AS asset_type_name
         FROM public.trade t
         LEFT JOIN public.status s ON t.status_id = s.status_id
         LEFT JOIN public.asset a ON t.asset_id = a.asset_id
         LEFT JOIN public.asset_type at ON a.asset_type_id = at.asset_type_id
+		LEFT JOIN public.trade_type TT ON t.trade_type_id = TT.trade_type_id
         {trade_where}
         ORDER BY t.created_at DESC, t.trade_id DESC
         LIMIT %s;
@@ -1117,34 +1090,128 @@ def list_countries(event, qs, params):
 @route("GET", r"/traders")
 def list_traders(event, qs, params):
     """
-    Retrieve a paginated list of traders.
+    Retrieve a paginated list of traders with cursor-based pagination.
     
     Query Parameters:
-        limit (str, optional): Maximum number of traders to return. Defaults to "50"
-        user_id (str, optional): Filter by user_id
-        trader_type_id (str, optional): Filter by trader_type_id
+        limit (int): Maximum number of traders to return. Default: 50, Max: 100
+        after_timestamp (str): ISO 8601 timestamp for cursor pagination (returns traders before this)
+        after_id (str): Use format "trader:123" with after_timestamp for tie-breaking
+        user_id (int): Filter by user_id
+        trader_type_id (int): Filter by trader_type_id
+    
+    Returns:
+        200: {
+            "items": [
+                {
+                    "type": "trader",
+                    "id": "trader:123",
+                    "timestamp": "ISO timestamp",
+                    "trader_id": 123,
+                    "user_id": int,
+                    "trader_type_id": int,
+                    "created_at": "ISO timestamp",
+                    "updated_at": "ISO timestamp"
+                }
+            ],
+            "has_more": bool,
+            "next_cursor": {
+                "after_timestamp": "ISO timestamp",
+                "after_id": "trader:123"
+            } | null
+        }
+    
+    Pagination:
+        - First request: GET /traders?limit=50
+        - Next page: GET /traders?limit=50&after_timestamp=2025-11-27T19:00:00Z&after_id=trader:123
+        - Continue until has_more is false
     """
-    limit = int(qs.get("limit", "50"))
+    # Cursor params
+    limit = min(int(qs.get("limit", "50")), 100)
+    after_timestamp = qs.get("after_timestamp")
+    after_id = qs.get("after_id")  # Format: "trader:123"
+    after_numeric_id = None
+    if after_id:
+        parts = after_id.split(":", 1)
+        if len(parts) == 2 and parts[0] == "trader":
+            try:
+                after_numeric_id = int(parts[1])
+            except ValueError:
+                after_numeric_id = None
+    
+    # Filters
     filters, p = [], []
     
     if qs.get("user_id"):
-        filters.append("user_id = %s")
+        filters.append("T.user_id = %s")
         p.append(int(qs["user_id"]))
     if qs.get("trader_type_id"):
-        filters.append("trader_type_id = %s")
+        filters.append("T.trader_type_id = %s")
         p.append(int(qs["trader_type_id"]))
     
+    # Cursor filter
+    if after_timestamp:
+        if after_numeric_id:
+            filters.append("(T.created_at < %s OR (T.created_at = %s AND T.trader_id < %s))")
+            p.extend([after_timestamp, after_timestamp, after_numeric_id])
+        else:
+            filters.append("T.created_at < %s")
+            p.append(after_timestamp)
+    
     where = (" WHERE " + " AND ".join(filters)) if filters else ""
+    
+    fetch_limit = limit + 1
     sql = f"""
-        SELECT trader_id, user_id, trader_type_id, created_at, updated_at
-        FROM public."trader"
+        SELECT 
+            T.trader_id,
+            T.created_at,
+            T.updated_at,
+            U.name || ' ' || U.last_name AS fullname,
+            U.nickname,
+            U.avatar_url,
+            C.flag_url,
+            C.name_es,
+            TT.name as trader_type,
+            10 as followers,
+            0.10 as ROI 
+        FROM public."trader" T
+        LEFT JOIN public."user" U on U.user_id = T.user_id
+        LEFT JOIN public."country" C on C.country_id = U.country_id
+        LEFT JOIN public."trader_type" TT ON TT.trader_type_id = T.trader_type_id
         {where}
-        ORDER BY trader_id DESC
+        ORDER BY T.created_at DESC, T.trader_id DESC
         LIMIT %s;
     """
-    p.append(limit)
-    rows = fetch_all(sql, tuple(p))
-    return resp(200, {"items": rows})
+    p.append(fetch_limit)
+    traders = fetch_all(sql, tuple(p))
+    
+    # Build items with metadata
+    items = []
+    for idx, t in enumerate(traders):
+        if idx >= limit:
+            break
+        it = dict(t)
+        it['type'] = 'trader'
+        it['timestamp'] = it['created_at']
+        it['id'] = f"trader:{it['trader_id']}"
+        items.append(it)
+    
+    # Detect has_more and build cursor
+    has_more = len(traders) > limit
+    final_items = items[:limit]
+    
+    next_cursor = None
+    if has_more and final_items:
+        last = final_items[-1]
+        next_cursor = {
+            'after_timestamp': last['timestamp'].isoformat() if hasattr(last['timestamp'], 'isoformat') else str(last['timestamp']),
+            'after_id': last['id']
+        }
+    
+    return resp(200, {
+        'items': final_items,
+        'has_more': has_more,
+        'next_cursor': next_cursor
+    })
 
 @route("GET", r"/traders/(?P<id>\d+)")
 def get_trader(event, qs, params):
@@ -1192,7 +1259,7 @@ def update_trader(event, qs, params):
 def get_channel(event, qs, params):
     row = fetch_all(
         """
-        SELECT channel_id, trader_id, is_premium, created_at, updated_at
+        SELECT channel_id, trader_id, is_premium, description, created_at, updated_at
         FROM public."channel" WHERE trader_id = %s;
         """,
         (int(params["id"]),),
@@ -1403,28 +1470,60 @@ def unfollow_trader(event, qs, params):
 @route("GET", r"/followers/(?P<traderId>\d+)")
 def get_trader_followers(event, qs, params):
     """
-    Obtener lista de seguidores activos de un trader.
+    Obtener lista de seguidores activos de un trader con cursor-based pagination.
     
     Path Parameters:
         traderId (int): ID del trader
     
     Query Parameters:
-        limit (str, optional): Número máximo de resultados. Default: "20", Max: "100"
-        offset (str, optional): Offset para paginación. Default: "0"
+        limit (int): Número máximo de resultados. Default: 50, Max: 100
+        after_timestamp (str): ISO 8601 timestamp for cursor pagination (returns followers before this)
+        after_id (str): Use format "follower:123" with after_timestamp for tie-breaking
     
     Returns:
-        200: Lista de seguidores con información de usuario
+        200: Lista de seguidores con información de usuario y metadata de paginación
         400: Parámetros inválidos
+    
+    Response:
+        {
+            "items": [...],
+            "has_more": boolean,
+            "next_cursor": {"after_timestamp": "ISO", "after_id": "follower:123"} | null
+        }
     """
     trader_id = int(params["traderId"])
     
-    # Validate pagination parameters
-    validated_params, error = validate_query_params(qs, PaginationParams)
-    if error:
-        return resp(400, error)
+    # Cursor params
+    limit = min(int(qs.get("limit", "50")), 100)
+    after_timestamp = qs.get("after_timestamp")
+    after_id = qs.get("after_id")  # Format: "follower:123"
+    after_numeric_id = None
+    if after_id:
+        parts = after_id.split(":", 1)
+        if len(parts) == 2 and parts[0] == "follower":
+            try:
+                after_numeric_id = int(parts[1])
+            except ValueError:
+                after_numeric_id = None
+    
+    # Filters
+    filters = ["f.trader_id = %s", "f.is_active = true"]
+    params_list = [trader_id]
+    
+    # Cursor filter
+    if after_timestamp:
+        if after_numeric_id:
+            filters.append("(f.created_at < %s OR (f.created_at = %s AND f.follower_id < %s))")
+            params_list.extend([after_timestamp, after_timestamp, after_numeric_id])
+        else:
+            filters.append("f.created_at < %s")
+            params_list.append(after_timestamp)
+    
+    where_clause = " WHERE " + " AND ".join(filters)
+    fetch_limit = limit + 1
     
     # Obtener seguidores activos con información de usuario
-    sql = """
+    sql = f"""
         SELECT 
             f.follower_id,
             f.user_id,
@@ -1433,82 +1532,142 @@ def get_trader_followers(event, qs, params):
             u.nickname,
             u.email,
             concat(u.name, ' ', u.last_name) AS user_name
-		FROM follower f
+        FROM follower f
         JOIN "user" u ON f.user_id = u.user_id
-        WHERE f.trader_id = %s AND f.is_active = true
-        ORDER BY f.created_at DESC
-        LIMIT %s OFFSET %s
+        {where_clause}
+        ORDER BY f.created_at DESC, f.follower_id DESC
+        LIMIT %s
     """
+    params_list.append(fetch_limit)
     
-    rows = fetch_all(sql, (trader_id, validated_params.limit, validated_params.offset))
+    rows = fetch_all(sql, tuple(params_list))
     
-    # Contar total de seguidores activos
-    count_sql = "SELECT COUNT(*) as total FROM follower WHERE trader_id = %s AND is_active = true"
-    count_row = fetch_one(count_sql, (trader_id,))
-    total = count_row["total"] if count_row else 0
+    # Build items and pagination
+    items = []
+    for r in rows[:limit]:
+        it = dict(r)
+        it['id'] = f"follower:{it['follower_id']}"
+        it['timestamp'] = it['followed_at']
+        items.append(it)
+    
+    has_more = len(rows) > limit
+    next_cursor = None
+    if has_more and items:
+        last = items[-1]
+        ts = last['timestamp']
+        ts_str = ts.isoformat() if hasattr(ts, 'isoformat') else str(ts)
+        next_cursor = {
+            'after_timestamp': ts_str,
+            'after_id': last['id']
+        }
     
     return resp(200, {
-        "items": [dict(row) for row in rows],
-        "total": total,
-        "limit": validated_params.limit,
-        "offset": validated_params.offset
+        "items": items,
+        "has_more": has_more,
+        "next_cursor": next_cursor
     })
 
 @route("GET", r"/following/(?P<userId>\d+)")
 def get_user_following(event, qs, params):
     """
-    Obtener lista de traders que sigue un usuario.
+    Obtener lista de traders que sigue un usuario con cursor-based pagination.
     
     Path Parameters:
         userId (int): ID del usuario
     
     Query Parameters:
-        limit (str, optional): Número máximo de resultados. Default: "20", Max: "100"
-        offset (str, optional): Offset para paginación. Default: "0"
+        limit (int): Número máximo de resultados. Default: 50, Max: 100
+        after_timestamp (str): ISO 8601 timestamp for cursor pagination (returns following before this)
+        after_id (str): Use format "follower:123" with after_timestamp for tie-breaking
     
     Returns:
-        200: Lista de traders seguidos
+        200: Lista de traders seguidos con metadata de paginación
         400: Parámetros inválidos
+    
+    Response:
+        {
+            "items": [...],
+            "has_more": boolean,
+            "next_cursor": {"after_timestamp": "ISO", "after_id": "follower:123"} | null
+        }
     """
     user_id = int(params["userId"])
     
-    # Validate pagination parameters
-    validated_params, error = validate_query_params(qs, PaginationParams)
-    if error:
-        return resp(400, error)
+    # Cursor params
+    limit = min(int(qs.get("limit", "50")), 100)
+    after_timestamp = qs.get("after_timestamp")
+    after_id = qs.get("after_id")  # Format: "follower:123"
+    after_numeric_id = None
+    if after_id:
+        parts = after_id.split(":", 1)
+        if len(parts) == 2 and parts[0] == "follower":
+            try:
+                after_numeric_id = int(parts[1])
+            except ValueError:
+                after_numeric_id = None
+    
+    # Filters
+    filters = ["f.user_id = %s", "f.is_active = true"]
+    params_list = [user_id]
+    
+    # Cursor filter
+    if after_timestamp:
+        if after_numeric_id:
+            filters.append("(f.created_at < %s OR (f.created_at = %s AND f.follower_id < %s))")
+            params_list.extend([after_timestamp, after_timestamp, after_numeric_id])
+        else:
+            filters.append("f.created_at < %s")
+            params_list.append(after_timestamp)
+    
+    where_clause = " WHERE " + " AND ".join(filters)
+    fetch_limit = limit + 1
     
     # Obtener traders seguidos con información del trader
-    sql = """
-	SELECT
+    sql = f"""
+        SELECT
             f.follower_id,
             f.user_id,
             f.trader_id,
             f.created_at as followed_at,
             concat(u.name, ' ', u.last_name) AS trader_name,
-			u.nickname as trader_nickname,
-			tt.name as trader_type,
+            u.nickname as trader_nickname,
+            tt.name as trader_type,
             t.description as trader_bio
         FROM follower f
         JOIN trader t ON f.trader_id = t.trader_id
-		JOIN trader_type tt ON t.trader_type_id = tt.trader_type_id
+        JOIN trader_type tt ON t.trader_type_id = tt.trader_type_id
         JOIN "user" u ON t.user_id = u.user_id
-        WHERE f.user_id = %s AND f.is_active = true
-        ORDER BY f.created_at DESC
-    LIMIT %s OFFSET %s
+        {where_clause}
+        ORDER BY f.created_at DESC, f.follower_id DESC
+        LIMIT %s
     """
+    params_list.append(fetch_limit)
     
-    rows = fetch_all(sql, (user_id, validated_params.limit, validated_params.offset))
+    rows = fetch_all(sql, tuple(params_list))
     
-    # Contar total de traders seguidos
-    count_sql = "SELECT COUNT(*) as total FROM follower WHERE user_id = %s AND is_active = true"
-    count_row = fetch_one(count_sql, (user_id,))
-    total = count_row["total"] if count_row else 0
+    # Build items and pagination
+    items = []
+    for r in rows[:limit]:
+        it = dict(r)
+        it['id'] = f"follower:{it['follower_id']}"
+        it['timestamp'] = it['followed_at']
+        items.append(it)
+    
+    has_more = len(rows) > limit
+    next_cursor = None
+    if has_more and items:
+        last = items[-1]
+        ts = last['timestamp']
+        ts_str = ts.isoformat() if hasattr(ts, 'isoformat') else str(ts)
+        next_cursor = {
+            'after_timestamp': ts_str,
+            'after_id': last['id']
+        }
     
     return resp(200, {
-        "items": [dict(row) for row in rows],
-        "total": total,
-        "limit": validated_params.limit,
-        "offset": validated_params.offset
+        "items": items,
+        "has_more": has_more,
+        "next_cursor": next_cursor
     })
 
 @route("GET", r"/follow/status")

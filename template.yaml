@@ -220,18 +220,12 @@ Resources:
         TradeList:
           Type: HttpApi
           Properties: { ApiId: !Ref Api, Path: "/trade", Method: GET }
-        TradeGet:
-          Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/trade/{id}", Method: GET }
         TradeUpdate:
           Type: HttpApi
           Properties: { ApiId: !Ref Api, Path: "/trade/{id}", Method: PUT }
         TradeDelete:
           Type: HttpApi
           Properties: { ApiId: !Ref Api, Path: "/trade/{id}", Method: DELETE }
-        TradeChannelGet:
-          Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/trade-channel/{id}", Method: GET }
         TradeMessageChannelGet:
           Type: HttpApi
           Properties: { ApiId: !Ref Api, Path: "/trade-message-channel/{id}", Method: GET }

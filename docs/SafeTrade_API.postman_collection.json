@@ -112,17 +112,38 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/traders?limit=20&offset=0",
+              "raw": "{{baseUrl}}/traders?limit=50",
               "host": ["{{baseUrl}}"],
               "path": ["traders"],
               "query": [
                 {
                   "key": "limit",
-                  "value": "20"
+                  "value": "50",
+                  "description": "Max results (default: 50, max: 100)"
                 },
                 {
-                  "key": "offset",
-                  "value": "0"
+                  "key": "after_timestamp",
+                  "value": "2025-11-27T19:00:00Z",
+                  "disabled": true,
+                  "description": "ISO timestamp for pagination"
+                },
+                {
+                  "key": "after_id",
+                  "value": "trader:123",
+                  "disabled": true,
+                  "description": "Cursor ID for pagination"
+                },
+                {
+                  "key": "user_id",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "Filter by user"
+                },
+                {
+                  "key": "trader_type_id",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "Filter by trader type"
                 }
               ]
             }
@@ -172,13 +193,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/trade?limit=10&channel_id=6",
+              "raw": "{{baseUrl}}/trade?limit=50&channel_id=6",
               "host": ["{{baseUrl}}"],
               "path": ["trade"],
               "query": [
                 {
                   "key": "limit",
-                  "value": "10"
+                  "value": "50",
+                  "description": "Max results (default: 50, max: 100)"
+                },
+                {
+                  "key": "after_timestamp",
+                  "value": "2025-11-27T19:00:00Z",
+                  "disabled": true,
+                  "description": "ISO timestamp for pagination"
+                },
+                {
+                  "key": "after_id",
+                  "value": "trade:123",
+                  "disabled": true,
+                  "description": "Cursor ID for pagination"
                 },
                 {
                   "key": "channel_id",
@@ -186,10 +220,40 @@
                   "description": "Filter by channel"
                 },
                 {
+                  "key": "trade_id",
+                  "value": "100",
+                  "disabled": true,
+                  "description": "Filter by specific trade ID"
+                },
+                {
                   "key": "status_id",
                   "value": "1",
                   "disabled": true,
-                  "description": "Filter by status"
+                  "description": "Filter by single status"
+                },
+                {
+                  "key": "status_ids",
+                  "value": "1,2,3",
+                  "disabled": true,
+                  "description": "Filter by multiple statuses (comma-separated)"
+                },
+                {
+                  "key": "action",
+                  "value": "BUY",
+                  "disabled": true,
+                  "description": "Filter by action (BUY/SELL)"
+                },
+                {
+                  "key": "trade_type_id",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "Filter by trade type"
+                },
+                {
+                  "key": "asset_id",
+                  "value": "5",
+                  "disabled": true,
+                  "description": "Filter by asset"
                 }
               ]
             }
@@ -517,17 +581,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/followers/5?limit=20&offset=0",
+              "raw": "{{baseUrl}}/followers/5?limit=50",
               "host": ["{{baseUrl}}"],
               "path": ["followers", "5"],
               "query": [
                 {
                   "key": "limit",
-                  "value": "20"
+                  "value": "50",
+                  "description": "Max results (default: 50, max: 100)"
                 },
                 {
-                  "key": "offset",
-                  "value": "0"
+                  "key": "after_timestamp",
+                  "value": "2025-11-27T19:00:00Z",
+                  "disabled": true,
+                  "description": "ISO timestamp for pagination"
+                },
+                {
+                  "key": "after_id",
+                  "value": "follower:123",
+                  "disabled": true,
+                  "description": "Cursor ID for pagination"
                 }
               ]
             }
@@ -539,17 +612,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/following/1?limit=20&offset=0",
+              "raw": "{{baseUrl}}/following/1?limit=50",
               "host": ["{{baseUrl}}"],
               "path": ["following", "1"],
               "query": [
                 {
                   "key": "limit",
-                  "value": "20"
+                  "value": "50",
+                  "description": "Max results (default: 50, max: 100)"
                 },
                 {
-                  "key": "offset",
-                  "value": "0"
+                  "key": "after_timestamp",
+                  "value": "2025-11-27T19:00:00Z",
+                  "disabled": true,
+                  "description": "ISO timestamp for pagination"
+                },
+                {
+                  "key": "after_id",
+                  "value": "follower:123",
+                  "disabled": true,
+                  "description": "Cursor ID for pagination"
                 }
               ]
             }

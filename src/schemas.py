@@ -191,18 +191,25 @@ class TradeUpdate(BaseModel):
 class TradeListQuery(BaseModel):
     """Schema for trade list query parameters."""
     limit: int = Field(default=50, ge=1, le=100, description="Number of trades to return")
-    after_id: Optional[int] = Field(None, ge=1, description="Cursor-based pagination")
+    after_id: Optional[str] = Field(None, description="Cursor-based pagination (format: 'trade:123')")
     channel_id: Optional[int] = Field(None, ge=1, description="Filter by channel ID")
     trade_type_id: Optional[int] = Field(None, ge=1, description="Filter by trade type ID")
     product_id: Optional[int] = Field(None, ge=1, description="Filter by product ID")
     asset_id: Optional[int] = Field(None, ge=1, description="Filter by asset ID")
     status_id: Optional[int] = Field(None, ge=1, description="Filter by status ID")
+    action: Optional[str] = Field(None, pattern="^(BUY|SELL)$", description="Filter by action")
+    
+    @field_validator('action')
+    @classmethod
+    def uppercase_action(cls, v: Optional[str]) -> Optional[str]:
+        """Convert action to uppercase."""
+        return v.upper() if v else v
 
 
 class TradeChannelQuery(BaseModel):
     """Schema for trade channel query parameters."""
     limit: int = Field(default=50, ge=1, le=100, description="Number of trades to return")
-    after_id: Optional[int] = Field(None, ge=1, description="Cursor-based pagination")
+    after_id: Optional[str] = Field(None, description="Cursor-based pagination (format: 'trade:123')")
     trade_type_id: Optional[int] = Field(None, ge=1, description="Filter by trade type ID")
     product_id: Optional[int] = Field(None, ge=1, description="Filter by product ID")
     asset_id: Optional[int] = Field(None, ge=1, description="Filter by asset ID")
