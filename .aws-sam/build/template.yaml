@@ -401,6 +401,20 @@ Resources:
               Ref: Api
             Path: /follow/status
             Method: GET
+        MarkItemsRead:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /read
+            Method: POST
+        UnreadCounts:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /unread-counts/{channelId}
+            Method: GET
     Metadata:
       SamResourceId: CrudFunction
   WebSocketApi:

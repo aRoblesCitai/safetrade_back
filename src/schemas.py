@@ -4,7 +4,7 @@ Pydantic models for request/response validation.
 from typing import Optional
 from datetime import datetime
 from decimal import Decimal
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 
 # ============================================
@@ -216,3 +216,62 @@ class TraderListQuery(CursorPaginationParams):
 
 
 # Removed unused query schema (TradeChannelQuery)
+
+
+# ============================================
+# READ TRACKING MODELS
+# ============================================
+
+class MarkReadRequest(BaseModel):
+    """Schema for marking trades/messages as read."""
+    user_id: int = Field(..., ge=1, description="User ID marking items as read")
+    item_type: str = Field(..., description="Item type: trade or message")
+    item_id: Optional[int] = Field(None, ge=1, description="Single item ID to mark as read")
+    item_ids: Optional[list[int] | str] = Field(
+        default=None,
+        description="List of item IDs or comma-separated string of IDs"
+    )
+    channel_id: Optional[int] = Field(None, ge=1, description="Channel ID context (optional)")
+
+    @field_validator('item_type')
+    @classmethod
+    def normalize_item_type(cls, v: str) -> str:
+        v = (v or '').strip().lower()
+        if v not in ('trade', 'message'):
+            raise ValueError("item_type must be 'trade' or 'message'")
+        return v
+
+    @field_validator('item_ids')
+    @classmethod
+    def parse_item_ids(cls, v):
+        if v is None:
+            return v
+        if isinstance(v, str):
+            try:
+                parts = [p.strip() for p in v.split(',') if p.strip()]
+                return [int(p) for p in parts]
+            except Exception:
+                raise ValueError('item_ids must be a comma-separated list of integers')
+        if isinstance(v, list):
+            try:
+                return [int(x) for x in v]
+            except Exception:
+                raise ValueError('item_ids must be a list of integers')
+        raise ValueError('item_ids must be a list of integers or a comma-separated string')
+
+    @model_validator(mode='after')
+    def ensure_ids_present(self):
+        # If only item_id provided, coalesce into item_ids list for simpler handling
+        if (self.item_ids is None or len(self.item_ids) == 0) and self.item_id is not None:
+            self.item_ids = [self.item_id]
+        if not self.item_ids:
+            raise ValueError('Provide item_id or item_ids')
+        return self
+
+    def get_ids(self) -> list[int]:
+        return list(self.item_ids or ([] if self.item_id is None else [self.item_id]))
+
+
+class UnreadCountsQuery(BaseModel):
+    """Schema for unread counts query parameters."""
+    user_id: int = Field(..., ge=1, description="User ID for unread counts")

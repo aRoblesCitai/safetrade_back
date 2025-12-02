@@ -735,6 +735,44 @@
       ]
     },
     {
+      "name": "Read Tracking",
+      "item": [
+        {
+          "name": "Mark Items Read",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": 1,\n  \"item_type\": \"message\",\n  \"item_ids\": [101, 102, 103],\n  \"channel_id\": 6\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/read",
+              "host": ["{{baseUrl}}"],
+              "path": ["read"]
+            }
+          }
+        },
+        {
+          "name": "Get Unread Counts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/unread-counts/6?user_id=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["unread-counts", "6"],
+              "query": [
+                { "key": "user_id", "value": "1" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Debug",
       "item": [
         {

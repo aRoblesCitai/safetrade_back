@@ -8,7 +8,8 @@ from db import fetch_all, fetch_one, execute, execute_returning
 from schemas import (
     UserCreate, UserUpdate,
     FollowerParams, CursorPaginationParams,
-    TradeCreate, TradeUpdate, TradeListQuery, TraderListQuery, TakeProfit
+    TradeCreate, TradeUpdate, TradeListQuery, TraderListQuery, TakeProfit,
+    MarkReadRequest, UnreadCountsQuery
 )
 
 # ---------- Notificación asíncrona via Lambda ----------
@@ -1052,6 +1053,151 @@ def get_trade_message_by_channel(event, qs, params):
         "items": final_items,
         "has_more": has_more,
         "next_cursor": next_cursor
+    })
+
+# ---------- Read Tracking: mark items as read ----------
+@route("POST", r"/read")
+def mark_items_read(event, qs, params):
+    """
+    Mark trades or messages as read for a user.
+
+    Body JSON:
+        user_id (int): Required
+        item_type (str): 'trade' | 'message'
+        item_id (int, optional): Single item to mark as read
+        item_ids (array[int] | str, optional): Comma-separated string or array of IDs for batch
+        channel_id (int, optional): Channel context; if absent, will be derived per item when possible
+
+    Returns:
+        200: { updated: int, skipped: [ids], invalid_ids: [ids] }
+        400: Validation error
+    """
+    validated, error = validate_body(event, MarkReadRequest)
+    if error:
+        return resp(400, error)
+
+    user_id = validated.user_id
+    item_type = validated.item_type
+    channel_id = validated.channel_id
+    ids = validated.get_ids()
+
+    # Derivar channel_id por item si no se proporcionó uno global
+    channel_map = {}
+    invalid_ids = []
+    if channel_id is None:
+        if item_type == "trade":
+            rows = fetch_all(
+                """
+                SELECT trade_id AS item_id, channel_id
+                FROM public.trade
+                WHERE trade_id = ANY(%s)
+                """,
+                (ids,)
+            )
+            channel_map = {r["item_id"]: r["channel_id"] for r in rows}
+        else:
+            rows = fetch_all(
+                """
+                SELECT message_id AS item_id, channel_id
+                FROM public.message
+                WHERE message_id = ANY(%s)
+                """,
+                (ids,)
+            )
+            channel_map = {r["item_id"]: r["channel_id"] for r in rows}
+        # Identificar IDs inexistentes
+        found_ids = set(channel_map.keys())
+        invalid_ids = [i for i in ids if i not in found_ids]
+
+    updated = 0
+    skipped = []
+    for iid in ids:
+        ch = channel_id if channel_id is not None else channel_map.get(iid)
+        if channel_id is None and ch is None:
+            # No se pudo derivar canal para este item
+            skipped.append(iid)
+            continue
+        try:
+            execute(
+                """
+                INSERT INTO user_read_item (user_id, item_id, item_type, channel_id)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (user_id, item_type, item_id)
+                DO UPDATE SET read_at = NOW(), channel_id = EXCLUDED.channel_id
+                """,
+                (int(user_id), int(iid), item_type, int(ch) if ch is not None else None)
+            )
+            updated += 1
+        except Exception as e:
+            # No detener el batch por un error individual
+            print(f"Error marcando como leído {item_type}:{iid} -> {e}")
+            skipped.append(iid)
+
+    return resp(200, {"updated": updated, "skipped": skipped, "invalid_ids": invalid_ids})
+
+
+# ---------- Unread counts per channel ----------
+@route("GET", r"/unread-counts/(?P<channelId>\d+)")
+def get_unread_counts(event, qs, params):
+    """
+    Get unread counts for trades and messages for a user within a channel.
+
+    Query:
+        user_id (int): Required
+
+    Returns:
+        200: { channel_id, user_id, unread: { trades: int, messages: int } }
+        400: Missing parameters
+    """
+    channel_id = int(params["channelId"])
+    validated_qs, error = validate_query_params(qs, UnreadCountsQuery)
+    if error:
+        return resp(400, error)
+    user_id_int = validated_qs.user_id
+
+    # Mensajes: total - leídos
+    total_msgs_row = fetch_one(
+        "SELECT COUNT(*) AS c FROM public.message WHERE channel_id = %s",
+        (channel_id,)
+    )
+    read_msgs_row = fetch_one(
+        """
+        SELECT COUNT(*) AS c
+        FROM user_read_item uri
+        JOIN public.message m ON uri.item_type = 'message' AND uri.item_id = m.message_id
+        WHERE uri.user_id = %s AND m.channel_id = %s
+        """,
+        (user_id_int, channel_id)
+    )
+    unread_messages = (total_msgs_row["c"] or 0) - (read_msgs_row["c"] or 0)
+    if unread_messages < 0:
+        unread_messages = 0
+
+    # Trades: total - leídos
+    total_trades_row = fetch_one(
+        "SELECT COUNT(*) AS c FROM public.trade WHERE channel_id = %s",
+        (channel_id,)
+    )
+    read_trades_row = fetch_one(
+        """
+        SELECT COUNT(*) AS c
+        FROM user_read_item uri
+        JOIN public.trade t ON uri.item_type = 'trade' AND uri.item_id = t.trade_id
+        WHERE uri.user_id = %s AND t.channel_id = %s
+        """,
+        (user_id_int, channel_id)
+    )
+    unread_trades = (total_trades_row["c"] or 0) - (read_trades_row["c"] or 0)
+    if unread_trades < 0:
+        unread_trades = 0
+
+    return resp(200, {
+        "channel_id": channel_id,
+        "user_id": user_id_int,
+        "unread": {
+            "messages": unread_messages,
+            "trades": unread_trades
+        }
     })
 
 # ---------- Handlers ASSETS ----------

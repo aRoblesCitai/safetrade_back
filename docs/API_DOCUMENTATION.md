@@ -177,6 +177,70 @@ GET /traders?limit=50&after_timestamp=2025-11-27T19:00:00Z&after_id=trader:123&u
 
 **Note:** The `GET /traders/{id}` endpoint has been deprecated. Use `GET /traders?trader_id={id}` instead.
 
+---
+
+### Read Tracking
+
+#### Mark Items Read
+```http
+POST /read
+Content-Type: application/json
+
+{
+  "user_id": 1,
+  "item_type": "message",   // or "trade"
+  "item_ids": [101, 102, 103],
+  "channel_id": 6            // optional; if omitted, derived per item
+}
+```
+
+**Body Parameters:**
+- `user_id` (required): User marking items as read.
+- `item_type` (required): `message` or `trade`.
+- `item_id` (optional): Single item ID.
+- `item_ids` (optional): Array of IDs or comma-separated string. If both `item_id` and `item_ids` are omitted, request is invalid. If both provided, are merged.
+- `channel_id` (optional): Channel context; if omitted, the API derives it per item from the corresponding table.
+
+**Response:**
+```json
+{
+  "updated": 3,
+  "skipped": [],
+  "invalid_ids": []
+}
+```
+
+Notes:
+- Idempotent via `ON CONFLICT (user_id, item_type, item_id)`; updates `read_at` on repeats.
+- If `channel_id` is omitted and cannot be derived for an ID, that ID is returned in `skipped`.
+
+#### Get Unread Counts
+```http
+GET /unread-counts/{channel_id}?user_id=1
+```
+
+**Path Parameters:**
+- `channel_id` (required): Channel to query.
+
+**Query Parameters:**
+- `user_id` (required): User for whom to compute unread counts.
+
+**Response:**
+```json
+{
+  "channel_id": 6,
+  "user_id": 1,
+  "unread": {
+    "messages": 12,
+    "trades": 3
+  }
+}
+```
+
+Computation:
+- `messages`: total messages in channel minus messages marked read by the user.
+- `trades`: total trades in channel minus trades marked read by the user.
+
 #### Update Trader
 ```http
 PUT /traders/{trader_id}
