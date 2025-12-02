@@ -4,11 +4,11 @@ import json
 import boto3
 from decimal import Decimal
 from utils import parse_body, resp, validate_body, validate_query_params
-from db import fetch_all, fetch_one, execute, execute_returning, _get_conn
+from db import fetch_all, fetch_one, execute, execute_returning
 from schemas import (
-    UserCreate, UserUpdate, UserResponse, UserListResponse,
-    FollowerParams, PaginationParams, TradeQueryParams,
-    TradeCreate, TradeUpdate, TradeListQuery, TradeChannelQuery, TakeProfit
+    UserCreate, UserUpdate,
+    FollowerParams, CursorPaginationParams,
+    TradeCreate, TradeUpdate, TradeListQuery, TraderListQuery, TakeProfit
 )
 
 # ---------- Notificación asíncrona via Lambda ----------
@@ -1098,6 +1098,8 @@ def list_traders(event, qs, params):
         after_id (str): Use format "trader:123" with after_timestamp for tie-breaking
         user_id (int): Filter by user_id
         trader_type_id (int): Filter by trader_type_id
+        trader_id (int): Filter by single trader_id (mutually exclusive with trader_ids)
+        trader_ids (str): Comma-separated list of trader IDs (e.g., "1,2,3")
     
     Returns:
         200: {
@@ -1125,10 +1127,15 @@ def list_traders(event, qs, params):
         - Next page: GET /traders?limit=50&after_timestamp=2025-11-27T19:00:00Z&after_id=trader:123
         - Continue until has_more is false
     """
+    # Validate cursor pagination params with filters
+    validated_params, error = validate_query_params(qs, TraderListQuery)
+    if error:
+        return resp(400, error)
+    
     # Cursor params
-    limit = min(int(qs.get("limit", "50")), 100)
-    after_timestamp = qs.get("after_timestamp")
-    after_id = qs.get("after_id")  # Format: "trader:123"
+    limit = validated_params.limit
+    after_timestamp = validated_params.after_timestamp
+    after_id = validated_params.after_id
     after_numeric_id = None
     if after_id:
         parts = after_id.split(":", 1)
@@ -1141,12 +1148,30 @@ def list_traders(event, qs, params):
     # Filters
     filters, p = [], []
     
-    if qs.get("user_id"):
+    # Use validated params for filters
+    if validated_params.user_id is not None:
         filters.append("T.user_id = %s")
-        p.append(int(qs["user_id"]))
-    if qs.get("trader_type_id"):
+        p.append(validated_params.user_id)
+    if validated_params.trader_type_id is not None:
         filters.append("T.trader_type_id = %s")
-        p.append(int(qs["trader_type_id"]))
+        p.append(validated_params.trader_type_id)
+    
+    # Multiple trader_ids filter (overrides single trader_id if provided)
+    trader_ids_raw = qs.get("trader_ids")
+    if trader_ids_raw:
+        try:
+            trader_id_list = [int(x) for x in trader_ids_raw.split(",") if x.strip()]
+        except ValueError:
+            return resp(400, {"message": "trader_ids debe ser una lista de enteros separados por comas"})
+        if trader_id_list:
+            placeholders = ",".join(["%s"] * len(trader_id_list))
+            filters.append(f"T.trader_id IN ({placeholders})")
+            p.extend(trader_id_list)
+    else:
+        # Fallback single trader_id
+        if validated_params.trader_id is not None:
+            filters.append("T.trader_id = %s")
+            p.append(validated_params.trader_id)
     
     # Cursor filter
     if after_timestamp:
@@ -1213,19 +1238,6 @@ def list_traders(event, qs, params):
         'next_cursor': next_cursor
     })
 
-@route("GET", r"/traders/(?P<id>\d+)")
-def get_trader(event, qs, params):
-    """Get a single trader by ID."""
-    row = fetch_one(
-        """
-        SELECT trader_id, user_id, trader_type_id, created_at, updated_at
-        FROM public."trader" WHERE trader_id = %s;
-        """,
-        (int(params["id"]),),
-    )
-    if not row:
-        return resp(404, {"message": "Trader no encontrado"})
-    return resp(200, row)
 
 @route("PUT", r"/traders/(?P<id>\d+)")
 def update_trader(event, qs, params):
@@ -1493,10 +1505,15 @@ def get_trader_followers(event, qs, params):
     """
     trader_id = int(params["traderId"])
     
+    # Validate cursor pagination params
+    validated_params, error = validate_query_params(qs, CursorPaginationParams)
+    if error:
+        return resp(400, error)
+    
     # Cursor params
-    limit = min(int(qs.get("limit", "50")), 100)
-    after_timestamp = qs.get("after_timestamp")
-    after_id = qs.get("after_id")  # Format: "follower:123"
+    limit = validated_params.limit
+    after_timestamp = validated_params.after_timestamp
+    after_id = validated_params.after_id
     after_numeric_id = None
     if after_id:
         parts = after_id.split(":", 1)
@@ -1593,10 +1610,15 @@ def get_user_following(event, qs, params):
     """
     user_id = int(params["userId"])
     
+    # Validate cursor pagination params
+    validated_params, error = validate_query_params(qs, CursorPaginationParams)
+    if error:
+        return resp(400, error)
+    
     # Cursor params
-    limit = min(int(qs.get("limit", "50")), 100)
-    after_timestamp = qs.get("after_timestamp")
-    after_id = qs.get("after_id")  # Format: "follower:123"
+    limit = validated_params.limit
+    after_timestamp = validated_params.after_timestamp
+    after_id = validated_params.after_id
     after_numeric_id = None
     if after_id:
         parts = after_id.split(":", 1)

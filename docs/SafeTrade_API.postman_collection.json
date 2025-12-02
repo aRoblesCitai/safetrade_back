@@ -150,14 +150,21 @@
           }
         },
         {
-          "name": "Get Trader by ID",
+          "name": "Get Trader by ID (Query Param)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/traders/1",
+              "raw": "{{baseUrl}}/traders?trader_id=1",
               "host": ["{{baseUrl}}"],
-              "path": ["traders", "1"]
+              "path": ["traders"],
+              "query": [
+                {
+                  "key": "trader_id",
+                  "value": "1",
+                  "description": "Filter by specific trader ID"
+                }
+              ]
             }
           }
         },
@@ -375,18 +382,55 @@
       "name": "Trade Updates",
       "item": [
         {
-          "name": "List Trade Updates",
+          "name": "List Traders",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/trade-updates?limit=10",
+              "raw": "{{baseUrl}}/traders?limit=50",
               "host": ["{{baseUrl}}"],
-              "path": ["trade-updates"],
+              "path": ["traders"],
               "query": [
                 {
                   "key": "limit",
-                  "value": "10"
+                  "value": "50",
+                  "description": "Max results (default: 50, max: 100)"
+                },
+                {
+                  "key": "after_timestamp",
+                  "value": "2025-11-27T19:00:00Z",
+                  "disabled": true,
+                  "description": "ISO timestamp for pagination"
+                },
+                {
+                  "key": "after_id",
+                  "value": "trader:123",
+                  "disabled": true,
+                  "description": "Cursor ID (format: trader:123)"
+                },
+                {
+                  "key": "user_id",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "Filter by user ID"
+                },
+                {
+                  "key": "trader_type_id",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "Filter by trader type ID"
+                },
+                {
+                  "key": "trader_id",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "Filter by single trader ID"
+                },
+                {
+                  "key": "trader_ids",
+                  "value": "1,2,3",
+                  "disabled": true,
+                  "description": "Filter by multiple trader IDs (comma-separated)"
                 }
               ]
             }

@@ -127,7 +127,7 @@ DELETE /users/{cognito_sub}
 
 #### List Traders
 ```http
-GET /traders?limit=50&after_timestamp=2025-11-27T19:00:00Z&after_id=trader:123&user_id=1&trader_type_id=1
+GET /traders?limit=50&after_timestamp=2025-11-27T19:00:00Z&after_id=trader:123&user_id=1&trader_type_id=1&trader_ids=1,2,3
 ```
 
 **Query Parameters:**
@@ -136,6 +136,8 @@ GET /traders?limit=50&after_timestamp=2025-11-27T19:00:00Z&after_id=trader:123&u
 - `after_id` (optional): Format "trader:123" - used with after_timestamp for tie-breaking
 - `user_id` (optional): Filter by user_id
 - `trader_type_id` (optional): Filter by trader_type_id
+- `trader_id` (optional): Filter by single trader_id (mutually exclusive with trader_ids)
+- `trader_ids` (optional): Comma-separated list of trader IDs (e.g., "1,2,3") - overrides trader_id if both provided
 
 **Response:**
 ```json
@@ -145,10 +147,19 @@ GET /traders?limit=50&after_timestamp=2025-11-27T19:00:00Z&after_id=trader:123&u
       "trader_id": 123,
       "user_id": 5,
       "trader_type_id": 1,
+      "fullname": "John Doe",
+      "nickname": "johnd",
+      "avatar_url": "https://...",
+      "flag_url": "https://...",
+      "name_es": "Estados Unidos",
+      "trader_type": "Premium",
+      "followers": 10,
+      "ROI": 0.10,
       "created_at": "2025-11-10T12:00:00Z",
       "updated_at": "2025-11-10T12:00:00Z",
       "id": "trader:123",
-      "timestamp": "2025-11-10T12:00:00Z"
+      "timestamp": "2025-11-10T12:00:00Z",
+      "type": "trader"
     }
   ],
   "has_more": true,
@@ -162,11 +173,9 @@ GET /traders?limit=50&after_timestamp=2025-11-27T19:00:00Z&after_id=trader:123&u
 **Pagination:**
 - First request: `GET /traders?limit=50`
 - Next page: Use `next_cursor` values from previous response
+- Get specific trader: `GET /traders?trader_id=123`
 
-#### Get Trader
-```http
-GET /traders/{trader_id}
-```
+**Note:** The `GET /traders/{id}` endpoint has been deprecated. Use `GET /traders?trader_id={id}` instead.
 
 #### Update Trader
 ```http

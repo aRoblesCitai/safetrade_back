@@ -338,13 +338,6 @@ Resources:
               Ref: Api
             Path: /traders
             Method: GET
-        TradersGet:
-          Type: HttpApi
-          Properties:
-            ApiId:
-              Ref: Api
-            Path: /traders/{id}
-            Method: GET
         TradersUpdate:
           Type: HttpApi
           Properties:

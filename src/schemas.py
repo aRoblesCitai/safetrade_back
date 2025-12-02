@@ -55,43 +55,47 @@ class UserUpdate(BaseModel):
         return {k: v for k, v in self.model_dump().items() if v is not None}
 
 
-class UserResponse(BaseModel):
-    """Schema for user response."""
-    user_id: int
-    cognito_sub: str
-    nickname: Optional[str] = None
-    name: Optional[str] = None
-    last_name: Optional[str] = None
-    phone: Optional[str] = None
-    email: str
-    avatar_url: Optional[str] = None
-    sex: Optional[str] = None
-    country_id: Optional[int] = None
-    country_name: Optional[str] = None
-    flag_url: Optional[str] = None
-    is_trader: Optional[bool] = None
-    trader_id: Optional[int] = None
-    created_at: datetime
-    updated_at: datetime
-    
-    class Config:
-        from_attributes = True
-
-
-class UserListResponse(BaseModel):
-    """Schema for paginated user list response."""
-    items: list[UserResponse]
-    
-    class Config:
-        from_attributes = True
+# Removed unused response schemas (UserResponse, UserListResponse)
 
 
 # ============================================
 # QUERY PARAMETER MODELS
 # ============================================
 
+class CursorPaginationParams(BaseModel):
+    """Schema for unified cursor-based pagination query parameters."""
+    limit: int = Field(default=50, ge=1, le=100, description="Number of items to return (max: 100)")
+    after_timestamp: Optional[str] = Field(None, description="ISO 8601 timestamp for cursor pagination")
+    after_id: Optional[str] = Field(None, description="Cursor ID for pagination (format: 'type:123')")
+    
+    @field_validator('after_timestamp')
+    @classmethod
+    def validate_timestamp(cls, v: Optional[str]) -> Optional[str]:
+        """Validate timestamp format if provided."""
+        if v:
+            try:
+                # Try to parse as ISO 8601
+                from datetime import datetime
+                datetime.fromisoformat(v.replace('Z', '+00:00'))
+            except ValueError:
+                raise ValueError('after_timestamp must be a valid ISO 8601 timestamp')
+        return v
+    
+    @field_validator('after_id')
+    @classmethod
+    def validate_after_id(cls, v: Optional[str]) -> Optional[str]:
+        """Validate cursor ID format if provided."""
+        if v:
+            if ':' not in v:
+                raise ValueError('after_id must be in format "type:id" (e.g., "trade:123")')
+            parts = v.split(':', 1)
+            if len(parts) != 2 or not parts[1].isdigit():
+                raise ValueError('after_id must be in format "type:id" with numeric ID')
+        return v
+
+
 class PaginationParams(BaseModel):
-    """Schema for pagination query parameters."""
+    """Schema for offset-based pagination query parameters (deprecated - use CursorPaginationParams)."""
     limit: int = Field(default=20, ge=1, le=100, description="Number of items per page")
     offset: int = Field(default=0, ge=0, description="Number of items to skip")
 
@@ -188,10 +192,8 @@ class TradeUpdate(BaseModel):
         return {k: v for k, v in self.model_dump().items() if v is not None}
 
 
-class TradeListQuery(BaseModel):
-    """Schema for trade list query parameters."""
-    limit: int = Field(default=50, ge=1, le=100, description="Number of trades to return")
-    after_id: Optional[str] = Field(None, description="Cursor-based pagination (format: 'trade:123')")
+class TradeListQuery(CursorPaginationParams):
+    """Schema for trade list query parameters with cursor-based pagination."""
     channel_id: Optional[int] = Field(None, ge=1, description="Filter by channel ID")
     trade_type_id: Optional[int] = Field(None, ge=1, description="Filter by trade type ID")
     product_id: Optional[int] = Field(None, ge=1, description="Filter by product ID")
@@ -206,18 +208,11 @@ class TradeListQuery(BaseModel):
         return v.upper() if v else v
 
 
-class TradeChannelQuery(BaseModel):
-    """Schema for trade channel query parameters."""
-    limit: int = Field(default=50, ge=1, le=100, description="Number of trades to return")
-    after_id: Optional[str] = Field(None, description="Cursor-based pagination (format: 'trade:123')")
-    trade_type_id: Optional[int] = Field(None, ge=1, description="Filter by trade type ID")
-    product_id: Optional[int] = Field(None, ge=1, description="Filter by product ID")
-    asset_id: Optional[int] = Field(None, ge=1, description="Filter by asset ID")
-    status_id: Optional[int] = Field(None, ge=1, description="Filter by status ID")
-    action: Optional[str] = Field(None, pattern="^(BUY|SELL)$", description="Filter by action")
-    
-    @field_validator('action')
-    @classmethod
-    def uppercase_action(cls, v: Optional[str]) -> Optional[str]:
-        """Convert action to uppercase."""
-        return v.upper() if v else v
+class TraderListQuery(CursorPaginationParams):
+    """Schema for trader list query parameters with cursor-based pagination."""
+    user_id: Optional[int] = Field(None, ge=1, description="Filter by user ID")
+    trader_type_id: Optional[int] = Field(None, ge=1, description="Filter by trader type ID")
+    trader_id: Optional[int] = Field(None, ge=1, description="Filter by single trader ID (mutually exclusive with trader_ids)")
+
+
+# Removed unused query schema (TradeChannelQuery)

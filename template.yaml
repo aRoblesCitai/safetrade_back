@@ -5,49 +5,51 @@ Description: CRUD con AWS Lambda + API Gateway + PostgreSQL (Python 3.12)
 Parameters:
   LambdaSubnetIds:
     Type: List<AWS::EC2::Subnet::Id>
-    Default: "subnet-0770a47f0efcc6e85,subnet-0938a8b3fd61e50ca,subnet-00df5cb390b117961"
+    Default: subnet-0770a47f0efcc6e85,subnet-0938a8b3fd61e50ca,subnet-00df5cb390b117961
     Description: Subnets privadas donde corre la Lambda
 
   VpcId:
     Type: AWS::EC2::VPC::Id
-    Default: "vpc-03d6f82bb7119834a"
+    Default: vpc-03d6f82bb7119834a
     Description: ID del VPC
 
   LambdaSecurityGroupIds:
     Type: List<AWS::EC2::SecurityGroup::Id>
-    Default: "sg-0afbb29e50eea75fd"
+    Default: sg-0afbb29e50eea75fd
     Description: SG que usa la Lambda
 
   CognitoUserPoolId:
     Type: String
-    Default: "us-east-1_yQDvL33XE"
+    Default: us-east-1_yQDvL33XE
     Description: ID del User Pool de Cognito (ej. us-east-1_XXXXXXXX)
 
   CognitoAppClientId:
     Type: String
-    Default: "7a6hj8ne1l5d1e68dpd49hn9m4"
+    Default: 7a6hj8ne1l5d1e68dpd49hn9m4
     Description: ID del App Client de Cognito (audience para JWT)
 
   Psycopg2LayerArn:
     Type: String
     Default: arn:aws:lambda:us-east-1:355202574237:layer:psycopg2:4
     Description: ARN del layer de psycopg2 (opcional)
-  
+
   MyIpAddress:
     Type: String
-    Default: "187.190.194.39/32"
+    Default: 187.190.194.39/32
     Description: Tu IP pública para acceso a la DB desde pgAdmin
 
   Environment:
     Type: String
     Default: dev
-    AllowedValues: 
+    AllowedValues:
       - dev
       - prod
     Description: Ambiente de despliegue (dev permite acceso público a DB, prod lo bloquea)
 
 Conditions:
-  IsDevEnvironment: !Equals [!Ref Environment, dev]
+  IsDevEnvironment: !Equals
+    - !Ref Environment
+    - dev
 
 Globals:
   Function:
@@ -58,23 +60,30 @@ Globals:
     Environment:
       Variables:
         DB_SECRET_ARN: !Ref DBSecret
-        PG_READ_TIMEOUT: "5"
-        PG_WRITE_TIMEOUT: "10"
+        PG_READ_TIMEOUT: '5'
+        PG_WRITE_TIMEOUT: '10'
 
 Resources:
   Api:
     Type: AWS::Serverless::HttpApi
     Properties:
       CorsConfiguration:
-        AllowOrigins: ["*"]
-        AllowHeaders: ["*"]
-        AllowMethods: [GET, POST, PUT, DELETE, OPTIONS]
+        AllowOrigins:
+          - '*'
+        AllowHeaders:
+          - '*'
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
       Auth:
         Authorizers:
           CognitoAuthorizer:
-            IdentitySource: "$request.header.Authorization"
+            IdentitySource: $request.header.Authorization
             JwtConfiguration:
-              issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}
               audience:
                 - !Ref CognitoAppClientId
         DefaultAuthorizer: CognitoAuthorizer
@@ -103,7 +112,7 @@ Resources:
                 - logs:CreateLogGroup
                 - logs:CreateLogStream
                 - logs:PutLogEvents
-              Resource: "*"
+              Resource: '*'
       VpcConfig:
         SubnetIds: !Ref LambdaSubnetIds
         SecurityGroupIds: !Ref LambdaSecurityGroupIds
@@ -140,7 +149,7 @@ Resources:
                 - logs:CreateLogGroup
                 - logs:CreateLogStream
                 - logs:PutLogEvents
-              Resource: "*"
+              Resource: '*'
       VpcConfig:
         SubnetIds: !Ref LambdaSubnetIds
         SecurityGroupIds: !Ref LambdaSecurityGroupIds
@@ -163,8 +172,8 @@ Resources:
       Environment:
         Variables:
           DB_SECRET_ARN: !Ref DBSecret
-          PG_READ_TIMEOUT: "5"
-          PG_WRITE_TIMEOUT: "10"
+          PG_READ_TIMEOUT: '5'
+          PG_WRITE_TIMEOUT: '10'
           # Lambda para notificaciones asíncronas (invocación directa)
           WS_NOTIFIER_FUNCTION_ARN: !GetAtt WsNotifierFunction.Arn
       Policies:
@@ -186,95 +195,175 @@ Resources:
       Events:
         UsersCreate:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/users", Method: POST }
+          Properties:
+            ApiId: !Ref Api
+            Path: /users
+            Method: POST
         UsersList:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/users", Method: GET }
+          Properties:
+            ApiId: !Ref Api
+            Path: /users
+            Method: GET
         UsersGet:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/users/{id}", Method: GET }
+          Properties:
+            ApiId: !Ref Api
+            Path: /users/{id}
+            Method: GET
         UsersUpdate:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/users/{id}", Method: PUT }
+          Properties:
+            ApiId: !Ref Api
+            Path: /users/{id}
+            Method: PUT
         UsersDelete:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/users/{id}", Method: DELETE }
+          Properties:
+            ApiId: !Ref Api
+            Path: /users/{id}
+            Method: DELETE
         TradeUpdatesCreate:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/trade-updates", Method: POST }
+          Properties:
+            ApiId: !Ref Api
+            Path: /trade-updates
+            Method: POST
         TradeUpdatesList:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/trade-updates", Method: GET }
+          Properties:
+            ApiId: !Ref Api
+            Path: /trade-updates
+            Method: GET
         TradeUpdatesGet:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/trade-updates/{id}", Method: GET }
+          Properties:
+            ApiId: !Ref Api
+            Path: /trade-updates/{id}
+            Method: GET
         TradeUpdatesUpdate:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/trade-updates/{id}", Method: PUT }
+          Properties:
+            ApiId: !Ref Api
+            Path: /trade-updates/{id}
+            Method: PUT
         TradeUpdatesDelete:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/trade-updates/{id}", Method: DELETE }
+          Properties:
+            ApiId: !Ref Api
+            Path: /trade-updates/{id}
+            Method: DELETE
         TradeCreate:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/trade", Method: POST }
+          Properties:
+            ApiId: !Ref Api
+            Path: /trade
+            Method: POST
         TradeList:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/trade", Method: GET }
+          Properties:
+            ApiId: !Ref Api
+            Path: /trade
+            Method: GET
         TradeUpdate:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/trade/{id}", Method: PUT }
+          Properties:
+            ApiId: !Ref Api
+            Path: /trade/{id}
+            Method: PUT
         TradeDelete:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/trade/{id}", Method: DELETE }
+          Properties:
+            ApiId: !Ref Api
+            Path: /trade/{id}
+            Method: DELETE
         TradeMessageChannelGet:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/trade-message-channel/{id}", Method: GET }
+          Properties:
+            ApiId: !Ref Api
+            Path: /trade-message-channel/{id}
+            Method: GET
         ChannelsGet:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/channels/{id}", Method: GET }
+          Properties:
+            ApiId: !Ref Api
+            Path: /channels/{id}
+            Method: GET
         AssetsGet:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/assets", Method: GET }
+          Properties:
+            ApiId: !Ref Api
+            Path: /assets
+            Method: GET
         CountriesGet:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/countries", Method: GET }
+          Properties:
+            ApiId: !Ref Api
+            Path: /countries
+            Method: GET
         # Endpoints para traders
         TradersList:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/traders", Method: GET }
-        TradersGet:
-          Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/traders/{id}", Method: GET }
+          Properties:
+            ApiId: !Ref Api
+            Path: /traders
+            Method: GET
         TradersUpdate:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/traders/{id}", Method: PUT }
+          Properties:
+            ApiId: !Ref Api
+            Path: /traders/{id}
+            Method: PUT
         DebugTables:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/debug/tables", Method: GET }
+          Properties:
+            ApiId: !Ref Api
+            Path: /debug/tables
+            Method: GET
         # Endpoints para mensajes de canal (integrado con WebSocket)
         ChannelMessagesList:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/messages/{channelId}", Method: GET }
+          Properties:
+            ApiId: !Ref Api
+            Path: /messages/{channelId}
+            Method: GET
         ChannelMessagesCreate:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/messages", Method: POST }
+          Properties:
+            ApiId: !Ref Api
+            Path: /messages
+            Method: POST
         # Endpoints para seguir/dejar de seguir traders
         FollowTrader:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/follow", Method: POST }
+          Properties:
+            ApiId: !Ref Api
+            Path: /follow
+            Method: POST
         UnfollowTrader:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/unfollow", Method: POST }
+          Properties:
+            ApiId: !Ref Api
+            Path: /unfollow
+            Method: POST
         TraderFollowers:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/followers/{traderId}", Method: GET }
+          Properties:
+            ApiId: !Ref Api
+            Path: /followers/{traderId}
+            Method: GET
         UserFollowing:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/following/{userId}", Method: GET }
+          Properties:
+            ApiId: !Ref Api
+            Path: /following/{userId}
+            Method: GET
         FollowStatus:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/follow/status", Method: GET }
-
+          Properties:
+            ApiId: !Ref Api
+            Path: /follow/status
+            Method: GET
 
   # ======== NUEVO: WebSocket API v2 (tiempo real) ========
   WebSocketApi:
@@ -282,7 +371,7 @@ Resources:
     Properties:
       Name: safetrade-ws
       ProtocolType: WEBSOCKET
-      RouteSelectionExpression: "$request.body.action"
+      RouteSelectionExpression: $request.body.action
 
   # Authorizer Lambda para validar JWT de Cognito en $connect
   WsAuthFunction:
@@ -297,7 +386,7 @@ Resources:
       MemorySize: 256
       Environment:
         Variables:
-          COGNITO_ISSUER: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}"
+          COGNITO_ISSUER: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}
           COGNITO_AUDIENCE: !Ref CognitoAppClientId
       Policies:
         - Version: '2012-10-17'
@@ -307,7 +396,7 @@ Resources:
                 - logs:CreateLogGroup
                 - logs:CreateLogStream
                 - logs:PutLogEvents
-              Resource: "*"
+              Resource: '*'
 
   # $connect/$disconnect/$default handlers (persisten connectionId en Postgres, NO Dynamo)
   WsConnectFunction:
@@ -330,13 +419,13 @@ Resources:
               Resource: !Ref DBSecret
             - Effect: Allow
               Action: execute-api:ManageConnections
-              Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
+              Resource: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*
             - Effect: Allow
               Action:
                 - logs:CreateLogGroup
                 - logs:CreateLogStream
                 - logs:PutLogEvents
-              Resource: "*"
+              Resource: '*'
         - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
       VpcConfig:
         SubnetIds: !Ref LambdaSubnetIds
@@ -362,13 +451,13 @@ Resources:
               Resource: !Ref DBSecret
             - Effect: Allow
               Action: execute-api:ManageConnections
-              Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
+              Resource: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*
             - Effect: Allow
               Action:
                 - logs:CreateLogGroup
                 - logs:CreateLogStream
                 - logs:PutLogEvents
-              Resource: "*"
+              Resource: '*'
         - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
       VpcConfig:
         SubnetIds: !Ref LambdaSubnetIds
@@ -386,13 +475,13 @@ Resources:
           Statement:
             - Effect: Allow
               Action: execute-api:ManageConnections
-              Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
+              Resource: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*
             - Effect: Allow
               Action:
                 - logs:CreateLogGroup
                 - logs:CreateLogStream
                 - logs:PutLogEvents
-              Resource: "*"
+              Resource: '*'
 
   # Ruta para suscripción a canal (actualiza channel_id para el connectionId en Postgres)
   WsSubscribeFunction:
@@ -415,13 +504,13 @@ Resources:
               Resource: !Ref DBSecret
             - Effect: Allow
               Action: execute-api:ManageConnections
-              Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
+              Resource: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*
             - Effect: Allow
               Action:
                 - logs:CreateLogGroup
                 - logs:CreateLogStream
                 - logs:PutLogEvents
-              Resource: "*"
+              Resource: '*'
         - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
       VpcConfig:
         SubnetIds: !Ref LambdaSubnetIds
@@ -448,13 +537,13 @@ Resources:
               Resource: !Ref DBSecret
             - Effect: Allow
               Action: execute-api:ManageConnections
-              Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
+              Resource: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*
             - Effect: Allow
               Action:
                 - logs:CreateLogGroup
                 - logs:CreateLogStream
                 - logs:PutLogEvents
-              Resource: "*"
+              Resource: '*'
         - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
       VpcConfig:
         SubnetIds: !Ref LambdaSubnetIds
@@ -507,7 +596,7 @@ Resources:
       # IdentitySource removido para permitir query params (?token=...) y headers (Authorization)
       # El authorizer valida ambos métodos en el código
 
-  # Routes
+      # Routes
   WsRouteConnect:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -557,7 +646,7 @@ Resources:
       - WsLambdaAuthorizer
     Properties:
       ApiId: !Ref WebSocketApi
-      Description: !Sub "Deployment at ${AWS::StackName} - query params auth"
+      Description: !Sub Deployment at ${AWS::StackName} - query params auth
 
   WsStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -643,7 +732,7 @@ Resources:
     Type: AWS::EC2::VPCEndpoint
     Properties:
       VpcId: !Ref VpcId
-      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.secretsmanager'
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.secretsmanager
       VpcEndpointType: Interface
       PrivateDnsEnabled: true
       SubnetIds: !Ref LambdaSubnetIds
@@ -655,7 +744,7 @@ Resources:
     Type: AWS::EC2::VPCEndpoint
     Properties:
       VpcId: !Ref VpcId
-      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.lambda'
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.lambda
       VpcEndpointType: Interface
       PrivateDnsEnabled: true
       SubnetIds: !Ref LambdaSubnetIds
@@ -674,22 +763,22 @@ Resources:
       # NO tiene VpcConfig - debe estar fuera del VPC para llamar a API Gateway Management API
       Environment:
         Variables:
-          WEBSOCKET_API_ENDPOINT: !Sub "https://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/$default"
+          WEBSOCKET_API_ENDPOINT: !Sub https://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/$default
       Policies:
         - Version: '2012-10-17'
           Statement:
             - Effect: Allow
               Action: execute-api:ManageConnections
-              Resource: 
-                - !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
-                - !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/$default/*"
-                - !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/$default/POST/@connections/*"
+              Resource:
+                - !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*
+                - !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/$default/*
+                - !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/$default/POST/@connections/*
             - Effect: Allow
               Action:
                 - logs:CreateLogGroup
                 - logs:CreateLogStream
                 - logs:PutLogEvents
-              Resource: "*"
+              Resource: '*'
 
   # ========== RDS DATABASE ==========
   DBSecurityGroup:
@@ -702,7 +791,9 @@ Resources:
         - IpProtocol: tcp
           FromPort: 5432
           ToPort: 5432
-          SourceSecurityGroupId: !Select [0, !Ref LambdaSecurityGroupIds]
+          SourceSecurityGroupId: !Select
+            - 0
+            - !Ref LambdaSecurityGroupIds
         # Permitir acceso desde tu IP para pgAdmin (solo en dev)
         - !If
           - IsDevEnvironment
@@ -713,26 +804,26 @@ Resources:
           - !Ref AWS::NoValue
       Tags:
         - Key: Name
-          Value: !Sub "${AWS::StackName}-db-sg"
+          Value: !Sub ${AWS::StackName}-db-sg
 
   DBSubnetGroup:
     Type: AWS::RDS::DBSubnetGroup
     Properties:
-      DBSubnetGroupName: !Sub "${AWS::StackName}-db-subnet-group"
+      DBSubnetGroupName: !Sub ${AWS::StackName}-db-subnet-group
       DBSubnetGroupDescription: Subnet group for RDS PostgreSQL
       SubnetIds: !Ref LambdaSubnetIds
       Tags:
         - Key: Name
-          Value: !Sub "${AWS::StackName}-db-subnet-group"
+          Value: !Sub ${AWS::StackName}-db-subnet-group
 
   DBSecret:
     Type: AWS::SecretsManager::Secret
     Properties:
-      Name: !Sub "${AWS::StackName}-db-credentials"
+      Name: !Sub ${AWS::StackName}-db-credentials
       Description: RDS PostgreSQL master credentials
       GenerateSecretString:
         SecretStringTemplate: '{"username": "postgres", "dbname": "db"}'
-        GenerateStringKey: "password"
+        GenerateStringKey: password
         PasswordLength: 32
         ExcludeCharacters: '"@/\'
 
@@ -741,26 +832,29 @@ Resources:
     DeletionPolicy: Snapshot
     UpdateReplacePolicy: Snapshot
     Properties:
-      DBInstanceIdentifier: !Sub "${AWS::StackName}-db"
+      DBInstanceIdentifier: !Sub ${AWS::StackName}-db
       DBInstanceClass: db.t4g.micro
       Engine: postgres
-      EngineVersion: "17.4"
+      EngineVersion: '17.4'
       MasterUsername: !Sub '{{resolve:secretsmanager:${DBSecret}:SecretString:username}}'
       MasterUserPassword: !Sub '{{resolve:secretsmanager:${DBSecret}:SecretString:password}}'
       DBSnapshotIdentifier: safetrade-snapshot-20251111-092426
       VPCSecurityGroups:
         - !Ref DBSecurityGroup
       DBSubnetGroupName: !Ref DBSubnetGroup
-      PubliclyAccessible: !If [IsDevEnvironment, true, false]
+      PubliclyAccessible: !If
+        - IsDevEnvironment
+        - true
+        - false
       BackupRetentionPeriod: 7
-      PreferredBackupWindow: "04:55-05:25"
-      PreferredMaintenanceWindow: "fri:07:36-fri:08:06"
+      PreferredBackupWindow: 04:55-05:25
+      PreferredMaintenanceWindow: fri:07:36-fri:08:06
       MultiAZ: false
       AutoMinorVersionUpgrade: false
       DeletionProtection: false
       Tags:
         - Key: Name
-          Value: !Sub "${AWS::StackName}-postgres-db"
+          Value: !Sub ${AWS::StackName}-postgres-db
         - Key: app
           Value: safetrade
 
@@ -774,39 +868,39 @@ Resources:
   # ============================================================================
   # TRADE QUALIFICATION SYSTEM
   # ============================================================================
-  
+
   # SQS Queue for Trade Qualification Events
   TradeQualificationQueue:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub "${AWS::StackName}-trade-qualification-events"
+      QueueName: !Sub ${AWS::StackName}-trade-qualification-events
       VisibilityTimeout: 30
-      MessageRetentionPeriod: 345600  # 4 days
-      ReceiveMessageWaitTimeSeconds: 20  # Long polling
+      MessageRetentionPeriod: 345600 # 4 days
+      ReceiveMessageWaitTimeSeconds: 20 # Long polling
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt TradeQualificationDLQ.Arn
         maxReceiveCount: 3
       Tags:
         - Key: Name
-          Value: !Sub "${AWS::StackName}-qualification-queue"
-  
+          Value: !Sub ${AWS::StackName}-qualification-queue
+
   TradeQualificationDLQ:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: !Sub "${AWS::StackName}-trade-qualification-dlq"
-      MessageRetentionPeriod: 1209600  # 14 days
+      QueueName: !Sub ${AWS::StackName}-trade-qualification-dlq
+      MessageRetentionPeriod: 1209600 # 14 days
       Tags:
         - Key: Name
-          Value: !Sub "${AWS::StackName}-qualification-dlq"
-  
+          Value: !Sub ${AWS::StackName}-qualification-dlq
+
   # ElastiCache Redis Cluster
   RedisSubnetGroup:
     Type: AWS::ElastiCache::SubnetGroup
     Properties:
       Description: Subnet group for Redis cluster
       SubnetIds: !Ref LambdaSubnetIds
-      CacheSubnetGroupName: !Sub "${AWS::StackName}-redis-subnet-group"
-  
+      CacheSubnetGroupName: !Sub ${AWS::StackName}-redis-subnet-group
+
   RedisSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
@@ -816,12 +910,14 @@ Resources:
         - IpProtocol: tcp
           FromPort: 6379
           ToPort: 6379
-          SourceSecurityGroupId: !Select [0, !Ref LambdaSecurityGroupIds]
+          SourceSecurityGroupId: !Select
+            - 0
+            - !Ref LambdaSecurityGroupIds
           Description: Allow Redis access from Lambda
       Tags:
         - Key: Name
-          Value: !Sub "${AWS::StackName}-redis-sg"
-  
+          Value: !Sub ${AWS::StackName}-redis-sg
+
   RedisCluster:
     Type: AWS::ElastiCache::CacheCluster
     Properties:
@@ -832,18 +928,18 @@ Resources:
       CacheSubnetGroupName: !Ref RedisSubnetGroup
       VpcSecurityGroupIds:
         - !Ref RedisSecurityGroup
-      PreferredMaintenanceWindow: "sun:05:00-sun:06:00"
+      PreferredMaintenanceWindow: sun:05:00-sun:06:00
       SnapshotRetentionLimit: 1
-      SnapshotWindow: "03:00-04:00"
+      SnapshotWindow: 03:00-04:00
       Tags:
         - Key: Name
-          Value: !Sub "${AWS::StackName}-redis"
-  
+          Value: !Sub ${AWS::StackName}-redis
+
   # Trade Qualification Consumer Lambda
   QualificationConsumerFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: !Sub "${AWS::StackName}-QualificationConsumer"
+      FunctionName: !Sub ${AWS::StackName}-QualificationConsumer
       CodeUri: src/qualification/consumer/
       Handler: handler.handler
       Runtime: python3.12
@@ -857,8 +953,8 @@ Resources:
       Environment:
         Variables:
           DB_SECRET_ARN: !Ref DBSecret
-          FEATURE_TRADE_QUALIFICATION: "true"
-          QUALIFICATION_SAMPLE_RATE: "1.0"
+          FEATURE_TRADE_QUALIFICATION: 'true'
+          QUALIFICATION_SAMPLE_RATE: '1.0'
           WS_NOTIFIER_FUNCTION_ARN: !GetAtt WsNotifierFunction.Arn
       Events:
         SQSEvent:
@@ -880,13 +976,13 @@ Resources:
             - Effect: Allow
               Action:
                 - cloudwatch:PutMetricData
-              Resource: "*"
-  
+              Resource: '*'
+
   # Trade Sync Lambda (Populate Redis)
   TradeSyncFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: !Sub "${AWS::StackName}-TradeSync"
+      FunctionName: !Sub ${AWS::StackName}-TradeSync
       CodeUri: src/qualification/sync/
       Handler: trade_sync.handler
       Runtime: python3.12
@@ -922,14 +1018,14 @@ Outputs:
     Value: !Ref Api
   ApiUrl:
     Description: URL base del API
-    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com"
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com
   # NEW
   WebSocketApiId:
     Description: ID del WebSocket API
     Value: !Ref WebSocketApi
   WebSocketUrl:
     Description: URL del WebSocket (con stage $default)
-    Value: !Sub "wss://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/$default"
+    Value: !Sub wss://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/$default
 
   LambdaVpcEndpointId:
     Description: ID del VPC Endpoint para Lambda
@@ -949,7 +1045,7 @@ Outputs:
   DBName:
     Description: Nombre de la base de datos
     Value: safetrade
-  
+
   # Trade Qualification System Outputs
   TradeQualificationQueueUrl:
     Description: URL de la cola SQS para eventos de calificación
@@ -969,5 +1065,3 @@ Outputs:
   TradeSyncFunctionArn:
     Description: ARN de la función Lambda de sincronización de trades
     Value: !GetAtt TradeSyncFunction.Arn
-
-
