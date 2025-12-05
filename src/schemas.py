@@ -219,6 +219,25 @@ class TraderListQuery(CursorPaginationParams):
 
 
 # ============================================
+# MESSAGE MODELS
+# ============================================
+
+class MessageCreate(BaseModel):
+    """Schema for creating a new message."""
+    channel_id: int = Field(..., ge=1, description="Channel ID")
+    trade_id: Optional[int] = Field(None, ge=1, description="Related trade ID (optional)")
+    content: Optional[str] = Field(None, max_length=2000, description="Message content")
+    image: Optional[str] = Field(None, description="Base64 encoded image (e.g., 'data:image/jpeg;base64,...')")
+
+    @model_validator(mode='after')
+    def at_least_one_content(self):
+        """Ensure at least content or image is provided."""
+        if not self.content and not self.image:
+            raise ValueError('Debe proporcionar al menos contenido o una imagen')
+        return self
+
+
+# ============================================
 # READ TRACKING MODELS
 # ============================================
 

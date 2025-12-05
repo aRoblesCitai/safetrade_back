@@ -231,15 +231,21 @@ GET /unread-counts/{channel_id}?user_id=1
   "channel_id": 6,
   "user_id": 1,
   "unread": {
-    "messages": 12,
-    "trades": 3
+    "messages": {
+      "count": 12,
+      "ids": [101, 102, 105, 108, 110, 112, 115, 118, 120, 123, 125, 128]
+    },
+    "trades": {
+      "count": 3,
+      "ids": [89, 92, 95]
+    }
   }
 }
 ```
 
-Computation:
-- `messages`: total messages in channel minus messages marked read by the user.
-- `trades`: total trades in channel minus trades marked read by the user.
+Notes:
+- Returns both the count and the list of IDs for unread messages and trades.
+- IDs are ordered by their respective primary key (message_id, trade_id).
 
 #### Update Trader
 ```http
@@ -363,6 +369,50 @@ GET /channels/{trader_id}
 
 ---
 
+### Messages
+
+#### Create Message
+```http
+POST /messages
+Content-Type: application/json
+Authorization: Bearer <cognito_jwt_token>
+
+{
+  "channel_id": 1,
+  "trade_id": 124,
+  "content": "Great entry point!",
+  "image_url": "https://example.com/chart.png"
+}
+```
+
+**Required Fields:**
+- `channel_id`: Channel where the message is published
+
+**Optional Fields:**
+- `trade_id`: Related trade ID
+- `content`: Message text (max 2000 characters)
+- `image_url`: Image URL (max 500 characters)
+
+**Authorization:**
+- User is identified from Cognito JWT token in Authorization header
+- Only the channel owner can create messages in their channel
+- Returns 401 if user not authenticated
+- Returns 403 if user doesn't own the channel
+
+**Response:**
+```json
+{
+  "message_id": 456,
+  "channel_id": 1,
+  "trade_id": 124,
+  "content": "Great entry point!",
+  "image_url": "https://example.com/chart.png",
+  "created_at": "2025-11-10T12:00:00Z"
+}
+```
+
+---
+
 ### Trades
 
 #### List Trades
@@ -440,6 +490,7 @@ Content-Type: application/json
 
 {
   "channel_id": 1,
+  "user_id": 5,
   "trade_type_id": 1,
   "product_id": 2,
   "action": "BUY",
@@ -462,6 +513,15 @@ Content-Type: application/json
   ]
 }
 ```
+
+**Required Fields:**
+- `channel_id`: Channel where the trade is published
+- `user_id`: User creating the trade (must be the channel owner)
+- Other trade fields as shown
+
+**Authorization:**
+- Only the channel owner can create trades in their channel
+- Returns 403 if user doesn't own the channel
 
 **Response:**
 ```json

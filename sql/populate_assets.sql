@@ -1,413 +1,261 @@
--- Populate asset table from Live-Rates
--- Generated automatically
--- Total instruments: 389
--- 
--- asset_type_id mapping:
---   1 = Crypto
---   2 = Forex
---   3 = Stock
---   4 = Commodities
---   5 = Index
---   6 = Others
+-- ================================================================
+-- REPOBLACIÓN DE TABLA ASSET
+-- Basado en instrumentos activos del WebSocket de Live-Rates
+-- Total: 224 instrumentos
+-- Fecha: 2025-12-05
+-- ================================================================
+
+BEGIN;
+
+-- Guardar referencia de assets antiguos por si necesitas migrar datos
+CREATE TABLE IF NOT EXISTS asset_backup_20251205 AS SELECT * FROM asset;
+
+-- Limpiar tabla asset (CASCADE eliminará referencias en trades si existen)
+TRUNCATE TABLE asset CASCADE;
+
+-- Resetear secuencia de asset_id
+ALTER SEQUENCE asset_asset_id_seq RESTART WITH 1;
 
 
--- Crypto (25 instruments)
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('BTC_USD', 'BTC/USD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('LTCUSD', 'LTCUSD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('ETH', 'ETH', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('BNBUSD', 'BNBUSD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('XRP', 'XRP', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('BCHUSD', 'BCHUSD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EOSUSD', 'EOSUSD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('XLMUSD', 'XLMUSD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('NEOUSD', 'NEOUSD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('BTGUSD', 'BTGUSD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('BTC_JPY', 'BTC/JPY', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('BTC_EUR', 'BTC/EUR', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('LTC_Mini', 'Ltc Mini', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_UNICREDITO', 'UniCredit', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('ETHUSD', 'ETHUSD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('ADAUSD', 'ADAUSD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('DOTUSD', 'DOTUSD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('DOGEUSD', 'DOGEUSD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('XRPUSD', 'XRPUSD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('BCH_USD', 'BCH/USD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('ETH_USD', 'ETH/USD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('LTC_USD', 'LTC/USD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('XRP_USD', 'XRP/USD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EOS_USD', 'EOS/USD', 1);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('XLM_USD', 'XLM/USD', 1);
+-- FOREX (67 instrumentos)
+INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES
+    ('AUDCAD', 'AUD/CAD', 2),
+    ('AUDCHF', 'AUD/CHF', 2),
+    ('AUDJPY', 'AUD/JPY', 2),
+    ('AUDNZD', 'AUD/NZD', 2),
+    ('AUDUSD', 'AUD/USD', 2),
+    ('CADCHF', 'CAD/CHF', 2),
+    ('CADJPY', 'CAD/JPY', 2),
+    ('CHFHUF', 'CHF/HUF', 2),
+    ('CHFJPY', 'CHF/JPY', 2),
+    ('EURAUD', 'EUR/AUD', 2),
+    ('EURCAD', 'EUR/CAD', 2),
+    ('EURCHF', 'EUR/CHF', 2),
+    ('EURGBP', 'EUR/GBP', 2),
+    ('EURHUF', 'EUR/HUF', 2),
+    ('EURJPY', 'EUR/JPY', 2),
+    ('EURNOK', 'EUR/NOK', 2),
+    ('EURNZD', 'EUR/NZD', 2),
+    ('EURPLN', 'EUR/PLN', 2),
+    ('EURSEK', 'EUR/SEK', 2),
+    ('EURTRY', 'EUR/TRY', 2),
+    ('EURUSD', 'EUR/USD', 2),
+    ('EURZAR', 'EUR/ZAR', 2),
+    ('FAANG', 'Faang', 2),
+    ('GBPAUD', 'GBP/AUD', 2),
+    ('GBPCAD', 'GBP/CAD', 2),
+    ('GBPCHF', 'GBP/CHF', 2),
+    ('GBPHUF', 'GBP/HUF', 2),
+    ('GBPJPY', 'GBP/JPY', 2),
+    ('GBPNZD', 'GBP/NZD', 2),
+    ('GBPSEK', 'GBP/SEK', 2),
+    ('GBPSGD', 'GBP/SGD', 2),
+    ('GBPUSD', 'GBP/USD', 2),
+    ('HKG33', 'Hkg33', 2),
+    ('NED_25', 'Ned 25', 2),
+    ('NZDCAD', 'NZD/CAD', 2),
+    ('NZDCHF', 'NZD/CHF', 2),
+    ('NZDJPY', 'NZD/JPY', 2),
+    ('NZDUSD', 'NZD/USD', 2),
+    ('SOYF', 'Soyf', 2),
+    ('SWISS_20', 'Swiss 20', 2),
+    ('TRYJPY', 'TRY/JPY', 2),
+    ('USDCAD', 'USD/CAD', 2),
+    ('USDCHF', 'USD/CHF', 2),
+    ('USDCLP', 'USD/CLP', 2),
+    ('USDCNH', 'USD/CNH', 2),
+    ('USDCNY', 'USD/CNY', 2),
+    ('USDDKK', 'USD/DKK', 2),
+    ('USDHKD', 'USD/HKD', 2),
+    ('USDHUF', 'USD/HUF', 2),
+    ('USDJPY', 'USD/JPY', 2),
+    ('USDMXN', 'USD/MXN', 2),
+    ('USDNOK', 'USD/NOK', 2),
+    ('USDOLLAR', 'US Dollar', 2),
+    ('USDPLN', 'USD/PLN', 2),
+    ('USDSEK', 'USD/SEK', 2),
+    ('USDSGD', 'USD/SGD', 2),
+    ('USDTRY', 'USD/TRY', 2),
+    ('USDZAR', 'USD/ZAR', 2),
+    ('USEQUITIES', 'Usequities', 2);
 
--- Forex (1 instruments)
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('ETCUSD', 'ETCUSD', 2);
+-- CRYPTO (14 instrumentos)
+INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES    
+    ('CRYPTOMAJOR', 'Cryptomajor', 1),
+    ('BCHUSD', 'BCH/USD', 1),
+    ('BTCEUR', 'BTC/EUR', 1),
+    ('BTCJPY', 'BTC/JPY', 1),
+    ('BTCUSD', 'BTC/USD', 1),
+    ('DASHUSD', 'DASH/USD', 1),
+    ('DOGEUSD', 'DOGE/USD', 1),
+    ('EOSUSD', 'EOS/USD', 1),
+    ('ETHUSD', 'ETH/USD', 1),
+    ('LTCUSD', 'LTC/USD', 1),
+    ('LTC_MINI', 'Ltc Mini', 1),
+    ('MIOTAUSD', 'MIOTA/USD', 1),
+    ('NEOUSD', 'NEO/USD', 1),
+    ('XLMUSD', 'XLM/USD', 1),
+    ('XRPUSD', 'XRP/USD', 1);
 
--- Stock (79 instruments)
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#GOOGLE', '#GOOGLE', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#APPLE', '#APPLE', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#MICROSOFT', '#MICROSOFT', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#INTEL', '#INTEL', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#AMAZON', '#AMAZON', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#CISCO', '#CISCO', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#CITIGROUP', '#CITIGROUP', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#COCA-COLA', '#COCA-COLA', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#JP_MORGAN', '#JP MORGAN', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#MCDONALDS', '#MCDONALDS', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#GE', '#GE', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#GM', '#GM', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#TESLA', '#TESLA', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#AT&T', '#AT&T', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#TWITTER', '#TWITTER', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#ALIBABA', '#ALIBABA', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#GDX', '#GDX', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_BMW.DE', 'BMW', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#EEM', '#EEM', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#GS', '#GS', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#BOA', '#BOA', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#BOEING', '#BOEING', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#MASTERCARD', '#MASTERCARD', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#PFIZER', '#PFIZER', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#NETFLIX', '#NETFLIX', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#WAL_MART', '#WAL MART', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#XLE', '#XLE', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#CHEVRON', '#CHEVRON', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#EWZ', '#EWZ', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#GROUPON', '#GROUPON', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#VISA', '#VISA', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#SNAPCHAT', '#SNAPCHAT', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#BERKSHIRE', '#BERKSHIRE', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#AMERICAN_E', '#AMERICAN E', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#EXXONMOBIL', '#EXXONMOBIL', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#DISNEY', '#DISNEY', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#PG', '#PG', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#JNJ', '#JNJ', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#TEVA', '#TEVA', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#CAT', '#CAT', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_DAI.DE', 'DAI', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_SAP.DE', 'SAP', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_RWE.DE', 'RWE', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#FACEBOOK', '#FACEBOOK', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#META', '#META', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#VXXB', '#VXXB', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#NIKE', '#NIKE', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#UBER', '#UBER', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#IBM', '#IBM', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#NVIDIA', '#NVIDIA', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('#AMD', '#AMD', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('BA.us', 'BA', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('BAC_.us', 'Bac ', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('DIS_.us', 'Dis ', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('F.us', 'F', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('JPM_.us', 'Jpm ', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('PFE_.us', 'Pfe ', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('T.us', 'T', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('XOM_.us', 'Xom ', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('AAPL.us', 'AAPL', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('AMZN.us', 'AMZN', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('FB.us', 'FB', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('GOOG.us', 'GOOG', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('INTC.us', 'INTC', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('MSFT.us', 'MSFT', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('ADS_.de', 'Ads ', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('ALV_.de', 'Alv ', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('DAI_.de', 'Dai ', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('DBK_.de', 'Dbk ', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('LHA_.de', 'Lha ', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('SAP_.de', 'Sap ', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('BABA.us', 'BABA', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('NFLX.us', 'NFLX', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('TSLA.us', 'TSLA', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('BYND.us', 'BYND', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('UBER.us', 'UBER', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('ZM.us', 'ZM', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('JD.us', 'JD', 3);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('NVDA.us', 'NVDA', 3);
+-- STOCK (89 instrumentos)
+INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES
+    ('#ALIBABA', 'Alibaba', 3),
+    ('#AMAZON', 'Amazon', 3),
+    ('#AMD', 'Amd', 3),
+    ('#AMERICAN_E', 'American E', 3),
+    ('#APPLE', 'Apple', 3),
+    ('#AT&T', 'At&T', 3),
+    ('#BERKSHIRE', 'Berkshire', 3),
+    ('#BOA', 'Boa', 3),
+    ('#BOEING', 'Boeing', 3),
+    ('#CAT', 'Cat', 3),
+    ('#CHEVRON', 'Chevron', 3),
+    ('#CISCO', 'Cisco', 3),
+    ('#CITIGROUP', 'Citigroup', 3),
+    ('#COCACOLA', 'Cocacola', 3),
+    ('#DISNEY', 'Disney', 3),
+    ('#EEM', 'Eem', 3),
+    ('#EWZ', 'Ewz', 3),
+    ('#EXXONMOBIL', 'Exxonmobil', 3),
+    ('#GDX', 'Gdx', 3),
+    ('#GE', 'Ge', 3),
+    ('#GM', 'Gm', 3),
+    ('#GOOGLE', 'Google', 3),
+    ('#GS', 'Gs', 3),
+    ('#IBM', 'Ibm', 3),
+    ('#INTEL', 'Intel', 3),
+    ('#JNJ', 'Jnj', 3),
+    ('#JP_MORGAN', 'Jp Morgan', 3),
+    ('#MASTERCARD', 'Mastercard', 3),
+    ('#MCDONALDS', 'Mcdonalds', 3),
+    ('#META', 'Meta', 3),
+    ('#MICROSOFT', 'Microsoft', 3),
+    ('#NETFLIX', 'Netflix', 3),
+    ('#NIKE', 'Nike', 3),
+    ('#NVIDIA', 'Nvidia', 3),
+    ('#PG', 'Pg', 3),
+    ('#SNAPCHAT', 'Snapchat', 3),
+    ('#TESLA', 'Tesla', 3),
+    ('#TEVA', 'Teva', 3),
+    ('#UBER', 'Uber', 3),
+    ('#VISA', 'Visa', 3),
+    ('#VXXB', 'Vxxb', 3),
+    ('#WAL_MART', 'Wal Mart', 3),
+    ('#XLE', 'Xle', 3),
+    ('AAPL.US', 'AAPL', 3),
+    ('ADS.DE', 'ADS', 3),
+    ('ALV.DE', 'ALV', 3),
+    ('AMZN.US', 'AMZN', 3),
+    ('BA.US', 'BA', 3),
+    ('BABA.US', 'BABA', 3),
+    ('BAC.US', 'BAC', 3),
+    ('BARC.UK', 'BARC', 3),
+    ('BATS.UK', 'BATS', 3),
+    ('BNP.FR', 'BNP', 3),
+    ('BYND.US', 'BYND', 3),
+    ('CHN.ECOMM', 'CHN', 3),
+    ('DBK.DE', 'DBK', 3),
+    ('DIS.US', 'DIS', 3),
+    ('GLEN.UK', 'GLEN', 3),
+    ('GOOG.US', 'GOOG', 3),
+    ('HSBA.UK', 'HSBA', 3),
+    ('INTC.US', 'INTC', 3),
+    ('JD.US', 'JD', 3),
+    ('JPM.US', 'JPM', 3),
+    ('LHA.DE', 'LHA', 3),
+    ('MSFT.US', 'MSFT', 3),
+    ('NFLX.US', 'NFLX', 3),
+    ('NVDA.US', 'NVDA', 3),
+    ('PFE.US', 'PFE', 3),
+    ('SAN.FR', 'SAN', 3),
+    ('SAP.DE', 'SAP', 3),
+    ('T.US', 'T', 3),
+    ('TSLA.US', 'TSLA', 3),
+    ('UBER.US', 'UBER', 3),
+    ('XOM.US', 'XOM', 3),
+    ('ZM.US', 'ZM', 3),
+    ('_ACA.FR', 'Aca', 3),
+    ('_BARCLAYS', 'Barclays', 3),
+    ('_BAYER', 'Bayer', 3),
+    ('_BMW.DE', 'Bmw', 3),
+    ('_DAI.DE', 'Dai', 3),
+    ('_DEUTSCHE_B', 'Deutsche B', 3),
+    ('_HSBC', 'Hsbc', 3),
+    ('_RIO.UK', 'Rio', 3),
+    ('_RWE.DE', 'Rwe', 3),
+    ('_SAP.DE', 'Sap', 3),
+    ('_SIEMENS', 'Siemens', 3),
+    ('_TESCO.UK', 'Tesco', 3),
+    ('_TOTAL', 'Total', 3),
+    ('_VK.FR', 'Vk', 3);
 
--- Commodities (20 instruments)
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('CORN', 'CORN', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('COPPER', 'COPPER', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('WHEAT', 'WHEAT', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('GOLD', 'GOLD', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('SILVER', 'SILVER', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('CrudeOIL', 'CrudeOIL', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('GASOLINE', 'GASOLINE', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('BRENT_OIL', 'Brent Oil', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('NATURAL_GAS', 'Natural Gas', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('HEATING_OIL', 'Heating Oil', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('COTTON#2', 'COTTON#2', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('SUGAR#11', 'SUGAR#11', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('COFFEE_C', 'Coffee C', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('Copper', 'Copper', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USOil', 'USOil', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('UKOil', 'UKOil', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('NGAS', 'NGAS', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('CORNF', 'CORNF', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('XAU_USD', 'XAU/USD', 4);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('XAG_USD', 'XAG/USD', 4);
+-- INDEX (28 instrumentos)
+INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES
+    ('BIOTECH', 'Biotech', 5),
+    ('AUS200', 'AUS 200', 5),
+    ('CHINA_A50', 'China A50', 5),
+    ('CHN.TECH', 'CHN', 5),
+    ('CHN50', 'Chn50', 5),
+    ('EMBASKET', 'Embasket', 5),
+    ('ESP35', 'ESP 35', 5),
+    ('EUROPE_50', 'Europe 50', 5),
+    ('EUSTX50', 'Eustx50', 5),
+    ('FRA40', 'Fra40', 5),
+    ('FRANCE_40', 'France 40', 5),
+    ('GER30', 'Ger30', 5),
+    ('GERMANY_40', 'Germany 40', 5),
+    ('HK_50', 'Hk 50', 5),
+    ('ITALY_40', 'Italy 40', 5),
+    ('JAPAN_225', 'Japan 225', 5),
+    ('JPN225', 'Jpn225', 5),
+    ('JPYBASKET', 'Jpybasket', 5),
+    ('NAS100', 'Nas100', 5),
+    ('SPAIN35', 'Spain35', 5),
+    ('SPX500', 'Spx500', 5),
+    ('UK100', 'UK 100', 5),
+    ('US2000', 'US 2000', 5),
+    ('US30', 'US 30', 5),
+    ('US_500', 'US 500', 5),
+    ('US_TECH100', 'US Tech 100', 5),
+    ('DOLLAR_INDX', 'Dollar Index', 5),
+    ('VOLX', 'Volx', 5);
 
--- Index (47 instruments)
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('MIOTAUSD', 'MIOTAUSD', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('FTSE100', 'FTSE100', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('CHINA_A50', 'China A50', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('NIKKEI225', 'NIKKEI225', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('SPAIN35', 'SPAIN35', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('CAC40', 'CAC40', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('DAX30', 'DAX30', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('SPI200', 'SPI200', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('OMX30', 'OMX30', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('JAPAN_BOND', 'Japan Bankond', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('HSI', 'HSI', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('FTSEMIB40', 'FTSEMIB40', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('AEX', 'AEX', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('DJ_EUR50', 'Dj Eur50', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('SMI', 'SMI', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('US_30', 'Us 30', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('US_500', 'Us 500', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('INDIA50', 'INDIA50', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('US_2000', 'Us 2000', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('US_TECH100', 'Us Tech100', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USB10YUSD-e', 'USB10YUSD-e', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('ITALY_40', 'Italy 40', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('HSI50', 'HSI50', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('NED_25', 'Ned 25', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('GERMANY_40', 'Germany 40', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUROPE_50', 'Europe 50', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('SWISS_20', 'Swiss 20', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('AUS_200', 'Aus 200', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('FRANCE_40', 'France 40', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('HK_50', 'Hk 50', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('HK50', 'HK50', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('JP225', 'JP225', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('UK100', 'UK100', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('UK_100', 'Uk 100', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('JAPAN_225', 'Japan 225', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('AUS200', 'AUS200', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('ESP35', 'ESP35', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('FRA40', 'FRA40', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('GER30', 'GER30', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('HKG33', 'HKG33', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('JPN225', 'JPN225', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('NAS100', 'NAS100', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('SPX500', 'SPX500', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('US30', 'US30', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('CHN50', 'CHN50', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUSTX50', 'EUSTX50', 5);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('US2000', 'US2000', 5);
+-- COMMODITY (24 instrumentos)
+INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES
+    ('BRENT_OIL', 'Brent Oil', 4),
+    ('COCOA', 'Cocoa', 4),
+    ('COFFEE_C', 'Coffee C', 4),
+    ('COPPER', 'Copper', 4),
+    ('CORN', 'Corn', 4),
+    ('CORNF', 'Cornf', 4),
+    ('COTTON#2', 'Cotton#2', 4),
+    ('CRUDEOIL', 'Crudeoil', 4),
+    ('ESPORTS', 'Esports', 4),
+    ('GASOLINE', 'Gasoline', 4),
+    ('GOLD', 'Gold', 4),
+    ('HEATING_OIL', 'Heating Oil', 4),
+    ('NATURAL_GAS', 'Natural Gas', 4),
+    ('NGAS', 'Ngas', 4),
+    ('PALLADIUM', 'Palladium', 4),
+    ('PLATINUM', 'Platinum', 4),
+    ('SILVER', 'Silver', 4),
+    ('SOYBEAN', 'Soybean', 4),
+    ('SUGAR#11', 'Sugar#11', 4),
+    ('UKOIL', 'UK Oil', 4),
+    ('USOIL', 'US Oil', 4),
+    ('WHEAT', 'Wheat', 4),
+    ('WHEATF', 'Wheatf', 4),
+    ('XAGUSD', 'Silver/USD', 4),
+    ('CANNABIS', 'Cannabis', 4),
+    ('XAUUSD', 'Gold/USD', 4);
 
--- Others (217 instruments)
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUR_USD', 'EUR/USD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('GBP_USD', 'GBP/USD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('GBP_HUF', 'GBP/HUF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUR_JPY', 'EUR/JPY', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('NZD_USD', 'NZD/USD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_JPY', 'USD/JPY', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUR_CHF', 'EUR/CHF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_CHF', 'USD/CHF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('AUD_USD', 'AUD/USD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_CAD', 'USD/CAD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUR_GBP', 'EUR/GBP', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('DASHUSD', 'DASHUSD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUR_AUD', 'EUR/AUD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_CNY', 'USD/CNY', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('CAD_JPY', 'CAD/JPY', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('GBP_CHF', 'GBP/CHF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('GBP_JPY', 'GBP/JPY', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('AUD_NZD', 'AUD/NZD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('AUD_CAD', 'AUD/CAD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('AUD_CHF', 'AUD/CHF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('AUD_JPY', 'AUD/JPY', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUR_NZD', 'EUR/NZD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('CHF_JPY', 'CHF/JPY', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUR_CAD', 'EUR/CAD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('CAD_CHF', 'CAD/CHF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('NZD_JPY', 'NZD/JPY', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_SGD', 'USD/SGD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('NZD_CAD', 'NZD/CAD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('GBP_CAD', 'GBP/CAD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('GBP_AUD', 'GBP/AUD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('GBP_NZD', 'GBP/NZD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_HUF', 'USD/HUF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('NZD_CHF', 'NZD/CHF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_DKK', 'USD/DKK', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_SEK', 'USD/SEK', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_MXN', 'USD/MXN', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUR_PLN', 'EUR/PLN', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_TRY', 'USD/TRY', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUR_NOK', 'EUR/NOK', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUR_SEK', 'EUR/SEK', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUR_ZAR', 'EUR/ZAR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_PLN', 'USD/PLN', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_ZAR', 'USD/ZAR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUR_TRY', 'EUR/TRY', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_NOK', 'USD/NOK', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_RUB', 'USD/RUB', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUR_HUF', 'EUR/HUF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('GBP_SEK', 'GBP/SEK', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('CHF_HUF', 'CHF/HUF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUR_RUB', 'EUR/RUB', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('GBP_SGD', 'GBP/SGD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUR_DKK', 'EUR/DKK', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_HKD', 'USD/HKD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EUR_ILS', 'EUR/ILS', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('GBP_ILS', 'GBP/ILS', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_ILS', 'USD/ILS', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('PLATINUM', 'PLATINUM', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('PALLADIUM', 'PALLADIUM', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_BARCLAYS', 'BARCLAYS', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_SIEMENS', 'SIEMENS', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('SOYBEAN', 'SOYBEAN', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('DOLLAR_INDX', 'Dollar Indx', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EURO-BUND', 'EURO-BUND', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_ACA.FR', 'ACA', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('COCOA', 'COCOA', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_CLP', 'USD/CLP', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_DEUTSCHE_B', 'Deutsche Bank', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_E.ON', 'E', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_BAYER', 'BAYER', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_TOTAL', 'TOTAL', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_INTESA_SAN', 'Intesa Sanpaolo', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_VK.FR', 'VK', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_TELECOM_IT', 'TELECOM', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_SPM.IT', 'SPM', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_TESCO.UK', 'TESCO', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_RIO.UK', 'RIO', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('_HSBC', 'HSBC', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_AED', 'USD/AED', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_ARS', 'USD/ARS', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_AUD', 'USD/AUD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_BDT', 'Usd Bankdt', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_BGN', 'Usd Bankgn', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_BHD', 'Usd Bankhd', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_BND', 'Usd Banknd', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_BOB', 'Usd Bankob', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_BRL', 'Usd Bankrl', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_BWP', 'Usd Bankwp', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_COP', 'USD/COP', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_CRC', 'USD/CRC', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_CZK', 'USD/CZK', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_DOP', 'USD/DOP', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_DZD', 'USD/DZD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_EGP', 'USD/EGP', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_EUR', 'USD/EUR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_FJD', 'USD/FJD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_GBP', 'USD/GBP', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_HNL', 'USD/HNL', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_IDR', 'USD/IDR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_INR', 'USD/INR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_JMD', 'USD/JMD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_JOD', 'USD/JOD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_KES', 'USD/KES', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_KRW', 'USD/KRW', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_KWD', 'USD/KWD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_KYD', 'USD/KYD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_KZT', 'USD/KZT', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_LBP', 'USD/LBP', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_LKR', 'USD/LKR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_MAD', 'USD/MAD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_MDL', 'USD/MDL', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_MKD', 'USD/MKD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_MUR', 'USD/MUR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_MVR', 'USD/MVR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_MYR', 'USD/MYR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_NAD', 'USD/NAD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_NGN', 'USD/NGN', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_NIO', 'USD/NIO', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_NPR', 'USD/NPR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_NZD', 'USD/NZD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_OMR', 'USD/OMR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_PEN', 'USD/PEN', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_PGK', 'USD/PGK', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_PHP', 'USD/PHP', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_PKR', 'USD/PKR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_PYG', 'USD/PYG', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_QAR', 'USD/QAR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_RON', 'USD/RON', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_RSD', 'USD/RSD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_SAR', 'USD/SAR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_SCR', 'USD/SCR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_THB', 'USD/THB', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_TND', 'USD/TND', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_TTD', 'USD/TTD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_TWD', 'USD/TWD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_TZS', 'USD/TZS', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_UAH', 'USD/UAH', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_UGX', 'USD/UGX', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_UYU', 'USD/UYU', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_UZS', 'USD/UZS', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_VND', 'USD/VND', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_XOF', 'USD/XOF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_YER', 'USD/YER', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_AFN', 'USD/AFN', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_ALL', 'USD/ALL', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_AMD', 'USD/AMD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_AOA', 'USD/AOA', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_AWG', 'USD/AWG', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_AZN', 'USD/AZN', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_BAM', 'Usd Bankam', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_BBD', 'Usd Bankbd', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_BIF', 'Usd Bankif', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_BMD', 'Usd Bankmd', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_BSD', 'Usd Banksd', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_BZD', 'Usd Bankzd', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_CDF', 'USD/CDF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_CUP', 'USD/CUP', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_CVE', 'USD/CVE', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_DJF', 'USD/DJF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_ETB', 'USD/ETB', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_GEL', 'USD/GEL', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_GHS', 'USD/GHS', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_GIP', 'USD/GIP', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_GMD', 'USD/GMD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_GNF', 'USD/GNF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_GTQ', 'USD/GTQ', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_GYD', 'USD/GYD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_HTG', 'USD/HTG', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_IQD', 'USD/IQD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_IRR', 'USD/IRR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_ISK', 'USD/ISK', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_KGS', 'USD/KGS', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_KHR', 'USD/KHR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_KMF', 'USD/KMF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_LAK', 'USD/LAK', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_LRD', 'USD/LRD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_LSL', 'USD/LSL', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_LYD', 'USD/LYD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_MOP', 'USD/MOP', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_MWK', 'USD/MWK', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_MZN', 'USD/MZN', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_PAB', 'USD/PAB', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_RWF', 'USD/RWF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_SBD', 'USD/SBD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_SDG', 'USD/SDG', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_SOS', 'USD/SOS', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_SRD', 'USD/SRD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_SVC', 'USD/SVC', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_SZL', 'USD/SZL', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_TJS', 'USD/TJS', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_TMT', 'USD/TMT', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_XAF', 'USD/XAF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_XCD', 'USD/XCD', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_ZMW', 'USD/ZMW', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('TRY_JPY', 'TRY/JPY', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USD_CNH', 'USD/CNH', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('VOLX', 'VOLX', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USDOLLAR', 'USDOLLAR', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('SOYF', 'SOYF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('WHE_ATF', 'WHE/ATF', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('Bund', 'Bund', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('EMBasket', 'EMBasket', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('JPYBasket', 'JPYBasket', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('CryptoMajor', 'CryptoMajor', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('ESPORTS', 'ESPORTS', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('BIOTECH', 'BIOTECH', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('CANNABIS', 'CANNABIS', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('FAANG', 'FAANG', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('CHN.TECH', 'CHN', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('CHN.ECOMM', 'CHN', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('USEquities', 'USEquities', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('BNP_.fr', 'Bnp ', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('FP.fr', 'FP', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('SAN_.fr', 'San ', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('BARC.uk', 'BARC', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('BATS.uk', 'BATS', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('HSBA.uk', 'HSBA', 6);
-INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES ('GLEN.uk', 'GLEN', 6);
+-- BOND (2 instrumentos)
+INSERT INTO asset (asset_name, asset_display_name, asset_type_id) VALUES
+    ('BUND', 'Bund', 6),
+    ('JAPAN_BOND', 'Japan Bond', 6),
+    ('EUROBUND', 'Eurobund', 6);
+
+-- Verificar inserción
+SELECT asset_type_id, COUNT(*) FROM asset GROUP BY asset_type_id ORDER BY asset_type_id;
+
+COMMIT;

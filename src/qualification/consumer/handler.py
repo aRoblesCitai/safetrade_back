@@ -44,7 +44,7 @@ def handler(event, context):
     Process batch of SQS messages containing trade qualification events.
     """
     if not FEATURE_ENABLED:
-        print("Trade qualification feature disabled")
+        # print("Trade qualification feature disabled")
         return {'statusCode': 200, 'body': 'Feature disabled'}
     
     records = event.get('Records', [])
@@ -66,11 +66,16 @@ def handler(event, context):
     try:
         for record in records:
             try:
+                # print(f"DEBUG - Raw record body: {record['body']}")
+                # print(f"DEBUG - Body type: {type(record['body'])}")
                 message_body = json.loads(record['body'])
+                # print(f"DEBUG - Parsed message_body: {message_body}")
                 process_event(message_body, conn, stats)
                 stats['processed'] += 1
             except Exception as e:
                 print(f"Error processing event: {e}")
+                import traceback
+                traceback.print_exc()
                 stats['errors'] += 1
                 # Don't raise - process other messages
         
@@ -80,8 +85,11 @@ def handler(event, context):
         print(f"Batch complete: {stats}")
         return {'statusCode': 200, 'body': json.dumps(stats)}
         
-    finally:
-        conn.close()
+    except Exception as e:
+        print(f"Fatal error in handler: {e}")
+        import traceback
+        traceback.print_exc()
+        raise
 
 
 def process_event(event: Dict[str, Any], conn, stats: Dict):
@@ -97,7 +105,7 @@ def process_event(event: Dict[str, Any], conn, stats: Dict):
     elif event_type == 'entry_hit':
         handle_entry_hit(event, conn, stats)
     else:
-        print(f"Unknown event type: {event_type}")
+        print(f"WARNING: Unknown event type: {event_type}")
 
 
 def handle_tp_reached(event: Dict[str, Any], conn, stats: Dict):
@@ -114,7 +122,7 @@ def handle_tp_reached(event: Dict[str, Any], conn, stats: Dict):
     price = Decimal(str(event['observed_price']))
     timestamp = event.get('timestamp')
     
-    print(f"TP reached: trade={trade_id}, tp={tp_id}, price={price}")
+    # print(f"TP reached: trade={trade_id}, tp={tp_id}, price={price}")
     
     # Start transaction
     cursor = conn.cursor()
@@ -128,13 +136,13 @@ def handle_tp_reached(event: Dict[str, Any], conn, stats: Dict):
         tp = cursor.fetchone()
         
         if not tp:
-            print(f"TP {tp_id} not found, skipping")
+            # print(f"TP {tp_id} not found, skipping")
             conn.rollback()
             cursor.close()
             return
         
         if tp[0] == STATUS_TP_REACHED:
-            print(f"TP {tp_id} already reached, skipping duplicate")
+            # print(f"TP {tp_id} already reached, skipping duplicate")
             conn.rollback()
             cursor.close()
             return
@@ -151,7 +159,7 @@ def handle_tp_reached(event: Dict[str, Any], conn, stats: Dict):
         """, (STATUS_TP_REACHED, price, tp_id, STATUS_TP_NOT_REACHED))
         
         if cursor.rowcount == 0:
-            print(f"TP {tp_id} was not in NOT_REACHED state, skipping")
+            # print(f"TP {tp_id} was not in NOT_REACHED state, skipping")
             conn.rollback()
             cursor.close()
             return
@@ -194,7 +202,8 @@ def handle_tp_reached(event: Dict[str, Any], conn, stats: Dict):
             new_status = STATUS_WIN
             print(f"Trade {trade_id} completed: {reached_count}/{total_count} TPs reached -> WIN")
         else:
-            print(f"Trade {trade_id} progress: {reached_count}/{total_count} TPs reached")
+            # print(f"Trade {trade_id} progress: {reached_count}/{total_count} TPs reached")
+            pass
         
         # Log event
         cursor.execute("""
@@ -242,7 +251,7 @@ def handle_sl_hit(event: Dict[str, Any], conn, stats: Dict):
     price = Decimal(str(event['observed_price']))
     stop_loss = Decimal(str(event.get('stop_loss', '0')))
     
-    print(f"Stop loss hit: trade={trade_id}, price={price}, sl={stop_loss}")
+    # print(f"Stop loss hit: trade={trade_id}, price={price}, sl={stop_loss}")
     
     cursor = conn.cursor()
     
@@ -255,14 +264,14 @@ def handle_sl_hit(event: Dict[str, Any], conn, stats: Dict):
         trade = cursor.fetchone()
         
         if not trade:
-            print(f"Trade {trade_id} not found, skipping")
+            # print(f"Trade {trade_id} not found, skipping")
             conn.rollback()
             cursor.close()
             return
         
         # Idempotency - already in terminal state
         if trade[0] in [STATUS_WIN, STATUS_LOSS, STATUS_CLOSED]:
-            print(f"Trade {trade[0]} already in terminal state, skipping")
+            # print(f"Trade {trade[0]} already in terminal state, skipping")
             conn.rollback()
             cursor.close()
             return
@@ -290,7 +299,7 @@ def handle_sl_hit(event: Dict[str, Any], conn, stats: Dict):
         """, (new_status, price, trade_id, STATUS_WIN, STATUS_LOSS, STATUS_CLOSED))
         
         if cursor.rowcount == 0:
-            print(f"Trade {trade_id} already closed, skipping")
+            # print(f"Trade {trade_id} already closed, skipping")
             conn.rollback()
             cursor.close()
             return
@@ -348,19 +357,25 @@ def handle_sl_hit(event: Dict[str, Any], conn, stats: Dict):
 def handle_entry_hit(event: Dict[str, Any], conn, stats: Dict):
     """
     Handle entry price hit event (NOT_STARTED -> IN_PROGRESS).
+    
+    Updates:
+    - trade: status_id = IN_PROGRESS (3) from NOT_STARTED (4)
+    - trade: entry_hit_at, last_evaluated_price, qualified_at
     """
     trade_id = event['trade_id']
     price = Decimal(str(event['observed_price']))
+    entry_price = event.get('entry_price')
     
-    print(f"Entry hit: trade={trade_id}, price={price}")
+    print(f"Entry hit: trade={trade_id}, entry={entry_price}, price={price}")
     
     cursor = conn.cursor()
     
     try:
-        # Update trade status
+        # Update trade status to IN_PROGRESS
         cursor.execute("""
             UPDATE trade 
             SET status_id = %s,
+                entry_hit_at = NOW(),
                 last_evaluated_price = %s,
                 qualified_at = NOW(),
                 updated_at = NOW()
@@ -377,9 +392,15 @@ def handle_entry_hit(event: Dict[str, Any], conn, stats: Dict):
         # Log event
         cursor.execute("""
             INSERT INTO trade_qualification_event 
-            (trade_id, event_type, observed_price, previous_trade_status, new_trade_status)
-            VALUES (%s, 'ENTRY_HIT', %s, %s, %s)
-        """, (trade_id, price, STATUS_NOT_STARTED, STATUS_IN_PROGRESS))
+            (trade_id, event_type, observed_price, previous_trade_status, new_trade_status, metadata)
+            VALUES (%s, 'ENTRY_HIT', %s, %s, %s, %s)
+        """, (
+            trade_id, 
+            price, 
+            STATUS_NOT_STARTED, 
+            STATUS_IN_PROGRESS,
+            json.dumps({'entry_price': float(entry_price)}) if entry_price else None
+        ))
         
         conn.commit()
         stats['entry_hit'] += 1
@@ -388,7 +409,9 @@ def handle_entry_hit(event: Dict[str, Any], conn, stats: Dict):
         
         # Send WebSocket notification
         send_trade_notification(trade_id, 'entry_hit', {
-            'price': float(price)
+            'price': float(price),
+            'entry_price': float(entry_price) if entry_price else None,
+            'status': 'in_progress'
         })
         
     except Exception as e:
@@ -405,7 +428,7 @@ def send_trade_notification(trade_id: int, event_type: str, metadata: Dict):
     Uses existing _queue_trade_notification infrastructure.
     """
     if not WS_NOTIFIER_ARN:
-        print("WS_NOTIFIER_ARN not configured, skipping notification")
+        # print("WS_NOTIFIER_ARN not configured, skipping notification")
         return
     
     try:
@@ -425,7 +448,7 @@ def send_trade_notification(trade_id: int, event_type: str, metadata: Dict):
             trade = cursor.fetchone()
             
             if not trade:
-                print(f"Trade {trade_id} not found for notification")
+                # print(f"Trade {trade_id} not found for notification")
                 return
             
             # Assuming channel_id is last column based on SELECT t.*, c.channel_id
@@ -444,7 +467,7 @@ def send_trade_notification(trade_id: int, event_type: str, metadata: Dict):
             connections = cursor.fetchall()
             
             if not connections:
-                print(f"No active connections for channel {channel_id}")
+                # print(f"No active connections for channel {channel_id}")
                 return
             
             connection_ids = [c[0] for c in connections]  # c is tuple, get first element
@@ -467,7 +490,7 @@ def send_trade_notification(trade_id: int, event_type: str, metadata: Dict):
                 Payload=json.dumps(payload).encode('utf-8')
             )
             
-            print(f"Notification sent to {len(connection_ids)} connections")
+            # print(f"Notification sent to {len(connection_ids)} connections")
             
         finally:
             cursor.close()

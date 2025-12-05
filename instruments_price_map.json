@@ -1,0 +1,8068 @@
+[
+  {
+    "symbol": "GOLD",
+    "price_count": 120,
+    "sample_prices": [
+      {
+        "bid": 4257.1,
+        "ask": 4257.47,
+        "timestamp": 1764949390275,
+        "raw_data": {
+          "currency": "GOLD",
+          "bid": 4257.1,
+          "ask": 4257.47,
+          "high": 4259.12,
+          "low": 4194.64,
+          "open": 4206.07,
+          "close": 4257.1,
+          "timestamp": 1764949390275
+        }
+      },
+      {
+        "bid": 4256.75,
+        "ask": 4257.12,
+        "timestamp": 1764949390693,
+        "raw_data": {
+          "currency": "GOLD",
+          "bid": 4256.75,
+          "ask": 4257.12,
+          "high": 4259.12,
+          "low": 4194.64,
+          "open": 4206.07,
+          "close": 4256.75,
+          "timestamp": 1764949390693
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "SILVER",
+    "price_count": 119,
+    "sample_prices": [
+      {
+        "bid": 59.295,
+        "ask": 59.324,
+        "timestamp": 1764949390660,
+        "raw_data": {
+          "currency": "SILVER",
+          "bid": 59.295,
+          "ask": 59.324,
+          "high": 59.321,
+          "low": 56.859,
+          "open": 57.016,
+          "close": 59.295,
+          "timestamp": 1764949390660
+        }
+      },
+      {
+        "bid": 59.282,
+        "ask": 59.311,
+        "timestamp": 1764949390904,
+        "raw_data": {
+          "currency": "SILVER",
+          "bid": 59.282,
+          "ask": 59.311,
+          "high": 59.321,
+          "low": 56.859,
+          "open": 57.016,
+          "close": 59.282,
+          "timestamp": 1764949390904
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "US_TECH100",
+    "price_count": 117,
+    "sample_prices": [
+      {
+        "bid": 25828.25,
+        "ask": 25829.75,
+        "timestamp": 1764949390860,
+        "raw_data": {
+          "currency": "US_TECH100",
+          "bid": 25828.25,
+          "ask": 25829.75,
+          "high": 25866.5,
+          "low": 25579.25,
+          "open": 25620.25,
+          "close": 25828.25,
+          "timestamp": 1764949390860
+        }
+      },
+      {
+        "bid": 25828.25,
+        "ask": 25830,
+        "timestamp": 1764949391205,
+        "raw_data": {
+          "currency": "US_TECH100",
+          "bid": 25828.25,
+          "ask": 25830,
+          "high": 25866.5,
+          "low": 25579.25,
+          "open": 25620.25,
+          "close": 25828.25,
+          "timestamp": 1764949391205
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "BTCJPY",
+    "price_count": 115,
+    "sample_prices": [
+      {
+        "bid": 14136367,
+        "ask": 14153340,
+        "timestamp": 1764949389845,
+        "raw_data": {
+          "currency": "BTCJPY",
+          "bid": 14136367,
+          "ask": 14153340,
+          "high": 14400089,
+          "low": 13979422,
+          "open": 14298704,
+          "close": 14136367,
+          "timestamp": 1764949389845
+        }
+      },
+      {
+        "bid": 14140339,
+        "ask": 14157312,
+        "timestamp": 1764949390434,
+        "raw_data": {
+          "currency": "BTCJPY",
+          "bid": 14140339,
+          "ask": 14157312,
+          "high": 14400089,
+          "low": 13979422,
+          "open": 14298704,
+          "close": 14140339,
+          "timestamp": 1764949390434
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "BTCUSD",
+    "price_count": 114,
+    "sample_prices": [
+      {
+        "bid": 91015.01,
+        "ask": 91087.85,
+        "timestamp": 1764949389798,
+        "raw_data": {
+          "currency": "BTCUSD",
+          "bid": 91015.01,
+          "ask": 91087.85,
+          "high": 92684.02,
+          "low": 89950.85,
+          "open": 92060.83,
+          "close": 91015.01,
+          "timestamp": 1764949389798
+        }
+      },
+      {
+        "bid": 91010.59,
+        "ask": 91083.43,
+        "timestamp": 1764949391131,
+        "raw_data": {
+          "currency": "BTCUSD",
+          "bid": 91010.59,
+          "ask": 91083.43,
+          "high": 92684.02,
+          "low": 89950.85,
+          "open": 92060.83,
+          "close": 91010.59,
+          "timestamp": 1764949391131
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EURCAD",
+    "price_count": 105,
+    "sample_prices": [
+      {
+        "bid": 1.61479,
+        "ask": 1.61502,
+        "timestamp": 1764949389923,
+        "raw_data": {
+          "currency": "EURCAD",
+          "bid": 1.61479,
+          "ask": 1.61502,
+          "high": 1.62714,
+          "low": 1.61478,
+          "open": 1.62523,
+          "close": 1.61479,
+          "timestamp": 1764949389923
+        }
+      },
+      {
+        "bid": 1.61483,
+        "ask": 1.61506,
+        "timestamp": 1764949390425,
+        "raw_data": {
+          "currency": "EURCAD",
+          "bid": 1.61483,
+          "ask": 1.61506,
+          "high": 1.62714,
+          "low": 1.61478,
+          "open": 1.62523,
+          "close": 1.61483,
+          "timestamp": 1764949390425
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#TESLA",
+    "price_count": 105,
+    "sample_prices": [
+      {
+        "bid": 457.51,
+        "ask": 458.06,
+        "timestamp": 1764949390627,
+        "raw_data": {
+          "currency": "#TESLA",
+          "bid": 457.51,
+          "ask": 458.06,
+          "high": 458.18,
+          "low": 452.95,
+          "open": 452.95,
+          "close": 457.51,
+          "timestamp": 1764949390627
+        }
+      },
+      {
+        "bid": 457.47,
+        "ask": 457.99,
+        "timestamp": 1764949392113,
+        "raw_data": {
+          "currency": "#TESLA",
+          "bid": 457.47,
+          "ask": 457.99,
+          "high": 458.18,
+          "low": 452.95,
+          "open": 452.95,
+          "close": 457.47,
+          "timestamp": 1764949392113
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EURNZD",
+    "price_count": 103,
+    "sample_prices": [
+      {
+        "bid": 2.01489,
+        "ask": 2.01522,
+        "timestamp": 1764949390358,
+        "raw_data": {
+          "currency": "EURNZD",
+          "bid": 2.01489,
+          "ask": 2.01522,
+          "high": 2.02194,
+          "low": 2.01375,
+          "open": 2.02168,
+          "close": 2.01489,
+          "timestamp": 1764949390358
+        }
+      },
+      {
+        "bid": 2.01488,
+        "ask": 2.01521,
+        "timestamp": 1764949390928,
+        "raw_data": {
+          "currency": "EURNZD",
+          "bid": 2.01488,
+          "ask": 2.01521,
+          "high": 2.02194,
+          "low": 2.01375,
+          "open": 2.02168,
+          "close": 2.01488,
+          "timestamp": 1764949390928
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "US_2000",
+    "price_count": 101,
+    "sample_prices": [
+      {
+        "bid": 2541,
+        "ask": 2541.3,
+        "timestamp": 1764949389757,
+        "raw_data": {
+          "currency": "US_2000",
+          "bid": 2541,
+          "ask": 2541.3,
+          "high": 2543.3,
+          "low": 2524.6,
+          "open": 2533,
+          "close": 2541,
+          "timestamp": 1764949389757
+        }
+      },
+      {
+        "bid": 2541,
+        "ask": 2541.2,
+        "timestamp": 1764949389758,
+        "raw_data": {
+          "currency": "US_2000",
+          "bid": 2541,
+          "ask": 2541.2,
+          "high": 2543.3,
+          "low": 2524.6,
+          "open": 2533,
+          "close": 2541,
+          "timestamp": 1764949389758
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "GBPCAD",
+    "price_count": 100,
+    "sample_prices": [
+      {
+        "bid": 1.85031,
+        "ask": 1.85064,
+        "timestamp": 1764949390392,
+        "raw_data": {
+          "currency": "GBPCAD",
+          "bid": 1.85031,
+          "ask": 1.85064,
+          "high": 1.86283,
+          "low": 1.85016,
+          "open": 1.85954,
+          "close": 1.85031,
+          "timestamp": 1764949390392
+        }
+      },
+      {
+        "bid": 1.85031,
+        "ask": 1.85064,
+        "timestamp": 1764949390565,
+        "raw_data": {
+          "currency": "GBPCAD",
+          "bid": 1.85031,
+          "ask": 1.85064,
+          "high": 1.86283,
+          "low": 1.85016,
+          "open": 1.85954,
+          "close": 1.85031,
+          "timestamp": 1764949390565
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "GBPAUD",
+    "price_count": 99,
+    "sample_prices": [
+      {
+        "bid": 2.00863,
+        "ask": 2.00895,
+        "timestamp": 1764949390275,
+        "raw_data": {
+          "currency": "GBPAUD",
+          "bid": 2.00863,
+          "ask": 2.00895,
+          "high": 2.01685,
+          "low": 2.00771,
+          "open": 2.01644,
+          "close": 2.00863,
+          "timestamp": 1764949390275
+        }
+      },
+      {
+        "bid": 2.00866,
+        "ask": 2.00908,
+        "timestamp": 1764949392245,
+        "raw_data": {
+          "currency": "GBPAUD",
+          "bid": 2.00866,
+          "ask": 2.00908,
+          "high": 2.01854,
+          "low": 2.00768,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392245
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "US_30",
+    "price_count": 98,
+    "sample_prices": [
+      {
+        "bid": 48096,
+        "ask": 48099,
+        "timestamp": 1764949390636,
+        "raw_data": {
+          "currency": "US_30",
+          "bid": 48096,
+          "ask": 48099,
+          "high": 48182,
+          "low": 47815,
+          "open": 47889,
+          "close": 48096,
+          "timestamp": 1764949390636
+        }
+      },
+      {
+        "bid": 48098,
+        "ask": 48102,
+        "timestamp": 1764949390727,
+        "raw_data": {
+          "currency": "US_30",
+          "bid": 48098,
+          "ask": 48102,
+          "high": 48182,
+          "low": 47815,
+          "open": 47889,
+          "close": 48098,
+          "timestamp": 1764949390727
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "CHFJPY",
+    "price_count": 95,
+    "sample_prices": [
+      {
+        "bid": 193.01,
+        "ask": 193.035,
+        "timestamp": 1764949389758,
+        "raw_data": {
+          "currency": "CHFJPY",
+          "bid": 193.01,
+          "ask": 193.035,
+          "high": 193.235,
+          "low": 192.391,
+          "open": 192.999,
+          "close": 193.01,
+          "timestamp": 1764949389758
+        }
+      },
+      {
+        "bid": 193.003,
+        "ask": 193.028,
+        "timestamp": 1764949390275,
+        "raw_data": {
+          "currency": "CHFJPY",
+          "bid": 193.003,
+          "ask": 193.028,
+          "high": 193.235,
+          "low": 192.391,
+          "open": 192.999,
+          "close": 193.003,
+          "timestamp": 1764949390275
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "ETHUSD",
+    "price_count": 95,
+    "sample_prices": [
+      {
+        "bid": 3128.21,
+        "ask": 3131.35,
+        "timestamp": 1764949389927,
+        "raw_data": {
+          "currency": "ETHUSD",
+          "bid": 3128.21,
+          "ask": 3131.35,
+          "high": 3192.16,
+          "low": 3082.87,
+          "open": 3132.28,
+          "close": 3128.21,
+          "timestamp": 1764949389927
+        }
+      },
+      {
+        "bid": 3129.22,
+        "ask": 3132.36,
+        "timestamp": 1764949390007,
+        "raw_data": {
+          "currency": "ETHUSD",
+          "bid": 3129.22,
+          "ask": 3132.36,
+          "high": 3192.16,
+          "low": 3082.87,
+          "open": 3132.28,
+          "close": 3129.22,
+          "timestamp": 1764949390007
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#GOOGLE",
+    "price_count": 95,
+    "sample_prices": [
+      {
+        "bid": 320.9,
+        "ask": 321.07,
+        "timestamp": 1764949390091,
+        "raw_data": {
+          "currency": "#GOOGLE",
+          "bid": 320.9,
+          "ask": 321.07,
+          "high": 323.05,
+          "low": 319.4,
+          "open": 319.58,
+          "close": 320.9,
+          "timestamp": 1764949390091
+        }
+      },
+      {
+        "bid": 320.91,
+        "ask": 321.09,
+        "timestamp": 1764949390727,
+        "raw_data": {
+          "currency": "#GOOGLE",
+          "bid": 320.91,
+          "ask": 321.09,
+          "high": 323.05,
+          "low": 319.4,
+          "open": 319.58,
+          "close": 320.91,
+          "timestamp": 1764949390727
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "GBPNZD",
+    "price_count": 95,
+    "sample_prices": [
+      {
+        "bid": 2.30872,
+        "ask": 2.30921,
+        "timestamp": 1764949390359,
+        "raw_data": {
+          "currency": "GBPNZD",
+          "bid": 2.30872,
+          "ask": 2.30921,
+          "high": 2.31349,
+          "low": 2.30664,
+          "open": 2.31309,
+          "close": 2.30872,
+          "timestamp": 1764949390359
+        }
+      },
+      {
+        "bid": 2.30876,
+        "ask": 2.30925,
+        "timestamp": 1764949392075,
+        "raw_data": {
+          "currency": "GBPNZD",
+          "bid": 2.30876,
+          "ask": 2.30925,
+          "high": 2.31349,
+          "low": 2.30664,
+          "open": 2.31309,
+          "close": 2.30876,
+          "timestamp": 1764949392075
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "GBPJPY",
+    "price_count": 94,
+    "sample_prices": [
+      {
+        "bid": 207.145,
+        "ask": 207.167,
+        "timestamp": 1764949389839,
+        "raw_data": {
+          "currency": "GBPJPY",
+          "bid": 207.145,
+          "ask": 207.167,
+          "high": 207.289,
+          "low": 206.184,
+          "open": 206.664,
+          "close": 207.145,
+          "timestamp": 1764949389839
+        }
+      },
+      {
+        "bid": 207.143,
+        "ask": 207.165,
+        "timestamp": 1764949391379,
+        "raw_data": {
+          "currency": "GBPJPY",
+          "bid": 207.143,
+          "ask": 207.165,
+          "high": 207.289,
+          "low": 206.184,
+          "open": 206.664,
+          "close": 207.143,
+          "timestamp": 1764949391379
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "ETH",
+    "price_count": 92,
+    "sample_prices": [
+      {
+        "bid": 3129.22,
+        "ask": 3132.36,
+        "timestamp": 1764949390091,
+        "raw_data": {
+          "currency": "ETH",
+          "bid": 3129.22,
+          "ask": 3132.36,
+          "high": 3192.16,
+          "low": 3082.87,
+          "open": 3132.28,
+          "close": 3129.22,
+          "timestamp": 1764949390091
+        }
+      },
+      {
+        "bid": 3128.21,
+        "ask": 3131.35,
+        "timestamp": 1764949390275,
+        "raw_data": {
+          "currency": "ETH",
+          "bid": 3128.21,
+          "ask": 3131.35,
+          "high": 3192.16,
+          "low": 3082.87,
+          "open": 3132.28,
+          "close": 3128.21,
+          "timestamp": 1764949390275
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EURAUD",
+    "price_count": 88,
+    "sample_prices": [
+      {
+        "bid": 1.75293,
+        "ask": 1.75318,
+        "timestamp": 1764949389756,
+        "raw_data": {
+          "currency": "EURAUD",
+          "bid": 1.75293,
+          "ask": 1.75318,
+          "high": 1.76285,
+          "low": 1.75293,
+          "open": 1.76234,
+          "close": 1.75293,
+          "timestamp": 1764949389756
+        }
+      },
+      {
+        "bid": 1.75296,
+        "ask": 1.75321,
+        "timestamp": 1764949391130,
+        "raw_data": {
+          "currency": "EURAUD",
+          "bid": 1.75296,
+          "ask": 1.75321,
+          "high": 1.76285,
+          "low": 1.75293,
+          "open": 1.76234,
+          "close": 1.75296,
+          "timestamp": 1764949391130
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "NZDJPY",
+    "price_count": 84,
+    "sample_prices": [
+      {
+        "bid": 89.706,
+        "ask": 89.731,
+        "timestamp": 1764949390007,
+        "raw_data": {
+          "currency": "NZDJPY",
+          "bid": 89.706,
+          "ask": 89.731,
+          "high": 89.778,
+          "low": 89.173,
+          "open": 89.327,
+          "close": 89.706,
+          "timestamp": 1764949390007
+        }
+      },
+      {
+        "bid": 89.705,
+        "ask": 89.73,
+        "timestamp": 1764949390091,
+        "raw_data": {
+          "currency": "NZDJPY",
+          "bid": 89.705,
+          "ask": 89.73,
+          "high": 89.778,
+          "low": 89.173,
+          "open": 89.327,
+          "close": 89.705,
+          "timestamp": 1764949390091
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "CADJPY",
+    "price_count": 83,
+    "sample_prices": [
+      {
+        "bid": 111.937,
+        "ask": 111.96,
+        "timestamp": 1764949389756,
+        "raw_data": {
+          "currency": "CADJPY",
+          "bid": 111.937,
+          "ask": 111.96,
+          "high": 112.002,
+          "low": 110.709,
+          "open": 111.121,
+          "close": 111.937,
+          "timestamp": 1764949389756
+        }
+      },
+      {
+        "bid": 111.936,
+        "ask": 111.959,
+        "timestamp": 1764949389924,
+        "raw_data": {
+          "currency": "CADJPY",
+          "bid": 111.936,
+          "ask": 111.959,
+          "high": 112.002,
+          "low": 110.709,
+          "open": 111.121,
+          "close": 111.936,
+          "timestamp": 1764949389924
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "GBPCHF",
+    "price_count": 83,
+    "sample_prices": [
+      {
+        "bid": 1.0731,
+        "ask": 1.07332,
+        "timestamp": 1764949389797,
+        "raw_data": {
+          "currency": "GBPCHF",
+          "bid": 1.0731,
+          "ask": 1.07332,
+          "high": 1.07332,
+          "low": 1.0705,
+          "open": 1.0707,
+          "close": 1.0731,
+          "timestamp": 1764949389797
+        }
+      },
+      {
+        "bid": 1.07318,
+        "ask": 1.0734,
+        "timestamp": 1764949389839,
+        "raw_data": {
+          "currency": "GBPCHF",
+          "bid": 1.07318,
+          "ask": 1.0734,
+          "high": 1.07332,
+          "low": 1.0705,
+          "open": 1.0707,
+          "close": 1.07318,
+          "timestamp": 1764949389839
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "PLATINUM",
+    "price_count": 82,
+    "sample_prices": [
+      {
+        "bid": 1667.1,
+        "ask": 1670,
+        "timestamp": 1764949390526,
+        "raw_data": {
+          "currency": "PLATINUM",
+          "bid": 1667.1,
+          "ask": 1670,
+          "high": 1677.4,
+          "low": 1647.5,
+          "open": 1653.4,
+          "close": 1667.1,
+          "timestamp": 1764949390526
+        }
+      },
+      {
+        "bid": 1667.2,
+        "ask": 1670.1,
+        "timestamp": 1764949391128,
+        "raw_data": {
+          "currency": "PLATINUM",
+          "bid": 1667.2,
+          "ask": 1670.1,
+          "high": 1677.4,
+          "low": 1647.5,
+          "open": 1653.4,
+          "close": 1667.2,
+          "timestamp": 1764949391128
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDSEK",
+    "price_count": 82,
+    "sample_prices": [
+      {
+        "bid": 9.3927,
+        "ask": 9.3987,
+        "timestamp": 1764949390761,
+        "raw_data": {
+          "currency": "USDSEK",
+          "bid": 9.3927,
+          "ask": 9.3987,
+          "high": 9.4231,
+          "low": 9.3857,
+          "open": 9.423,
+          "close": 9.3927,
+          "timestamp": 1764949390761
+        }
+      },
+      {
+        "bid": 9.3924,
+        "ask": 9.3984,
+        "timestamp": 1764949391748,
+        "raw_data": {
+          "currency": "USDSEK",
+          "bid": 9.3924,
+          "ask": 9.3984,
+          "high": 9.4231,
+          "low": 9.3857,
+          "open": 9.423,
+          "close": 9.3924,
+          "timestamp": 1764949391748
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EURSEK",
+    "price_count": 81,
+    "sample_prices": [
+      {
+        "bid": 10.9448,
+        "ask": 10.9483,
+        "timestamp": 1764949390827,
+        "raw_data": {
+          "currency": "EURSEK",
+          "bid": 10.9448,
+          "ask": 10.9483,
+          "high": 10.9822,
+          "low": 10.9437,
+          "open": 10.9736,
+          "close": 10.9448,
+          "timestamp": 1764949390827
+        }
+      },
+      {
+        "bid": 10.9448,
+        "ask": 10.9483,
+        "timestamp": 1764949390828,
+        "raw_data": {
+          "currency": "EURSEK",
+          "bid": 10.9448,
+          "ask": 10.9483,
+          "high": 10.9822,
+          "low": 10.9437,
+          "open": 10.9736,
+          "close": 10.9448,
+          "timestamp": 1764949390828
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "AUDJPY",
+    "price_count": 80,
+    "sample_prices": [
+      {
+        "bid": 103.115,
+        "ask": 103.134,
+        "timestamp": 1764949391205,
+        "raw_data": {
+          "currency": "AUDJPY",
+          "bid": 103.115,
+          "ask": 103.134,
+          "high": 103.18,
+          "low": 102.282,
+          "open": 102.478,
+          "close": 103.115,
+          "timestamp": 1764949391205
+        }
+      },
+      {
+        "bid": 103.117,
+        "ask": 103.136,
+        "timestamp": 1764949391332,
+        "raw_data": {
+          "currency": "AUDJPY",
+          "bid": 103.117,
+          "ask": 103.136,
+          "high": 103.18,
+          "low": 102.282,
+          "open": 102.478,
+          "close": 103.117,
+          "timestamp": 1764949391332
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#NVIDIA",
+    "price_count": 78,
+    "sample_prices": [
+      {
+        "bid": 182.55,
+        "ask": 182.74,
+        "timestamp": 1764949390014,
+        "raw_data": {
+          "currency": "#NVIDIA",
+          "bid": 182.55,
+          "ask": 182.74,
+          "high": 184.55,
+          "low": 180.83,
+          "open": 183.75,
+          "close": 182.55,
+          "timestamp": 1764949390014
+        }
+      },
+      {
+        "bid": 182.59,
+        "ask": 182.78,
+        "timestamp": 1764949390425,
+        "raw_data": {
+          "currency": "#NVIDIA",
+          "bid": 182.59,
+          "ask": 182.78,
+          "high": 184.55,
+          "low": 180.83,
+          "open": 183.75,
+          "close": 182.59,
+          "timestamp": 1764949390425
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "GBPSEK",
+    "price_count": 78,
+    "sample_prices": [
+      {
+        "bid": 12.539,
+        "ask": 12.547,
+        "timestamp": 1764949390636,
+        "raw_data": {
+          "currency": "GBPSEK",
+          "bid": 12.539,
+          "ask": 12.547,
+          "high": 12.5704,
+          "low": 12.5364,
+          "open": 12.5543,
+          "close": 12.539,
+          "timestamp": 1764949390636
+        }
+      },
+      {
+        "bid": 12.539,
+        "ask": 12.547,
+        "timestamp": 1764949392593,
+        "raw_data": {
+          "currency": "GBPSEK",
+          "bid": 12.539,
+          "ask": 12.547,
+          "high": 12.5704,
+          "low": 12.5364,
+          "open": 12.5543,
+          "close": 12.539,
+          "timestamp": 1764949392593
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#NETFLIX",
+    "price_count": 74,
+    "sample_prices": [
+      {
+        "bid": 103.14,
+        "ask": 103.33,
+        "timestamp": 1764949389841,
+        "raw_data": {
+          "currency": "#NETFLIX",
+          "bid": 103.14,
+          "ask": 103.33,
+          "high": 104.71,
+          "low": 97.73,
+          "open": 98.52,
+          "close": 103.14,
+          "timestamp": 1764949389841
+        }
+      },
+      {
+        "bid": 103.17,
+        "ask": 103.33,
+        "timestamp": 1764949391873,
+        "raw_data": {
+          "currency": "#NETFLIX",
+          "bid": 103.17,
+          "ask": 103.33,
+          "high": 104.71,
+          "low": 97.73,
+          "open": 98.52,
+          "close": 103.17,
+          "timestamp": 1764949391873
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDJPY",
+    "price_count": 74,
+    "sample_prices": [
+      {
+        "bid": 155.17,
+        "ask": 155.183,
+        "timestamp": 1764949390158,
+        "raw_data": {
+          "currency": "USDJPY",
+          "bid": 155.17,
+          "ask": 155.183,
+          "high": 155.351,
+          "low": 154.338,
+          "open": 155.129,
+          "close": 155.17,
+          "timestamp": 1764949390158
+        }
+      },
+      {
+        "bid": 155.167,
+        "ask": 155.18,
+        "timestamp": 1764949390627,
+        "raw_data": {
+          "currency": "USDJPY",
+          "bid": 155.167,
+          "ask": 155.18,
+          "high": 155.351,
+          "low": 154.338,
+          "open": 155.129,
+          "close": 155.167,
+          "timestamp": 1764949390627
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "XRPUSD",
+    "price_count": 73,
+    "sample_prices": [
+      {
+        "bid": 2.0846,
+        "ask": 2.0898,
+        "timestamp": 1764949390158,
+        "raw_data": {
+          "currency": "XRPUSD",
+          "bid": 2.0846,
+          "ask": 2.0898,
+          "high": 2.0979,
+          "low": 2.0639,
+          "open": 2.0639,
+          "close": 2.0846,
+          "timestamp": 1764949390158
+        }
+      },
+      {
+        "bid": 2.0846,
+        "ask": 2.0898,
+        "timestamp": 1764949390175,
+        "raw_data": {
+          "currency": "XRPUSD",
+          "bid": 2.0846,
+          "ask": 2.0898,
+          "high": 2.0979,
+          "low": 2.0639,
+          "open": 2.0639,
+          "close": 2.0846,
+          "timestamp": 1764949390175
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EURNOK",
+    "price_count": 72,
+    "sample_prices": [
+      {
+        "bid": 11.7443,
+        "ask": 11.7503,
+        "timestamp": 1764949390807,
+        "raw_data": {
+          "currency": "EURNOK",
+          "bid": 11.7443,
+          "ask": 11.7503,
+          "high": 11.7834,
+          "low": 11.7396,
+          "open": 11.7772,
+          "close": 11.7443,
+          "timestamp": 1764949390807
+        }
+      },
+      {
+        "bid": 11.7445,
+        "ask": 11.7505,
+        "timestamp": 1764949394669,
+        "raw_data": {
+          "currency": "EURNOK",
+          "bid": 11.7445,
+          "ask": 11.7505,
+          "high": 11.7834,
+          "low": 11.7396,
+          "open": 11.7772,
+          "close": 11.7445,
+          "timestamp": 1764949394669
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EURCHF",
+    "price_count": 71,
+    "sample_prices": [
+      {
+        "bid": 0.93656,
+        "ask": 0.93672,
+        "timestamp": 1764949390280,
+        "raw_data": {
+          "currency": "EURCHF",
+          "bid": 0.93656,
+          "ask": 0.93672,
+          "high": 0.93682,
+          "low": 0.93523,
+          "open": 0.93578,
+          "close": 0.93656,
+          "timestamp": 1764949390280
+        }
+      },
+      {
+        "bid": 0.93654,
+        "ask": 0.9367,
+        "timestamp": 1764949390559,
+        "raw_data": {
+          "currency": "EURCHF",
+          "bid": 0.93654,
+          "ask": 0.9367,
+          "high": 0.93682,
+          "low": 0.93523,
+          "open": 0.93578,
+          "close": 0.93654,
+          "timestamp": 1764949390559
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EURZAR",
+    "price_count": 71,
+    "sample_prices": [
+      {
+        "bid": 19.6989,
+        "ask": 19.7139,
+        "timestamp": 1764949390325,
+        "raw_data": {
+          "currency": "EURZAR",
+          "bid": 19.6989,
+          "ask": 19.7139,
+          "high": 19.7959,
+          "low": 19.691,
+          "open": 19.7677,
+          "close": 19.6989,
+          "timestamp": 1764949390325
+        }
+      },
+      {
+        "bid": 19.6993,
+        "ask": 19.7143,
+        "timestamp": 1764949390693,
+        "raw_data": {
+          "currency": "EURZAR",
+          "bid": 19.6993,
+          "ask": 19.7143,
+          "high": 19.7959,
+          "low": 19.691,
+          "open": 19.7677,
+          "close": 19.6993,
+          "timestamp": 1764949390693
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "AUDNZD",
+    "price_count": 69,
+    "sample_prices": [
+      {
+        "bid": 1.14933,
+        "ask": 1.14957,
+        "timestamp": 1764949390091,
+        "raw_data": {
+          "currency": "AUDNZD",
+          "bid": 1.14933,
+          "ask": 1.14957,
+          "high": 1.14936,
+          "low": 1.14629,
+          "open": 1.14705,
+          "close": 1.14933,
+          "timestamp": 1764949390091
+        }
+      },
+      {
+        "bid": 1.14934,
+        "ask": 1.14958,
+        "timestamp": 1764949392000,
+        "raw_data": {
+          "currency": "AUDNZD",
+          "bid": 1.14934,
+          "ask": 1.14958,
+          "high": 1.14936,
+          "low": 1.14629,
+          "open": 1.14705,
+          "close": 1.14934,
+          "timestamp": 1764949392000
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EURGBP",
+    "price_count": 69,
+    "sample_prices": [
+      {
+        "bid": 0.87267,
+        "ask": 0.87279,
+        "timestamp": 1764949390495,
+        "raw_data": {
+          "currency": "EURGBP",
+          "bid": 0.87267,
+          "ask": 0.87279,
+          "high": 0.87412,
+          "low": 0.87242,
+          "open": 0.87392,
+          "close": 0.87267,
+          "timestamp": 1764949390495
+        }
+      },
+      {
+        "bid": 0.87269,
+        "ask": 0.87281,
+        "timestamp": 1764949391067,
+        "raw_data": {
+          "currency": "EURGBP",
+          "bid": 0.87269,
+          "ask": 0.87281,
+          "high": 0.87412,
+          "low": 0.87242,
+          "open": 0.87392,
+          "close": 0.87269,
+          "timestamp": 1764949391067
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "US_500",
+    "price_count": 68,
+    "sample_prices": [
+      {
+        "bid": 6900.5,
+        "ask": 6901,
+        "timestamp": 1764949389756,
+        "raw_data": {
+          "currency": "US_500",
+          "bid": 6900.5,
+          "ask": 6901,
+          "high": 6904.75,
+          "low": 6856.75,
+          "open": 6863.5,
+          "close": 6900.5,
+          "timestamp": 1764949389756
+        }
+      },
+      {
+        "bid": 6900.25,
+        "ask": 6900.75,
+        "timestamp": 1764949390927,
+        "raw_data": {
+          "currency": "US_500",
+          "bid": 6900.25,
+          "ask": 6900.75,
+          "high": 6904.75,
+          "low": 6856.75,
+          "open": 6863.5,
+          "close": 6900.25,
+          "timestamp": 1764949390927
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#AMD",
+    "price_count": 68,
+    "sample_prices": [
+      {
+        "bid": 219.94,
+        "ask": 220.19,
+        "timestamp": 1764949390662,
+        "raw_data": {
+          "currency": "#AMD",
+          "bid": 219.94,
+          "ask": 220.19,
+          "high": 223.51,
+          "low": 216.29,
+          "open": 217.39,
+          "close": 219.94,
+          "timestamp": 1764949390662
+        }
+      },
+      {
+        "bid": 219.9,
+        "ask": 220.17,
+        "timestamp": 1764949391130,
+        "raw_data": {
+          "currency": "#AMD",
+          "bid": 219.9,
+          "ask": 220.17,
+          "high": 223.51,
+          "low": 216.29,
+          "open": 217.39,
+          "close": 219.9,
+          "timestamp": 1764949391130
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "AUDCAD",
+    "price_count": 67,
+    "sample_prices": [
+      {
+        "bid": 0.92109,
+        "ask": 0.92133,
+        "timestamp": 1764949391457,
+        "raw_data": {
+          "currency": "AUDCAD",
+          "bid": 0.92109,
+          "ask": 0.92133,
+          "high": 0.92559,
+          "low": 0.92098,
+          "open": 0.92209,
+          "close": 0.92109,
+          "timestamp": 1764949391457
+        }
+      },
+      {
+        "bid": 0.9211,
+        "ask": 0.92134,
+        "timestamp": 1764949391498,
+        "raw_data": {
+          "currency": "AUDCAD",
+          "bid": 0.9211,
+          "ask": 0.92134,
+          "high": 0.92559,
+          "low": 0.92098,
+          "open": 0.92209,
+          "close": 0.9211,
+          "timestamp": 1764949391498
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "NZDCAD",
+    "price_count": 66,
+    "sample_prices": [
+      {
+        "bid": 0.80132,
+        "ask": 0.80156,
+        "timestamp": 1764949390832,
+        "raw_data": {
+          "currency": "NZDCAD",
+          "bid": 0.80132,
+          "ask": 0.80156,
+          "high": 0.80586,
+          "low": 0.80123,
+          "open": 0.80379,
+          "close": 0.80132,
+          "timestamp": 1764949390832
+        }
+      },
+      {
+        "bid": 0.80113,
+        "ask": 0.80164,
+        "timestamp": 1764949392293,
+        "raw_data": {
+          "currency": "NZDCAD",
+          "bid": 0.80113,
+          "ask": 0.80164,
+          "high": 0.80623,
+          "low": 0.80108,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392293
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "CADCHF",
+    "price_count": 65,
+    "sample_prices": [
+      {
+        "bid": 0.57988,
+        "ask": 0.58006,
+        "timestamp": 1764949390007,
+        "raw_data": {
+          "currency": "CADCHF",
+          "bid": 0.57988,
+          "ask": 0.58006,
+          "high": 0.57989,
+          "low": 0.57508,
+          "open": 0.57571,
+          "close": 0.57988,
+          "timestamp": 1764949390007
+        }
+      },
+      {
+        "bid": 0.57993,
+        "ask": 0.58011,
+        "timestamp": 1764949390048,
+        "raw_data": {
+          "currency": "CADCHF",
+          "bid": 0.57993,
+          "ask": 0.58011,
+          "high": 0.57993,
+          "low": 0.57508,
+          "open": 0.57571,
+          "close": 0.57993,
+          "timestamp": 1764949390048
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#GDX",
+    "price_count": 63,
+    "sample_prices": [
+      {
+        "bid": 83.66,
+        "ask": 83.73,
+        "timestamp": 1764949390358,
+        "raw_data": {
+          "currency": "#GDX",
+          "bid": 83.66,
+          "ask": 83.73,
+          "high": 83.7,
+          "low": 81.45,
+          "open": 82.01,
+          "close": 83.66,
+          "timestamp": 1764949390358
+        }
+      },
+      {
+        "bid": 83.64,
+        "ask": 83.72,
+        "timestamp": 1764949392298,
+        "raw_data": {
+          "currency": "#GDX",
+          "bid": 83.64,
+          "ask": 83.72,
+          "high": 83.7,
+          "low": 81.45,
+          "open": 82.01,
+          "close": 83.64,
+          "timestamp": 1764949392298
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EURJPY",
+    "price_count": 62,
+    "sample_prices": [
+      {
+        "bid": 180.777,
+        "ask": 180.795,
+        "timestamp": 1764949390091,
+        "raw_data": {
+          "currency": "EURJPY",
+          "bid": 180.777,
+          "ask": 180.795,
+          "high": 180.918,
+          "low": 180.087,
+          "open": 180.62,
+          "close": 180.777,
+          "timestamp": 1764949390091
+        }
+      },
+      {
+        "bid": 180.776,
+        "ask": 180.794,
+        "timestamp": 1764949391790,
+        "raw_data": {
+          "currency": "EURJPY",
+          "bid": 180.776,
+          "ask": 180.794,
+          "high": 180.918,
+          "low": 180.087,
+          "open": 180.62,
+          "close": 180.776,
+          "timestamp": 1764949391790
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "XRP",
+    "price_count": 61,
+    "sample_prices": [
+      {
+        "bid": 2.084,
+        "ask": 2.0893,
+        "timestamp": 1764949390008,
+        "raw_data": {
+          "currency": "XRP",
+          "bid": 2.084,
+          "ask": 2.0893,
+          "high": 2.1106,
+          "low": 2.0522,
+          "open": 2.0936,
+          "close": 2.084,
+          "timestamp": 1764949390008
+        }
+      },
+      {
+        "bid": 2.0846,
+        "ask": 2.0898,
+        "timestamp": 1764949390009,
+        "raw_data": {
+          "currency": "XRP",
+          "bid": 2.0846,
+          "ask": 2.0898,
+          "high": 2.1106,
+          "low": 2.0522,
+          "open": 2.0936,
+          "close": 2.0846,
+          "timestamp": 1764949390009
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "NATURAL_GAS",
+    "price_count": 59,
+    "sample_prices": [
+      {
+        "bid": 5.39,
+        "ask": 5.397,
+        "timestamp": 1764949389924,
+        "raw_data": {
+          "currency": "NATURAL_GAS",
+          "bid": 5.39,
+          "ask": 5.397,
+          "high": 5.418,
+          "low": 5.024,
+          "open": 5.09,
+          "close": 5.39,
+          "timestamp": 1764949389924
+        }
+      },
+      {
+        "bid": 5.389,
+        "ask": 5.396,
+        "timestamp": 1764949393581,
+        "raw_data": {
+          "currency": "NATURAL_GAS",
+          "bid": 5.389,
+          "ask": 5.396,
+          "high": 5.418,
+          "low": 5.024,
+          "open": 5.09,
+          "close": 5.389,
+          "timestamp": 1764949393581
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EURUSD",
+    "price_count": 59,
+    "sample_prices": [
+      {
+        "bid": 1.165,
+        "ask": 1.16508,
+        "timestamp": 1764949392171,
+        "raw_data": {
+          "currency": "EURUSD",
+          "bid": 1.165,
+          "ask": 1.16508,
+          "high": 1.16722,
+          "low": 1.16389,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392171
+        }
+      },
+      {
+        "bid": 1.165,
+        "ask": 1.16508,
+        "timestamp": 1764949393726,
+        "raw_data": {
+          "currency": "EURUSD",
+          "bid": 1.165,
+          "ask": 1.16508,
+          "high": 1.16714,
+          "low": 1.16413,
+          "open": 1.16433,
+          "close": 1.165,
+          "timestamp": 1764949393726
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#AMAZON",
+    "price_count": 57,
+    "sample_prices": [
+      {
+        "bid": 230.82,
+        "ask": 231.04,
+        "timestamp": 1764949389841,
+        "raw_data": {
+          "currency": "#AMAZON",
+          "bid": 230.82,
+          "ask": 231.04,
+          "high": 231.13,
+          "low": 229.71,
+          "open": 230.16,
+          "close": 230.82,
+          "timestamp": 1764949389841
+        }
+      },
+      {
+        "bid": 230.78,
+        "ask": 231.01,
+        "timestamp": 1764949390158,
+        "raw_data": {
+          "currency": "#AMAZON",
+          "bid": 230.78,
+          "ask": 231.01,
+          "high": 231.13,
+          "low": 229.71,
+          "open": 230.16,
+          "close": 230.78,
+          "timestamp": 1764949390158
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "AUDCHF",
+    "price_count": 57,
+    "sample_prices": [
+      {
+        "bid": 0.53417,
+        "ask": 0.53436,
+        "timestamp": 1764949389846,
+        "raw_data": {
+          "currency": "AUDCHF",
+          "bid": 0.53417,
+          "ask": 0.53436,
+          "high": 0.53418,
+          "low": 0.53076,
+          "open": 0.5309,
+          "close": 0.53417,
+          "timestamp": 1764949389846
+        }
+      },
+      {
+        "bid": 0.53416,
+        "ask": 0.53435,
+        "timestamp": 1764949389882,
+        "raw_data": {
+          "currency": "AUDCHF",
+          "bid": 0.53416,
+          "ask": 0.53435,
+          "high": 0.53418,
+          "low": 0.53076,
+          "open": 0.5309,
+          "close": 0.53416,
+          "timestamp": 1764949389882
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDCHF",
+    "price_count": 57,
+    "sample_prices": [
+      {
+        "bid": 0.80388,
+        "ask": 0.80401,
+        "timestamp": 1764949391061,
+        "raw_data": {
+          "currency": "USDCHF",
+          "bid": 0.80388,
+          "ask": 0.80401,
+          "high": 0.8042,
+          "low": 0.80185,
+          "open": 0.80369,
+          "close": 0.80388,
+          "timestamp": 1764949391061
+        }
+      },
+      {
+        "bid": 0.80391,
+        "ask": 0.80404,
+        "timestamp": 1764949392417,
+        "raw_data": {
+          "currency": "USDCHF",
+          "bid": 0.80391,
+          "ask": 0.80404,
+          "high": 0.8042,
+          "low": 0.80185,
+          "open": 0.80369,
+          "close": 0.80391,
+          "timestamp": 1764949392417
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDNOK",
+    "price_count": 56,
+    "sample_prices": [
+      {
+        "bid": 10.08,
+        "ask": 10.086,
+        "timestamp": 1764949390159,
+        "raw_data": {
+          "currency": "USDNOK",
+          "bid": 10.08,
+          "ask": 10.086,
+          "high": 10.1147,
+          "low": 10.0708,
+          "open": 10.1142,
+          "close": 10.08,
+          "timestamp": 1764949390159
+        }
+      },
+      {
+        "bid": 10.0801,
+        "ask": 10.0861,
+        "timestamp": 1764949390459,
+        "raw_data": {
+          "currency": "USDNOK",
+          "bid": 10.0801,
+          "ask": 10.0861,
+          "high": 10.1147,
+          "low": 10.0708,
+          "open": 10.1142,
+          "close": 10.0801,
+          "timestamp": 1764949390459
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#MICROSOFT",
+    "price_count": 56,
+    "sample_prices": [
+      {
+        "bid": 481.72,
+        "ask": 482.12,
+        "timestamp": 1764949390760,
+        "raw_data": {
+          "currency": "#MICROSOFT",
+          "bid": 481.72,
+          "ask": 482.12,
+          "high": 483.2,
+          "low": 480.17,
+          "open": 481.57,
+          "close": 481.72,
+          "timestamp": 1764949390760
+        }
+      },
+      {
+        "bid": 481.71,
+        "ask": 482.12,
+        "timestamp": 1764949392476,
+        "raw_data": {
+          "currency": "#MICROSOFT",
+          "bid": 481.71,
+          "ask": 482.12,
+          "high": 483.2,
+          "low": 480.17,
+          "open": 481.57,
+          "close": 481.71,
+          "timestamp": 1764949392476
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "COPPER",
+    "price_count": 53,
+    "sample_prices": [
+      {
+        "bid": 5.4725,
+        "ask": 5.4785,
+        "timestamp": 1764949390275,
+        "raw_data": {
+          "currency": "COPPER",
+          "bid": 5.4725,
+          "ask": 5.4785,
+          "high": 5.487,
+          "low": 5.342,
+          "open": 5.352,
+          "close": 5.4725,
+          "timestamp": 1764949390275
+        }
+      },
+      {
+        "bid": 5.472,
+        "ask": 5.4785,
+        "timestamp": 1764949390593,
+        "raw_data": {
+          "currency": "COPPER",
+          "bid": 5.472,
+          "ask": 5.4785,
+          "high": 5.487,
+          "low": 5.342,
+          "open": 5.352,
+          "close": 5.472,
+          "timestamp": 1764949390593
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#APPLE",
+    "price_count": 52,
+    "sample_prices": [
+      {
+        "bid": 280.24,
+        "ask": 280.46,
+        "timestamp": 1764949392108,
+        "raw_data": {
+          "currency": "#APPLE",
+          "bid": 280.24,
+          "ask": 280.46,
+          "high": 281.03,
+          "low": 279.15,
+          "open": 280.56,
+          "close": 280.24,
+          "timestamp": 1764949392108
+        }
+      },
+      {
+        "bid": 280.2,
+        "ask": 280.42,
+        "timestamp": 1764949393725,
+        "raw_data": {
+          "currency": "#APPLE",
+          "bid": 280.2,
+          "ask": 280.42,
+          "high": 281.03,
+          "low": 279.15,
+          "open": 280.56,
+          "close": 280.2,
+          "timestamp": 1764949393725
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "GASOLINE",
+    "price_count": 49,
+    "sample_prices": [
+      {
+        "bid": 1.8449,
+        "ask": 1.8468,
+        "timestamp": 1764949390427,
+        "raw_data": {
+          "currency": "GASOLINE",
+          "bid": 1.8449,
+          "ask": 1.8468,
+          "high": 1.8505,
+          "low": 1.8205,
+          "open": 1.8302,
+          "close": 1.8449,
+          "timestamp": 1764949390427
+        }
+      },
+      {
+        "bid": 1.845,
+        "ask": 1.8469,
+        "timestamp": 1764949391162,
+        "raw_data": {
+          "currency": "GASOLINE",
+          "bid": 1.845,
+          "ask": 1.8469,
+          "high": 1.8505,
+          "low": 1.8205,
+          "open": 1.8302,
+          "close": 1.845,
+          "timestamp": 1764949391162
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "BCHUSD",
+    "price_count": 49,
+    "sample_prices": [
+      {
+        "bid": 574.22,
+        "ask": 575.95,
+        "timestamp": 1764949390760,
+        "raw_data": {
+          "currency": "BCHUSD",
+          "bid": 574.22,
+          "ask": 575.95,
+          "high": 582.9,
+          "low": 564.73,
+          "open": 574.08,
+          "close": 574.22,
+          "timestamp": 1764949390760
+        }
+      },
+      {
+        "bid": 573.98,
+        "ask": 575.71,
+        "timestamp": 1764949391128,
+        "raw_data": {
+          "currency": "BCHUSD",
+          "bid": 573.98,
+          "ask": 575.71,
+          "high": 582.9,
+          "low": 564.73,
+          "open": 574.08,
+          "close": 573.98,
+          "timestamp": 1764949391128
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "BTCEUR",
+    "price_count": 48,
+    "sample_prices": [
+      {
+        "bid": 78119.23,
+        "ask": 78213.03,
+        "timestamp": 1764949390362,
+        "raw_data": {
+          "currency": "BTCEUR",
+          "bid": 78119.23,
+          "ask": 78213.03,
+          "high": 79537.05,
+          "low": 77154.26,
+          "open": 79056.38,
+          "close": 78119.23,
+          "timestamp": 1764949390362
+        }
+      },
+      {
+        "bid": 78118.25,
+        "ask": 78212.05,
+        "timestamp": 1764949391874,
+        "raw_data": {
+          "currency": "BTCEUR",
+          "bid": 78118.25,
+          "ask": 78212.05,
+          "high": 79537.05,
+          "low": 77154.26,
+          "open": 79056.38,
+          "close": 78118.25,
+          "timestamp": 1764949391874
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDMXN",
+    "price_count": 48,
+    "sample_prices": [
+      {
+        "bid": 18.15,
+        "ask": 18.1565,
+        "timestamp": 1764949390861,
+        "raw_data": {
+          "currency": "USDMXN",
+          "bid": 18.15,
+          "ask": 18.1565,
+          "high": 18.232,
+          "low": 18.1492,
+          "open": 18.2298,
+          "close": 18.15,
+          "timestamp": 1764949390861
+        }
+      },
+      {
+        "bid": 18.1499,
+        "ask": 18.1564,
+        "timestamp": 1764949393807,
+        "raw_data": {
+          "currency": "USDMXN",
+          "bid": 18.1499,
+          "ask": 18.1564,
+          "high": 18.232,
+          "low": 18.1492,
+          "open": 18.2298,
+          "close": 18.1499,
+          "timestamp": 1764949393807
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#META",
+    "price_count": 48,
+    "sample_prices": [
+      {
+        "bid": 670.14,
+        "ask": 671.21,
+        "timestamp": 1764949391162,
+        "raw_data": {
+          "currency": "#META",
+          "bid": 670.14,
+          "ask": 671.21,
+          "high": 672.96,
+          "low": 661.93,
+          "open": 662.75,
+          "close": 670.14,
+          "timestamp": 1764949391162
+        }
+      },
+      {
+        "bid": 670.19,
+        "ask": 671.27,
+        "timestamp": 1764949391752,
+        "raw_data": {
+          "currency": "#META",
+          "bid": 670.19,
+          "ask": 671.27,
+          "high": 672.96,
+          "low": 661.93,
+          "open": 662.75,
+          "close": 670.19,
+          "timestamp": 1764949391752
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "AUDUSD",
+    "price_count": 47,
+    "sample_prices": [
+      {
+        "bid": 0.66451,
+        "ask": 0.66458,
+        "timestamp": 1764949392187,
+        "raw_data": {
+          "currency": "AUDUSD",
+          "bid": 0.66451,
+          "ask": 0.66458,
+          "high": 0.66492,
+          "low": 0.6605,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392187
+        }
+      },
+      {
+        "bid": 0.6645,
+        "ask": 0.66459,
+        "timestamp": 1764949395616,
+        "raw_data": {
+          "currency": "AUDUSD",
+          "bid": 0.6645,
+          "ask": 0.66459,
+          "high": 0.66485,
+          "low": 0.6606,
+          "open": 0.66061,
+          "close": 0.6645,
+          "timestamp": 1764949395616
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "NZDCHF",
+    "price_count": 46,
+    "sample_prices": [
+      {
+        "bid": 0.46474,
+        "ask": 0.46493,
+        "timestamp": 1764949390124,
+        "raw_data": {
+          "currency": "NZDCHF",
+          "bid": 0.46474,
+          "ask": 0.46493,
+          "high": 0.46479,
+          "low": 0.46272,
+          "open": 0.46277,
+          "close": 0.46474,
+          "timestamp": 1764949390124
+        }
+      },
+      {
+        "bid": 0.46472,
+        "ask": 0.46491,
+        "timestamp": 1764949390694,
+        "raw_data": {
+          "currency": "NZDCHF",
+          "bid": 0.46472,
+          "ask": 0.46491,
+          "high": 0.46479,
+          "low": 0.46272,
+          "open": 0.46277,
+          "close": 0.46472,
+          "timestamp": 1764949390694
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "GERMANY_40",
+    "price_count": 46,
+    "sample_prices": [
+      {
+        "bid": 24110.5,
+        "ask": 24112,
+        "timestamp": 1764949390565,
+        "raw_data": {
+          "currency": "GERMANY_40",
+          "bid": 24110.5,
+          "ask": 24112,
+          "high": 24153.5,
+          "low": 23894.5,
+          "open": 23897.5,
+          "close": 24110.5,
+          "timestamp": 1764949390565
+        }
+      },
+      {
+        "bid": 24109.5,
+        "ask": 24113,
+        "timestamp": 1764949390806,
+        "raw_data": {
+          "currency": "GERMANY_40",
+          "bid": 24109.5,
+          "ask": 24113,
+          "high": 24153.5,
+          "low": 23894.5,
+          "open": 23897.5,
+          "close": 24109.5,
+          "timestamp": 1764949390806
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "GBPUSD",
+    "price_count": 46,
+    "sample_prices": [
+      {
+        "bid": 1.33493,
+        "ask": 1.33503,
+        "timestamp": 1764949392175,
+        "raw_data": {
+          "currency": "GBPUSD",
+          "bid": 1.33493,
+          "ask": 1.33503,
+          "high": 1.33629,
+          "low": 1.33167,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392175
+        }
+      },
+      {
+        "bid": 1.33492,
+        "ask": 1.33504,
+        "timestamp": 1764949393050,
+        "raw_data": {
+          "currency": "GBPUSD",
+          "bid": 1.33492,
+          "ask": 1.33504,
+          "high": 1.33619,
+          "low": 1.33215,
+          "open": 1.33215,
+          "close": 1.33492,
+          "timestamp": 1764949393050
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "JAPAN_225",
+    "price_count": 44,
+    "sample_prices": [
+      {
+        "bid": 50745,
+        "ask": 50760,
+        "timestamp": 1764949390091,
+        "raw_data": {
+          "currency": "JAPAN_225",
+          "bid": 50745,
+          "ask": 50760,
+          "high": 50845,
+          "low": 50220,
+          "open": 50500,
+          "close": 50745,
+          "timestamp": 1764949390091
+        }
+      },
+      {
+        "bid": 50745,
+        "ask": 50755,
+        "timestamp": 1764949392284,
+        "raw_data": {
+          "currency": "JAPAN_225",
+          "bid": 50745,
+          "ask": 50755,
+          "high": 50845,
+          "low": 50220,
+          "open": 50500,
+          "close": 50745,
+          "timestamp": 1764949392284
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "NED_25",
+    "price_count": 43,
+    "sample_prices": [
+      {
+        "bid": 951.2,
+        "ask": 951.4,
+        "timestamp": 1764949389931,
+        "raw_data": {
+          "currency": "NED_25",
+          "bid": 951.2,
+          "ask": 951.4,
+          "high": 952.5,
+          "low": 947.55,
+          "open": 947.8,
+          "close": 951.2,
+          "timestamp": 1764949389931
+        }
+      },
+      {
+        "bid": 951.3,
+        "ask": 951.5,
+        "timestamp": 1764949392919,
+        "raw_data": {
+          "currency": "NED_25",
+          "bid": 951.3,
+          "ask": 951.5,
+          "high": 952.5,
+          "low": 947.55,
+          "open": 947.8,
+          "close": 951.3,
+          "timestamp": 1764949392919
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDSGD",
+    "price_count": 41,
+    "sample_prices": [
+      {
+        "bid": 1.29464,
+        "ask": 1.29503,
+        "timestamp": 1764949390159,
+        "raw_data": {
+          "currency": "USDSGD",
+          "bid": 1.29464,
+          "ask": 1.29503,
+          "high": 1.29629,
+          "low": 1.29381,
+          "open": 1.29628,
+          "close": 1.29464,
+          "timestamp": 1764949390159
+        }
+      },
+      {
+        "bid": 1.29466,
+        "ask": 1.29505,
+        "timestamp": 1764949390793,
+        "raw_data": {
+          "currency": "USDSGD",
+          "bid": 1.29466,
+          "ask": 1.29505,
+          "high": 1.29629,
+          "low": 1.29381,
+          "open": 1.29628,
+          "close": 1.29466,
+          "timestamp": 1764949390793
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "FRANCE_40",
+    "price_count": 41,
+    "sample_prices": [
+      {
+        "bid": 8141,
+        "ask": 8142.5,
+        "timestamp": 1764949391641,
+        "raw_data": {
+          "currency": "FRANCE_40",
+          "bid": 8141,
+          "ask": 8142.5,
+          "high": 8169.5,
+          "low": 8128,
+          "open": 8149,
+          "close": 8141,
+          "timestamp": 1764949391641
+        }
+      },
+      {
+        "bid": 8140,
+        "ask": 8141,
+        "timestamp": 1764949394871,
+        "raw_data": {
+          "currency": "FRANCE_40",
+          "bid": 8140,
+          "ask": 8141,
+          "high": 8169.5,
+          "low": 8128,
+          "open": 8149,
+          "close": 8140,
+          "timestamp": 1764949394871
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDCAD",
+    "price_count": 39,
+    "sample_prices": [
+      {
+        "bid": 1.38613,
+        "ask": 1.38631,
+        "timestamp": 1764949390008,
+        "raw_data": {
+          "currency": "USDCAD",
+          "bid": 1.38613,
+          "ask": 1.38631,
+          "high": 1.39592,
+          "low": 1.38559,
+          "open": 1.39592,
+          "close": 1.38613,
+          "timestamp": 1764949390008
+        }
+      },
+      {
+        "bid": 1.38615,
+        "ask": 1.38633,
+        "timestamp": 1764949390023,
+        "raw_data": {
+          "currency": "USDCAD",
+          "bid": 1.38615,
+          "ask": 1.38633,
+          "high": 1.39592,
+          "low": 1.38559,
+          "open": 1.39592,
+          "close": 1.38615,
+          "timestamp": 1764949390023
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "LTCUSD",
+    "price_count": 38,
+    "sample_prices": [
+      {
+        "bid": 82.27,
+        "ask": 82.53,
+        "timestamp": 1764949390158,
+        "raw_data": {
+          "currency": "LTCUSD",
+          "bid": 82.27,
+          "ask": 82.53,
+          "high": 84.01,
+          "low": 81.44,
+          "open": 83.41,
+          "close": 82.27,
+          "timestamp": 1764949390158
+        }
+      },
+      {
+        "bid": 82.27,
+        "ask": 82.53,
+        "timestamp": 1764949390207,
+        "raw_data": {
+          "currency": "LTCUSD",
+          "bid": 82.27,
+          "ask": 82.53,
+          "high": 84.01,
+          "low": 81.44,
+          "open": 83.41,
+          "close": 82.27,
+          "timestamp": 1764949390207
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "NZDUSD",
+    "price_count": 37,
+    "sample_prices": [
+      {
+        "bid": 0.57811,
+        "ask": 0.57825,
+        "timestamp": 1764949389929,
+        "raw_data": {
+          "currency": "NZDUSD",
+          "bid": 0.57811,
+          "ask": 0.57825,
+          "high": 0.57863,
+          "low": 0.57584,
+          "open": 0.57584,
+          "close": 0.57811,
+          "timestamp": 1764949389929
+        }
+      },
+      {
+        "bid": 0.5781,
+        "ask": 0.57824,
+        "timestamp": 1764949391623,
+        "raw_data": {
+          "currency": "NZDUSD",
+          "bid": 0.5781,
+          "ask": 0.57824,
+          "high": 0.57863,
+          "low": 0.57584,
+          "open": 0.57584,
+          "close": 0.5781,
+          "timestamp": 1764949391623
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "XLMUSD",
+    "price_count": 36,
+    "sample_prices": [
+      {
+        "bid": 0.24847,
+        "ask": 0.24998,
+        "timestamp": 1764949392466,
+        "raw_data": {
+          "currency": "XLMUSD",
+          "bid": 0.24847,
+          "ask": 0.24998,
+          "high": 0.25495,
+          "low": 0.24551,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392466
+        }
+      },
+      {
+        "bid": 0.2488,
+        "ask": 0.2498,
+        "timestamp": 1764949393180,
+        "raw_data": {
+          "currency": "XLMUSD",
+          "bid": 0.2488,
+          "ask": 0.2498,
+          "high": 0.2537,
+          "low": 0.2458,
+          "open": 0.2515,
+          "close": 0.2488,
+          "timestamp": 1764949393180
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#JP_MORGAN",
+    "price_count": 35,
+    "sample_prices": [
+      {
+        "bid": 317.13,
+        "ask": 317.41,
+        "timestamp": 1764949390660,
+        "raw_data": {
+          "currency": "#JP_MORGAN",
+          "bid": 317.13,
+          "ask": 317.41,
+          "high": 318.34,
+          "low": 314.86,
+          "open": 315.41,
+          "close": 317.13,
+          "timestamp": 1764949390660
+        }
+      },
+      {
+        "bid": 317.18,
+        "ask": 317.48,
+        "timestamp": 1764949390998,
+        "raw_data": {
+          "currency": "#JP_MORGAN",
+          "bid": 317.18,
+          "ask": 317.48,
+          "high": 318.34,
+          "low": 314.86,
+          "open": 315.41,
+          "close": 317.18,
+          "timestamp": 1764949390998
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDPLN",
+    "price_count": 33,
+    "sample_prices": [
+      {
+        "bid": 3.6298,
+        "ask": 3.632,
+        "timestamp": 1764949390014,
+        "raw_data": {
+          "currency": "USDPLN",
+          "bid": 3.6298,
+          "ask": 3.632,
+          "high": 3.6345,
+          "low": 3.6232,
+          "open": 3.6345,
+          "close": 3.6298,
+          "timestamp": 1764949390014
+        }
+      },
+      {
+        "bid": 3.6296,
+        "ask": 3.6318,
+        "timestamp": 1764949390493,
+        "raw_data": {
+          "currency": "USDPLN",
+          "bid": 3.6296,
+          "ask": 3.6318,
+          "high": 3.6345,
+          "low": 3.6232,
+          "open": 3.6345,
+          "close": 3.6296,
+          "timestamp": 1764949390493
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "HK_50",
+    "price_count": 33,
+    "sample_prices": [
+      {
+        "bid": 26191,
+        "ask": 26202,
+        "timestamp": 1764949390559,
+        "raw_data": {
+          "currency": "HK_50",
+          "bid": 26191,
+          "ask": 26202,
+          "high": 26196,
+          "low": 25807,
+          "open": 25913,
+          "close": 26191,
+          "timestamp": 1764949390559
+        }
+      },
+      {
+        "bid": 26192,
+        "ask": 26202,
+        "timestamp": 1764949390928,
+        "raw_data": {
+          "currency": "HK_50",
+          "bid": 26192,
+          "ask": 26202,
+          "high": 26196,
+          "low": 25807,
+          "open": 25913,
+          "close": 26192,
+          "timestamp": 1764949390928
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDDKK",
+    "price_count": 33,
+    "sample_prices": [
+      {
+        "bid": 6.4098,
+        "ask": 6.4111,
+        "timestamp": 1764949392109,
+        "raw_data": {
+          "currency": "USDDKK",
+          "bid": 6.4098,
+          "ask": 6.4111,
+          "high": 6.415,
+          "low": 6.3984,
+          "open": 6.4138,
+          "close": 6.4098,
+          "timestamp": 1764949392109
+        }
+      },
+      {
+        "bid": 6.4097,
+        "ask": 6.411,
+        "timestamp": 1764949393985,
+        "raw_data": {
+          "currency": "USDDKK",
+          "bid": 6.4097,
+          "ask": 6.411,
+          "high": 6.415,
+          "low": 6.3984,
+          "open": 6.4138,
+          "close": 6.4097,
+          "timestamp": 1764949393985
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "UK_100",
+    "price_count": 33,
+    "sample_prices": [
+      {
+        "bid": 9706.5,
+        "ask": 9707.5,
+        "timestamp": 1764949392440,
+        "raw_data": {
+          "currency": "UK_100",
+          "bid": 9706.5,
+          "ask": 9707.5,
+          "high": 9754.5,
+          "low": 9704,
+          "open": 9727,
+          "close": 9706.5,
+          "timestamp": 1764949392440
+        }
+      },
+      {
+        "bid": 9706,
+        "ask": 9707,
+        "timestamp": 1764949394468,
+        "raw_data": {
+          "currency": "UK_100",
+          "bid": 9706,
+          "ask": 9707,
+          "high": 9754.5,
+          "low": 9704,
+          "open": 9727,
+          "close": 9706,
+          "timestamp": 1764949394468
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDZAR",
+    "price_count": 32,
+    "sample_prices": [
+      {
+        "bid": 16.9101,
+        "ask": 16.9201,
+        "timestamp": 1764949390793,
+        "raw_data": {
+          "currency": "USDZAR",
+          "bid": 16.9101,
+          "ask": 16.9201,
+          "high": 16.9917,
+          "low": 16.898,
+          "open": 16.9757,
+          "close": 16.9101,
+          "timestamp": 1764949390793
+        }
+      },
+      {
+        "bid": 16.9103,
+        "ask": 16.9203,
+        "timestamp": 1764949394062,
+        "raw_data": {
+          "currency": "USDZAR",
+          "bid": 16.9103,
+          "ask": 16.9203,
+          "high": 16.9917,
+          "low": 16.898,
+          "open": 16.9757,
+          "close": 16.9103,
+          "timestamp": 1764949394062
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "DOLLAR_INDX",
+    "price_count": 30,
+    "sample_prices": [
+      {
+        "bid": 98.892,
+        "ask": 98.927,
+        "timestamp": 1764949390459,
+        "raw_data": {
+          "currency": "DOLLAR_INDX",
+          "bid": 98.892,
+          "ask": 98.927,
+          "high": 99.022,
+          "low": 98.762,
+          "open": 98.962,
+          "close": 98.892,
+          "timestamp": 1764949390459
+        }
+      },
+      {
+        "bid": 98.892,
+        "ask": 98.927,
+        "timestamp": 1764949391128,
+        "raw_data": {
+          "currency": "DOLLAR_INDX",
+          "bid": 98.892,
+          "ask": 98.927,
+          "high": 99.022,
+          "low": 98.762,
+          "open": 98.962,
+          "close": 98.892,
+          "timestamp": 1764949391128
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "HEATING_OIL",
+    "price_count": 30,
+    "sample_prices": [
+      {
+        "bid": 2.3676,
+        "ask": 2.3703,
+        "timestamp": 1764949392299,
+        "raw_data": {
+          "currency": "HEATING_OIL",
+          "bid": 2.3676,
+          "ask": 2.3703,
+          "high": 2.3782,
+          "low": 2.3146,
+          "open": 2.3201,
+          "close": 2.3676,
+          "timestamp": 1764949392299
+        }
+      },
+      {
+        "bid": 2.3676,
+        "ask": 2.3704,
+        "timestamp": 1764949392576,
+        "raw_data": {
+          "currency": "HEATING_OIL",
+          "bid": 2.3676,
+          "ask": 2.3704,
+          "high": 2.3782,
+          "low": 2.3146,
+          "open": 2.3201,
+          "close": 2.3676,
+          "timestamp": 1764949392576
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "DASHUSD",
+    "price_count": 29,
+    "sample_prices": [
+      {
+        "bid": 48.51,
+        "ask": 49.4,
+        "timestamp": 1764949392845,
+        "raw_data": {
+          "currency": "DASHUSD",
+          "bid": 48.51,
+          "ask": 49.4,
+          "high": 52.05,
+          "low": 47.69,
+          "open": 49.03,
+          "close": 48.51,
+          "timestamp": 1764949392845
+        }
+      },
+      {
+        "bid": 48.52,
+        "ask": 49.4,
+        "timestamp": 1764949393545,
+        "raw_data": {
+          "currency": "DASHUSD",
+          "bid": 48.52,
+          "ask": 49.4,
+          "high": 52.05,
+          "low": 47.69,
+          "open": 49.03,
+          "close": 48.52,
+          "timestamp": 1764949393545
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "LTC_Mini",
+    "price_count": 28,
+    "sample_prices": [
+      {
+        "bid": 82.27,
+        "ask": 82.53,
+        "timestamp": 1764949389866,
+        "raw_data": {
+          "currency": "LTC_Mini",
+          "bid": 82.27,
+          "ask": 82.53,
+          "high": 84.01,
+          "low": 81.44,
+          "open": 83.41,
+          "close": 82.27,
+          "timestamp": 1764949389866
+        }
+      },
+      {
+        "bid": 82.28,
+        "ask": 82.54,
+        "timestamp": 1764949389882,
+        "raw_data": {
+          "currency": "LTC_Mini",
+          "bid": 82.28,
+          "ask": 82.54,
+          "high": 84.01,
+          "low": 81.44,
+          "open": 83.41,
+          "close": 82.28,
+          "timestamp": 1764949389882
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "BRENT_OIL",
+    "price_count": 27,
+    "sample_prices": [
+      {
+        "bid": 63.92,
+        "ask": 63.95,
+        "timestamp": 1764949390928,
+        "raw_data": {
+          "currency": "BRENT_OIL",
+          "bid": 63.92,
+          "ask": 63.95,
+          "high": 64.07,
+          "low": 63.05,
+          "open": 63.24,
+          "close": 63.92,
+          "timestamp": 1764949390928
+        }
+      },
+      {
+        "bid": 63.92,
+        "ask": 63.95,
+        "timestamp": 1764949391712,
+        "raw_data": {
+          "currency": "BRENT_OIL",
+          "bid": 63.92,
+          "ask": 63.95,
+          "high": 64.07,
+          "low": 63.05,
+          "open": 63.24,
+          "close": 63.92,
+          "timestamp": 1764949391712
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "PALLADIUM",
+    "price_count": 27,
+    "sample_prices": [
+      {
+        "bid": 1510.5,
+        "ask": 1515,
+        "timestamp": 1764949391413,
+        "raw_data": {
+          "currency": "PALLADIUM",
+          "bid": 1510.5,
+          "ask": 1515,
+          "high": 1516.5,
+          "low": 1473.5,
+          "open": 1477.5,
+          "close": 1510.5,
+          "timestamp": 1764949391413
+        }
+      },
+      {
+        "bid": 1510.5,
+        "ask": 1514.5,
+        "timestamp": 1764949395439,
+        "raw_data": {
+          "currency": "PALLADIUM",
+          "bid": 1510.5,
+          "ask": 1514.5,
+          "high": 1516.5,
+          "low": 1473.5,
+          "open": 1477.5,
+          "close": 1510.5,
+          "timestamp": 1764949395439
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#ALIBABA",
+    "price_count": 27,
+    "sample_prices": [
+      {
+        "bid": 158.82,
+        "ask": 159.02,
+        "timestamp": 1764949395071,
+        "raw_data": {
+          "currency": "#ALIBABA",
+          "bid": 158.82,
+          "ask": 159.02,
+          "high": 159.33,
+          "low": 157.79,
+          "open": 159.02,
+          "close": 158.82,
+          "timestamp": 1764949395071
+        }
+      },
+      {
+        "bid": 158.86,
+        "ask": 159.02,
+        "timestamp": 1764949400567,
+        "raw_data": {
+          "currency": "#ALIBABA",
+          "bid": 158.86,
+          "ask": 159.02,
+          "high": 159.33,
+          "low": 157.79,
+          "open": 159.02,
+          "close": 158.86,
+          "timestamp": 1764949400567
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#CITIGROUP",
+    "price_count": 26,
+    "sample_prices": [
+      {
+        "bid": 108.57,
+        "ask": 108.68,
+        "timestamp": 1764949391028,
+        "raw_data": {
+          "currency": "#CITIGROUP",
+          "bid": 108.57,
+          "ask": 108.68,
+          "high": 108.96,
+          "low": 107.46,
+          "open": 107.46,
+          "close": 108.57,
+          "timestamp": 1764949391028
+        }
+      },
+      {
+        "bid": 108.54,
+        "ask": 108.65,
+        "timestamp": 1764949394537,
+        "raw_data": {
+          "currency": "#CITIGROUP",
+          "bid": 108.54,
+          "ask": 108.65,
+          "high": 108.96,
+          "low": 107.46,
+          "open": 107.46,
+          "close": 108.54,
+          "timestamp": 1764949394537
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "CHFHUF",
+    "price_count": 24,
+    "sample_prices": [
+      {
+        "bid": 407.06,
+        "ask": 407.53,
+        "timestamp": 1764949390962,
+        "raw_data": {
+          "currency": "CHFHUF",
+          "bid": 407.06,
+          "ask": 407.53,
+          "high": 409.14,
+          "low": 407,
+          "open": 408.82,
+          "close": 407.06,
+          "timestamp": 1764949390962
+        }
+      },
+      {
+        "bid": 407.05,
+        "ask": 407.52,
+        "timestamp": 1764949402469,
+        "raw_data": {
+          "currency": "CHFHUF",
+          "bid": 407.05,
+          "ask": 407.52,
+          "high": 409.14,
+          "low": 407,
+          "open": 408.82,
+          "close": 407.05,
+          "timestamp": 1764949402469
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#CHEVRON",
+    "price_count": 23,
+    "sample_prices": [
+      {
+        "bid": 151.99,
+        "ask": 152.22,
+        "timestamp": 1764949393012,
+        "raw_data": {
+          "currency": "#CHEVRON",
+          "bid": 151.99,
+          "ask": 152.22,
+          "high": 152.5,
+          "low": 151.31,
+          "open": 151.82,
+          "close": 151.99,
+          "timestamp": 1764949393012
+        }
+      },
+      {
+        "bid": 151.98,
+        "ask": 152.22,
+        "timestamp": 1764949396294,
+        "raw_data": {
+          "currency": "#CHEVRON",
+          "bid": 151.98,
+          "ask": 152.22,
+          "high": 152.5,
+          "low": 151.31,
+          "open": 151.82,
+          "close": 151.98,
+          "timestamp": 1764949396294
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDCNY",
+    "price_count": 23,
+    "sample_prices": [
+      {
+        "bid": 7.0662,
+        "ask": 7.0682,
+        "timestamp": 1764949396754,
+        "raw_data": {
+          "currency": "USDCNY",
+          "bid": 7.0662,
+          "ask": 7.0682,
+          "high": 7.07,
+          "low": 7.062,
+          "open": 7.07,
+          "close": 7.0662,
+          "timestamp": 1764949396754
+        }
+      },
+      {
+        "bid": 7.0661,
+        "ask": 7.0681,
+        "timestamp": 1764949397296,
+        "raw_data": {
+          "currency": "USDCNY",
+          "bid": 7.0661,
+          "ask": 7.0681,
+          "high": 7.07,
+          "low": 7.062,
+          "open": 7.07,
+          "close": 7.0661,
+          "timestamp": 1764949397296
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "SWISS_20",
+    "price_count": 22,
+    "sample_prices": [
+      {
+        "bid": 12935,
+        "ask": 12937,
+        "timestamp": 1764949390696,
+        "raw_data": {
+          "currency": "SWISS_20",
+          "bid": 12935,
+          "ask": 12937,
+          "high": 12963,
+          "low": 12871,
+          "open": 12904,
+          "close": 12935,
+          "timestamp": 1764949390696
+        }
+      },
+      {
+        "bid": 12935,
+        "ask": 12937,
+        "timestamp": 1764949392779,
+        "raw_data": {
+          "currency": "SWISS_20",
+          "bid": 12935,
+          "ask": 12937,
+          "high": 12963,
+          "low": 12871,
+          "open": 12904,
+          "close": 12935,
+          "timestamp": 1764949392779
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#BOEING",
+    "price_count": 22,
+    "sample_prices": [
+      {
+        "bid": 202.05,
+        "ask": 202.42,
+        "timestamp": 1764949392979,
+        "raw_data": {
+          "currency": "#BOEING",
+          "bid": 202.05,
+          "ask": 202.42,
+          "high": 202.51,
+          "low": 200.48,
+          "open": 200.48,
+          "close": 202.05,
+          "timestamp": 1764949392979
+        }
+      },
+      {
+        "bid": 202.01,
+        "ask": 202.35,
+        "timestamp": 1764949394407,
+        "raw_data": {
+          "currency": "#BOEING",
+          "bid": 202.01,
+          "ask": 202.35,
+          "high": 202.51,
+          "low": 200.48,
+          "open": 200.48,
+          "close": 202.01,
+          "timestamp": 1764949394407
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#EXXONMOBIL",
+    "price_count": 22,
+    "sample_prices": [
+      {
+        "bid": 118.06,
+        "ask": 118.2,
+        "timestamp": 1764949393844,
+        "raw_data": {
+          "currency": "#EXXONMOBIL",
+          "bid": 118.06,
+          "ask": 118.2,
+          "high": 118.1,
+          "low": 116.44,
+          "open": 116.44,
+          "close": 118.06,
+          "timestamp": 1764949393844
+        }
+      },
+      {
+        "bid": 118.07,
+        "ask": 118.2,
+        "timestamp": 1764949396375,
+        "raw_data": {
+          "currency": "#EXXONMOBIL",
+          "bid": 118.07,
+          "ask": 118.2,
+          "high": 118.1,
+          "low": 116.44,
+          "open": 116.44,
+          "close": 118.07,
+          "timestamp": 1764949396375
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDHUF",
+    "price_count": 21,
+    "sample_prices": [
+      {
+        "bid": 327.34,
+        "ask": 327.59,
+        "timestamp": 1764949390427,
+        "raw_data": {
+          "currency": "USDHUF",
+          "bid": 327.34,
+          "ask": 327.59,
+          "high": 328.75,
+          "low": 326.95,
+          "open": 328.75,
+          "close": 327.34,
+          "timestamp": 1764949390427
+        }
+      },
+      {
+        "bid": 327.34,
+        "ask": 327.59,
+        "timestamp": 1764949391664,
+        "raw_data": {
+          "currency": "USDHUF",
+          "bid": 327.34,
+          "ask": 327.59,
+          "high": 328.75,
+          "low": 326.95,
+          "open": 328.75,
+          "close": 327.34,
+          "timestamp": 1764949391664
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#GE",
+    "price_count": 21,
+    "sample_prices": [
+      {
+        "bid": 286.17,
+        "ask": 286.59,
+        "timestamp": 1764949392981,
+        "raw_data": {
+          "currency": "#GE",
+          "bid": 286.17,
+          "ask": 286.59,
+          "high": 292.32,
+          "low": 285.43,
+          "open": 292.04,
+          "close": 286.17,
+          "timestamp": 1764949392981
+        }
+      },
+      {
+        "bid": 286.05,
+        "ask": 286.53,
+        "timestamp": 1764949401166,
+        "raw_data": {
+          "currency": "#GE",
+          "bid": 286.05,
+          "ask": 286.53,
+          "high": 292.32,
+          "low": 285.43,
+          "open": 292.04,
+          "close": 286.05,
+          "timestamp": 1764949401166
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "GBPSGD",
+    "price_count": 21,
+    "sample_prices": [
+      {
+        "bid": 1.728,
+        "ask": 1.7295,
+        "timestamp": 1764949412154,
+        "raw_data": {
+          "currency": "GBPSGD",
+          "bid": 1.728,
+          "ask": 1.7295,
+          "high": 1.7295,
+          "low": 1.726,
+          "open": 1.7266,
+          "close": 1.728,
+          "timestamp": 1764949412154
+        }
+      },
+      {
+        "bid": 1.7281,
+        "ask": 1.7296,
+        "timestamp": 1764949414876,
+        "raw_data": {
+          "currency": "GBPSGD",
+          "bid": 1.7281,
+          "ask": 1.7296,
+          "high": 1.7295,
+          "low": 1.726,
+          "open": 1.7266,
+          "close": 1.7281,
+          "timestamp": 1764949414876
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#INTEL",
+    "price_count": 20,
+    "sample_prices": [
+      {
+        "bid": 42.19,
+        "ask": 42.26,
+        "timestamp": 1764949391383,
+        "raw_data": {
+          "currency": "#INTEL",
+          "bid": 42.19,
+          "ask": 42.26,
+          "high": 42.79,
+          "low": 41.18,
+          "open": 41.21,
+          "close": 42.19,
+          "timestamp": 1764949391383
+        }
+      },
+      {
+        "bid": 42.17,
+        "ask": 42.24,
+        "timestamp": 1764949392041,
+        "raw_data": {
+          "currency": "#INTEL",
+          "bid": 42.17,
+          "ask": 42.24,
+          "high": 42.79,
+          "low": 41.18,
+          "open": 41.21,
+          "close": 42.17,
+          "timestamp": 1764949392041
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#WAL_MART",
+    "price_count": 20,
+    "sample_prices": [
+      {
+        "bid": 115.57,
+        "ask": 115.79,
+        "timestamp": 1764949392377,
+        "raw_data": {
+          "currency": "#WAL_MART",
+          "bid": 115.57,
+          "ask": 115.79,
+          "high": 115.72,
+          "low": 114.4,
+          "open": 114.4,
+          "close": 115.57,
+          "timestamp": 1764949392377
+        }
+      },
+      {
+        "bid": 115.56,
+        "ask": 115.78,
+        "timestamp": 1764949395341,
+        "raw_data": {
+          "currency": "#WAL_MART",
+          "bid": 115.56,
+          "ask": 115.78,
+          "high": 115.72,
+          "low": 114.4,
+          "open": 114.4,
+          "close": 115.56,
+          "timestamp": 1764949395341
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "CrudeOIL",
+    "price_count": 20,
+    "sample_prices": [
+      {
+        "bid": 60.3,
+        "ask": 60.32,
+        "timestamp": 1764949394244,
+        "raw_data": {
+          "currency": "CrudeOIL",
+          "bid": 60.3,
+          "ask": 60.32,
+          "high": 60.49,
+          "low": 59.41,
+          "open": 59.69,
+          "close": 60.3,
+          "timestamp": 1764949394244
+        }
+      },
+      {
+        "bid": 60.31,
+        "ask": 60.33,
+        "timestamp": 1764949394535,
+        "raw_data": {
+          "currency": "CrudeOIL",
+          "bid": 60.31,
+          "ask": 60.33,
+          "high": 60.49,
+          "low": 59.41,
+          "open": 59.69,
+          "close": 60.31,
+          "timestamp": 1764949394535
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#GS",
+    "price_count": 19,
+    "sample_prices": [
+      {
+        "bid": 849.31,
+        "ask": 850.43,
+        "timestamp": 1764949390563,
+        "raw_data": {
+          "currency": "#GS",
+          "bid": 849.31,
+          "ask": 850.43,
+          "high": 853.29,
+          "low": 834.78,
+          "open": 834.78,
+          "close": 849.31,
+          "timestamp": 1764949390563
+        }
+      },
+      {
+        "bid": 849.31,
+        "ask": 850.43,
+        "timestamp": 1764949395005,
+        "raw_data": {
+          "currency": "#GS",
+          "bid": 849.31,
+          "ask": 850.43,
+          "high": 853.29,
+          "low": 834.78,
+          "open": 834.78,
+          "close": 849.31,
+          "timestamp": 1764949395005
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "ITALY_40",
+    "price_count": 19,
+    "sample_prices": [
+      {
+        "bid": 43605,
+        "ask": 43620,
+        "timestamp": 1764949390994,
+        "raw_data": {
+          "currency": "ITALY_40",
+          "bid": 43605,
+          "ask": 43620,
+          "high": 43705,
+          "low": 43540,
+          "open": 43575,
+          "close": 43605,
+          "timestamp": 1764949390994
+        }
+      },
+      {
+        "bid": 43605,
+        "ask": 43615,
+        "timestamp": 1764949392509,
+        "raw_data": {
+          "currency": "ITALY_40",
+          "bid": 43605,
+          "ask": 43615,
+          "high": 43705,
+          "low": 43540,
+          "open": 43575,
+          "close": 43605,
+          "timestamp": 1764949392509
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#VXXB",
+    "price_count": 19,
+    "sample_prices": [
+      {
+        "bid": 30.7,
+        "ask": 30.78,
+        "timestamp": 1764949392811,
+        "raw_data": {
+          "currency": "#VXXB",
+          "bid": 30.7,
+          "ask": 30.78,
+          "high": 30.98,
+          "low": 30.66,
+          "open": 30.91,
+          "close": 30.7,
+          "timestamp": 1764949392811
+        }
+      },
+      {
+        "bid": 30.71,
+        "ask": 30.79,
+        "timestamp": 1764949395848,
+        "raw_data": {
+          "currency": "#VXXB",
+          "bid": 30.71,
+          "ask": 30.79,
+          "high": 30.98,
+          "low": 30.66,
+          "open": 30.91,
+          "close": 30.71,
+          "timestamp": 1764949395848
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EURTRY",
+    "price_count": 18,
+    "sample_prices": [
+      {
+        "bid": 49.5531,
+        "ask": 49.5798,
+        "timestamp": 1764949390493,
+        "raw_data": {
+          "currency": "EURTRY",
+          "bid": 49.5531,
+          "ask": 49.5798,
+          "high": 49.6508,
+          "low": 49.3047,
+          "open": 49.3047,
+          "close": 49.5531,
+          "timestamp": 1764949390493
+        }
+      },
+      {
+        "bid": 49.56187,
+        "ask": 49.57399,
+        "timestamp": 1764949392268,
+        "raw_data": {
+          "currency": "EURTRY",
+          "bid": 49.56187,
+          "ask": 49.57399,
+          "high": 49.717,
+          "low": 49.4713,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392268
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#CAT",
+    "price_count": 18,
+    "sample_prices": [
+      {
+        "bid": 602.46,
+        "ask": 603.17,
+        "timestamp": 1764949390961,
+        "raw_data": {
+          "currency": "#CAT",
+          "bid": 602.46,
+          "ask": 603.17,
+          "high": 606.41,
+          "low": 600.8,
+          "open": 600.8,
+          "close": 602.46,
+          "timestamp": 1764949390961
+        }
+      },
+      {
+        "bid": 602.45,
+        "ask": 603.17,
+        "timestamp": 1764949392409,
+        "raw_data": {
+          "currency": "#CAT",
+          "bid": 602.45,
+          "ask": 603.17,
+          "high": 606.41,
+          "low": 600.8,
+          "open": 600.8,
+          "close": 602.45,
+          "timestamp": 1764949392409
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#JNJ",
+    "price_count": 18,
+    "sample_prices": [
+      {
+        "bid": 201.35,
+        "ask": 201.63,
+        "timestamp": 1764949391095,
+        "raw_data": {
+          "currency": "#JNJ",
+          "bid": 201.35,
+          "ask": 201.63,
+          "high": 203.23,
+          "low": 200.69,
+          "open": 202.06,
+          "close": 201.35,
+          "timestamp": 1764949391095
+        }
+      },
+      {
+        "bid": 201.37,
+        "ask": 201.63,
+        "timestamp": 1764949391542,
+        "raw_data": {
+          "currency": "#JNJ",
+          "bid": 201.37,
+          "ask": 201.63,
+          "high": 203.23,
+          "low": 200.69,
+          "open": 202.06,
+          "close": 201.37,
+          "timestamp": 1764949391542
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "GBPHUF",
+    "price_count": 17,
+    "sample_prices": [
+      {
+        "bid": 436.95,
+        "ask": 437.29,
+        "timestamp": 1764949390627,
+        "raw_data": {
+          "currency": "GBPHUF",
+          "bid": 436.95,
+          "ask": 437.29,
+          "high": 438.26,
+          "low": 436.82,
+          "open": 437.77,
+          "close": 436.95,
+          "timestamp": 1764949390627
+        }
+      },
+      {
+        "bid": 436.96,
+        "ask": 437.3,
+        "timestamp": 1764949392042,
+        "raw_data": {
+          "currency": "GBPHUF",
+          "bid": 436.96,
+          "ask": 437.3,
+          "high": 438.26,
+          "low": 436.82,
+          "open": 437.77,
+          "close": 436.96,
+          "timestamp": 1764949392042
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#CISCO",
+    "price_count": 16,
+    "sample_prices": [
+      {
+        "bid": 77.96,
+        "ask": 78.06,
+        "timestamp": 1764949390827,
+        "raw_data": {
+          "currency": "#CISCO",
+          "bid": 77.96,
+          "ask": 78.06,
+          "high": 78.14,
+          "low": 77.5,
+          "open": 77.84,
+          "close": 77.96,
+          "timestamp": 1764949390827
+        }
+      },
+      {
+        "bid": 77.96,
+        "ask": 78.05,
+        "timestamp": 1764949393113,
+        "raw_data": {
+          "currency": "#CISCO",
+          "bid": 77.96,
+          "ask": 78.05,
+          "high": 78.14,
+          "low": 77.5,
+          "open": 77.84,
+          "close": 77.96,
+          "timestamp": 1764949393113
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EURO-BUND",
+    "price_count": 16,
+    "sample_prices": [
+      {
+        "bid": 127.87,
+        "ask": 127.91,
+        "timestamp": 1764949392711,
+        "raw_data": {
+          "currency": "EURO-BUND",
+          "bid": 127.87,
+          "ask": 127.91,
+          "high": 128.12,
+          "low": 127.86,
+          "open": 128.11,
+          "close": 127.87,
+          "timestamp": 1764949392711
+        }
+      },
+      {
+        "bid": 127.86,
+        "ask": 127.91,
+        "timestamp": 1764949394870,
+        "raw_data": {
+          "currency": "EURO-BUND",
+          "bid": 127.86,
+          "ask": 127.91,
+          "high": 128.12,
+          "low": 127.86,
+          "open": 128.11,
+          "close": 127.86,
+          "timestamp": 1764949394870
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "_DEUTSCHE_B",
+    "price_count": 16,
+    "sample_prices": [
+      {
+        "bid": 31.148,
+        "ask": 31.177,
+        "timestamp": 1764949397656,
+        "raw_data": {
+          "currency": "_DEUTSCHE_B",
+          "bid": 31.148,
+          "ask": 31.177,
+          "high": 31.363,
+          "low": 31.058,
+          "open": 31.158,
+          "close": 31.148,
+          "timestamp": 1764949397656
+        }
+      },
+      {
+        "bid": 31.138,
+        "ask": 31.172,
+        "timestamp": 1764949399798,
+        "raw_data": {
+          "currency": "_DEUTSCHE_B",
+          "bid": 31.138,
+          "ask": 31.172,
+          "high": 31.363,
+          "low": 31.058,
+          "open": 31.158,
+          "close": 31.138,
+          "timestamp": 1764949399798
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "_DAI.DE",
+    "price_count": 15,
+    "sample_prices": [
+      {
+        "bid": 61.471,
+        "ask": 61.589,
+        "timestamp": 1764949389923,
+        "raw_data": {
+          "currency": "_DAI.DE",
+          "bid": 61.471,
+          "ask": 61.589,
+          "high": 61.621,
+          "low": 60.221,
+          "open": 60.221,
+          "close": 61.471,
+          "timestamp": 1764949389923
+        }
+      },
+      {
+        "bid": 61.461,
+        "ask": 61.589,
+        "timestamp": 1764949390493,
+        "raw_data": {
+          "currency": "_DAI.DE",
+          "bid": 61.461,
+          "ask": 61.589,
+          "high": 61.621,
+          "low": 60.221,
+          "open": 60.221,
+          "close": 61.461,
+          "timestamp": 1764949390493
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#AMERICAN_E",
+    "price_count": 15,
+    "sample_prices": [
+      {
+        "bid": 373.48,
+        "ask": 373.87,
+        "timestamp": 1764949390594,
+        "raw_data": {
+          "currency": "#AMERICAN_E",
+          "bid": 373.48,
+          "ask": 373.87,
+          "high": 374.66,
+          "low": 367.59,
+          "open": 368.56,
+          "close": 373.48,
+          "timestamp": 1764949390594
+        }
+      },
+      {
+        "bid": 373.48,
+        "ask": 373.86,
+        "timestamp": 1764949397044,
+        "raw_data": {
+          "currency": "#AMERICAN_E",
+          "bid": 373.48,
+          "ask": 373.86,
+          "high": 374.66,
+          "low": 367.59,
+          "open": 368.56,
+          "close": 373.48,
+          "timestamp": 1764949397044
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#BOA",
+    "price_count": 15,
+    "sample_prices": [
+      {
+        "bid": 54.28,
+        "ask": 54.35,
+        "timestamp": 1764949393180,
+        "raw_data": {
+          "currency": "#BOA",
+          "bid": 54.28,
+          "ask": 54.35,
+          "high": 54.78,
+          "low": 53.52,
+          "open": 53.52,
+          "close": 54.28,
+          "timestamp": 1764949393180
+        }
+      },
+      {
+        "bid": 54.27,
+        "ask": 54.34,
+        "timestamp": 1764949405357,
+        "raw_data": {
+          "currency": "#BOA",
+          "bid": 54.27,
+          "ask": 54.34,
+          "high": 54.78,
+          "low": 53.52,
+          "open": 53.52,
+          "close": 54.27,
+          "timestamp": 1764949405357
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "SOYBEAN",
+    "price_count": 14,
+    "sample_prices": [
+      {
+        "bid": 1108.25,
+        "ask": 1109.75,
+        "timestamp": 1764949390359,
+        "raw_data": {
+          "currency": "SOYBEAN",
+          "bid": 1108.25,
+          "ask": 1109.75,
+          "high": 1120,
+          "low": 1107.5,
+          "open": 1118.5,
+          "close": 1108.25,
+          "timestamp": 1764949390359
+        }
+      },
+      {
+        "bid": 1108,
+        "ask": 1109.5,
+        "timestamp": 1764949403387,
+        "raw_data": {
+          "currency": "SOYBEAN",
+          "bid": 1108,
+          "ask": 1109.5,
+          "high": 1120,
+          "low": 1107.5,
+          "open": 1118.5,
+          "close": 1108,
+          "timestamp": 1764949403387
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "_HSBC",
+    "price_count": 14,
+    "sample_prices": [
+      {
+        "bid": 1065.92,
+        "ask": 1067.28,
+        "timestamp": 1764949390395,
+        "raw_data": {
+          "currency": "_HSBC",
+          "bid": 1065.92,
+          "ask": 1067.28,
+          "high": 1075.92,
+          "low": 1064.72,
+          "open": 1074.92,
+          "close": 1065.92,
+          "timestamp": 1764949390395
+        }
+      },
+      {
+        "bid": 1066.12,
+        "ask": 1067.28,
+        "timestamp": 1764949391646,
+        "raw_data": {
+          "currency": "_HSBC",
+          "bid": 1066.12,
+          "ask": 1067.28,
+          "high": 1075.92,
+          "low": 1064.72,
+          "open": 1074.92,
+          "close": 1066.12,
+          "timestamp": 1764949391646
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "SPAIN35",
+    "price_count": 14,
+    "sample_prices": [
+      {
+        "bid": 16733,
+        "ask": 16738,
+        "timestamp": 1764949392343,
+        "raw_data": {
+          "currency": "SPAIN35",
+          "bid": 16733,
+          "ask": 16738,
+          "high": 16845,
+          "low": 16693,
+          "open": 16693,
+          "close": 16733,
+          "timestamp": 1764949392343
+        }
+      },
+      {
+        "bid": 16732,
+        "ask": 16736,
+        "timestamp": 1764949393540,
+        "raw_data": {
+          "currency": "SPAIN35",
+          "bid": 16732,
+          "ask": 16736,
+          "high": 16845,
+          "low": 16693,
+          "open": 16693,
+          "close": 16732,
+          "timestamp": 1764949393540
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "_SAP.DE",
+    "price_count": 14,
+    "sample_prices": [
+      {
+        "bid": 213.35,
+        "ask": 213.75,
+        "timestamp": 1764949392917,
+        "raw_data": {
+          "currency": "_SAP.DE",
+          "bid": 213.35,
+          "ask": 213.75,
+          "high": 214.6,
+          "low": 209.95,
+          "open": 210.55,
+          "close": 213.35,
+          "timestamp": 1764949392917
+        }
+      },
+      {
+        "bid": 213.4,
+        "ask": 213.75,
+        "timestamp": 1764949393457,
+        "raw_data": {
+          "currency": "_SAP.DE",
+          "bid": 213.4,
+          "ask": 213.75,
+          "high": 214.6,
+          "low": 209.95,
+          "open": 210.55,
+          "close": 213.4,
+          "timestamp": 1764949393457
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#UBER",
+    "price_count": 13,
+    "sample_prices": [
+      {
+        "bid": 92.39,
+        "ask": 92.5,
+        "timestamp": 1764949391456,
+        "raw_data": {
+          "currency": "#UBER",
+          "bid": 92.39,
+          "ask": 92.5,
+          "high": 92.42,
+          "low": 89.95,
+          "open": 89.98,
+          "close": 92.39,
+          "timestamp": 1764949391456
+        }
+      },
+      {
+        "bid": 92.37,
+        "ask": 92.48,
+        "timestamp": 1764949409537,
+        "raw_data": {
+          "currency": "#UBER",
+          "bid": 92.37,
+          "ask": 92.48,
+          "high": 92.42,
+          "low": 89.95,
+          "open": 89.98,
+          "close": 92.37,
+          "timestamp": 1764949409537
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "_BARCLAYS",
+    "price_count": 13,
+    "sample_prices": [
+      {
+        "bid": 436.95,
+        "ask": 437.45,
+        "timestamp": 1764949392587,
+        "raw_data": {
+          "currency": "_BARCLAYS",
+          "bid": 436.95,
+          "ask": 437.45,
+          "high": 443.7,
+          "low": 436.3,
+          "open": 441.05,
+          "close": 436.95,
+          "timestamp": 1764949392587
+        }
+      },
+      {
+        "bid": 436.85,
+        "ask": 437.35,
+        "timestamp": 1764949393114,
+        "raw_data": {
+          "currency": "_BARCLAYS",
+          "bid": 436.85,
+          "ask": 437.35,
+          "high": 443.7,
+          "low": 436.3,
+          "open": 441.05,
+          "close": 436.85,
+          "timestamp": 1764949393114
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "_SIEMENS",
+    "price_count": 13,
+    "sample_prices": [
+      {
+        "bid": 234.747,
+        "ask": 235.003,
+        "timestamp": 1764949396091,
+        "raw_data": {
+          "currency": "_SIEMENS",
+          "bid": 234.747,
+          "ask": 235.003,
+          "high": 234.897,
+          "low": 230.197,
+          "open": 230.197,
+          "close": 234.747,
+          "timestamp": 1764949396091
+        }
+      },
+      {
+        "bid": 234.747,
+        "ask": 235.053,
+        "timestamp": 1764949399505,
+        "raw_data": {
+          "currency": "_SIEMENS",
+          "bid": 234.747,
+          "ask": 235.053,
+          "high": 234.897,
+          "low": 230.197,
+          "open": 230.197,
+          "close": 234.747,
+          "timestamp": 1764949399505
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "_TOTAL",
+    "price_count": 13,
+    "sample_prices": [
+      {
+        "bid": 56.589,
+        "ask": 56.691,
+        "timestamp": 1764949397816,
+        "raw_data": {
+          "currency": "_TOTAL",
+          "bid": 56.589,
+          "ask": 56.691,
+          "high": 56.999,
+          "low": 56.119,
+          "open": 56.719,
+          "close": 56.589,
+          "timestamp": 1764949397816
+        }
+      },
+      {
+        "bid": 56.599,
+        "ask": 56.691,
+        "timestamp": 1764949397843,
+        "raw_data": {
+          "currency": "_TOTAL",
+          "bid": 56.599,
+          "ask": 56.691,
+          "high": 56.999,
+          "low": 56.119,
+          "open": 56.719,
+          "close": 56.599,
+          "timestamp": 1764949397843
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "AUS_200",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 8646,
+        "ask": 8650,
+        "timestamp": 1764949390762,
+        "raw_data": {
+          "currency": "AUS_200",
+          "bid": 8646,
+          "ask": 8650,
+          "high": 8651,
+          "low": 8603,
+          "open": 8621,
+          "close": 8646,
+          "timestamp": 1764949390762
+        }
+      },
+      {
+        "bid": 8647,
+        "ask": 8650,
+        "timestamp": 1764949391095,
+        "raw_data": {
+          "currency": "AUS_200",
+          "bid": 8647,
+          "ask": 8650,
+          "high": 8651,
+          "low": 8603,
+          "open": 8621,
+          "close": 8647,
+          "timestamp": 1764949391095
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDCNH",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 7.06678,
+        "ask": 7.06736,
+        "timestamp": 1764949392300,
+        "raw_data": {
+          "currency": "USDCNH",
+          "bid": 7.06678,
+          "ask": 7.06736,
+          "high": 7.07244,
+          "low": 7.06275,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392300
+        }
+      },
+      {
+        "bid": 7.06672,
+        "ask": 7.06732,
+        "timestamp": 1764949397301,
+        "raw_data": {
+          "currency": "USDCNH",
+          "bid": 7.06672,
+          "ask": 7.06732,
+          "high": 7.07244,
+          "low": 7.06275,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397301
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "FRA40",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 8133.42,
+        "ask": 8134.42,
+        "timestamp": 1764949392317,
+        "raw_data": {
+          "currency": "FRA40",
+          "bid": 8133.42,
+          "ask": 8134.42,
+          "high": 8165.78,
+          "low": 8121.94,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392317
+        }
+      },
+      {
+        "bid": 8133.18,
+        "ask": 8134.18,
+        "timestamp": 1764949397314,
+        "raw_data": {
+          "currency": "FRA40",
+          "bid": 8133.18,
+          "ask": 8134.18,
+          "high": 8165.78,
+          "low": 8121.94,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397314
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "GER30",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 24088.13,
+        "ask": 24089.43,
+        "timestamp": 1764949392321,
+        "raw_data": {
+          "currency": "GER30",
+          "bid": 24088.13,
+          "ask": 24089.43,
+          "high": 24135.94,
+          "low": 23876.55,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392321
+        }
+      },
+      {
+        "bid": 24087.15,
+        "ask": 24088.45,
+        "timestamp": 1764949397318,
+        "raw_data": {
+          "currency": "GER30",
+          "bid": 24087.15,
+          "ask": 24088.45,
+          "high": 24135.94,
+          "low": 23876.55,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397318
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "NAS100",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 25790.36,
+        "ask": 25791.66,
+        "timestamp": 1764949392333,
+        "raw_data": {
+          "currency": "NAS100",
+          "bid": 25790.36,
+          "ask": 25791.66,
+          "high": 25834.66,
+          "low": 25547.11,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392333
+        }
+      },
+      {
+        "bid": 25788.86,
+        "ask": 25790.16,
+        "timestamp": 1764949397328,
+        "raw_data": {
+          "currency": "NAS100",
+          "bid": 25788.86,
+          "ask": 25790.16,
+          "high": 25834.66,
+          "low": 25547.11,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397328
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "SPX500",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 6891.41,
+        "ask": 6891.91,
+        "timestamp": 1764949392339,
+        "raw_data": {
+          "currency": "SPX500",
+          "bid": 6891.41,
+          "ask": 6891.91,
+          "high": 6897.43,
+          "low": 6848.91,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392339
+        }
+      },
+      {
+        "bid": 6891.43,
+        "ask": 6891.93,
+        "timestamp": 1764949397332,
+        "raw_data": {
+          "currency": "SPX500",
+          "bid": 6891.43,
+          "ask": 6891.93,
+          "high": 6897.43,
+          "low": 6848.91,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397332
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "UK100",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 9691.5,
+        "ask": 9692.5,
+        "timestamp": 1764949392344,
+        "raw_data": {
+          "currency": "UK100",
+          "bid": 9691.5,
+          "ask": 9692.5,
+          "high": 9740.76,
+          "low": 9689.24,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392344
+        }
+      },
+      {
+        "bid": 9691.51,
+        "ask": 9692.51,
+        "timestamp": 1764949397336,
+        "raw_data": {
+          "currency": "UK100",
+          "bid": 9691.51,
+          "ask": 9692.51,
+          "high": 9740.76,
+          "low": 9689.24,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397336
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "US30",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 48037.34,
+        "ask": 48039.64,
+        "timestamp": 1764949392349,
+        "raw_data": {
+          "currency": "US30",
+          "bid": 48037.34,
+          "ask": 48039.64,
+          "high": 48127.14,
+          "low": 47759.84,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392349
+        }
+      },
+      {
+        "bid": 48037.34,
+        "ask": 48039.64,
+        "timestamp": 1764949397339,
+        "raw_data": {
+          "currency": "US30",
+          "bid": 48037.34,
+          "ask": 48039.64,
+          "high": 48127.14,
+          "low": 47759.84,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397339
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDOLLAR",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 12746.9,
+        "ask": 12748.9,
+        "timestamp": 1764949392370,
+        "raw_data": {
+          "currency": "USDOLLAR",
+          "bid": 12746.9,
+          "ask": 12748.9,
+          "high": 12765.7,
+          "low": 12739.0,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392370
+        }
+      },
+      {
+        "bid": 12747.0,
+        "ask": 12749.0,
+        "timestamp": 1764949397358,
+        "raw_data": {
+          "currency": "USDOLLAR",
+          "bid": 12747.0,
+          "ask": 12749.0,
+          "high": 12765.7,
+          "low": 12739.0,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397358
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "US2000",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 2538.01,
+        "ask": 2538.51,
+        "timestamp": 1764949392374,
+        "raw_data": {
+          "currency": "US2000",
+          "bid": 2538.01,
+          "ask": 2538.51,
+          "high": 2541.0,
+          "low": 2521.9,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392374
+        }
+      },
+      {
+        "bid": 2538.35,
+        "ask": 2538.85,
+        "timestamp": 1764949397362,
+        "raw_data": {
+          "currency": "US2000",
+          "bid": 2538.35,
+          "ask": 2538.85,
+          "high": 2541.0,
+          "low": 2521.9,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397362
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USOil",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 60.297,
+        "ask": 60.331,
+        "timestamp": 1764949392378,
+        "raw_data": {
+          "currency": "USOil",
+          "bid": 60.297,
+          "ask": 60.331,
+          "high": 60.513,
+          "low": 59.402,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392378
+        }
+      },
+      {
+        "bid": 60.298,
+        "ask": 60.332,
+        "timestamp": 1764949397365,
+        "raw_data": {
+          "currency": "USOil",
+          "bid": 60.298,
+          "ask": 60.332,
+          "high": 60.513,
+          "low": 59.402,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397365
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "NGAS",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 5.3876,
+        "ask": 5.3996,
+        "timestamp": 1764949392390,
+        "raw_data": {
+          "currency": "NGAS",
+          "bid": 5.3876,
+          "ask": 5.3996,
+          "high": 5.4265,
+          "low": 5.0205,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392390
+        }
+      },
+      {
+        "bid": 5.3856,
+        "ask": 5.3976,
+        "timestamp": 1764949397376,
+        "raw_data": {
+          "currency": "NGAS",
+          "bid": 5.3856,
+          "ask": 5.3976,
+          "high": 5.4265,
+          "low": 5.0205,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397376
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "XAUUSD",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 4256.6,
+        "ask": 4257.0,
+        "timestamp": 1764949392405,
+        "raw_data": {
+          "currency": "XAUUSD",
+          "bid": 4256.6,
+          "ask": 4257.0,
+          "high": 4259.59,
+          "low": 4194.74,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392405
+        }
+      },
+      {
+        "bid": 4255.84,
+        "ask": 4256.24,
+        "timestamp": 1764949397400,
+        "raw_data": {
+          "currency": "XAUUSD",
+          "bid": 4255.84,
+          "ask": 4256.24,
+          "high": 4259.59,
+          "low": 4194.74,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397400
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "XAGUSD",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 59.18,
+        "ask": 59.379,
+        "timestamp": 1764949392408,
+        "raw_data": {
+          "currency": "XAGUSD",
+          "bid": 59.18,
+          "ask": 59.379,
+          "high": 59.434,
+          "low": 56.776,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392408
+        }
+      },
+      {
+        "bid": 59.144,
+        "ask": 59.344,
+        "timestamp": 1764949397404,
+        "raw_data": {
+          "currency": "XAGUSD",
+          "bid": 59.144,
+          "ask": 59.344,
+          "high": 59.434,
+          "low": 56.776,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397404
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "JPYBasket",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 5700.8,
+        "ask": 5703.8,
+        "timestamp": 1764949392417,
+        "raw_data": {
+          "currency": "JPYBasket",
+          "bid": 5700.8,
+          "ask": 5703.8,
+          "high": 5796.2,
+          "low": 5692.4,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392417
+        }
+      },
+      {
+        "bid": 5700.7,
+        "ask": 5703.7,
+        "timestamp": 1764949397411,
+        "raw_data": {
+          "currency": "JPYBasket",
+          "bid": 5700.7,
+          "ask": 5703.7,
+          "high": 5796.2,
+          "low": 5692.4,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397411
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "ESPORTS",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 14729.14,
+        "ask": 14731.52,
+        "timestamp": 1764949392469,
+        "raw_data": {
+          "currency": "ESPORTS",
+          "bid": 14729.14,
+          "ask": 14731.52,
+          "high": 14846.81,
+          "low": 14594.13,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392469
+        }
+      },
+      {
+        "bid": 14728.8,
+        "ask": 14730.99,
+        "timestamp": 1764949397444,
+        "raw_data": {
+          "currency": "ESPORTS",
+          "bid": 14728.8,
+          "ask": 14730.99,
+          "high": 14846.81,
+          "low": 14594.13,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397444
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "FAANG",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 10020.75,
+        "ask": 10024.78,
+        "timestamp": 1764949392481,
+        "raw_data": {
+          "currency": "FAANG",
+          "bid": 10020.75,
+          "ask": 10024.78,
+          "high": 10058.61,
+          "low": 9906.5,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392481
+        }
+      },
+      {
+        "bid": 10019.56,
+        "ask": 10022.19,
+        "timestamp": 1764949397474,
+        "raw_data": {
+          "currency": "FAANG",
+          "bid": 10019.56,
+          "ask": 10022.19,
+          "high": 10058.61,
+          "low": 9906.5,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397474
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "CHN.TECH",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 2377.49,
+        "ask": 2387.43,
+        "timestamp": 1764949392484,
+        "raw_data": {
+          "currency": "CHN.TECH",
+          "bid": 2377.49,
+          "ask": 2387.43,
+          "high": 2397.24,
+          "low": 2354.25,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392484
+        }
+      },
+      {
+        "bid": 2377.34,
+        "ask": 2383.37,
+        "timestamp": 1764949397478,
+        "raw_data": {
+          "currency": "CHN.TECH",
+          "bid": 2377.34,
+          "ask": 2383.37,
+          "high": 2397.24,
+          "low": 2354.25,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397478
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "CHN.ECOMM",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 4770.68,
+        "ask": 4775.09,
+        "timestamp": 1764949392488,
+        "raw_data": {
+          "currency": "CHN.ECOMM",
+          "bid": 4770.68,
+          "ask": 4775.09,
+          "high": 4792.62,
+          "low": 4732.2,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392488
+        }
+      },
+      {
+        "bid": 4770.57,
+        "ask": 4774.91,
+        "timestamp": 1764949397482,
+        "raw_data": {
+          "currency": "CHN.ECOMM",
+          "bid": 4770.57,
+          "ask": 4774.91,
+          "high": 4792.62,
+          "low": 4732.2,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397482
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USEquities",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 5362.3,
+        "ask": 5364.3,
+        "timestamp": 1764949392492,
+        "raw_data": {
+          "currency": "USEquities",
+          "bid": 5362.3,
+          "ask": 5364.3,
+          "high": 5369.5,
+          "low": 5324.3,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392492
+        }
+      },
+      {
+        "bid": 5362.4,
+        "ask": 5364.4,
+        "timestamp": 1764949397485,
+        "raw_data": {
+          "currency": "USEquities",
+          "bid": 5362.4,
+          "ask": 5364.4,
+          "high": 5369.5,
+          "low": 5324.3,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397485
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "DIS.us",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 105.5,
+        "ask": 105.82,
+        "timestamp": 1764949392503,
+        "raw_data": {
+          "currency": "DIS.us",
+          "bid": 105.5,
+          "ask": 105.82,
+          "high": 106.32,
+          "low": 104.44,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392503
+        }
+      },
+      {
+        "bid": 105.51,
+        "ask": 105.8,
+        "timestamp": 1764949397496,
+        "raw_data": {
+          "currency": "DIS.us",
+          "bid": 105.51,
+          "ask": 105.8,
+          "high": 106.32,
+          "low": 104.44,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397496
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "JPM.us",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 316.92,
+        "ask": 317.61,
+        "timestamp": 1764949392510,
+        "raw_data": {
+          "currency": "JPM.us",
+          "bid": 316.92,
+          "ask": 317.61,
+          "high": 318.77,
+          "low": 314.73,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392510
+        }
+      },
+      {
+        "bid": 316.92,
+        "ask": 317.61,
+        "timestamp": 1764949397503,
+        "raw_data": {
+          "currency": "JPM.us",
+          "bid": 316.92,
+          "ask": 317.61,
+          "high": 318.77,
+          "low": 314.73,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397503
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "XOM.us",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 118.02,
+        "ask": 118.26,
+        "timestamp": 1764949392522,
+        "raw_data": {
+          "currency": "XOM.us",
+          "bid": 118.02,
+          "ask": 118.26,
+          "high": 118.28,
+          "low": 116.69,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392522
+        }
+      },
+      {
+        "bid": 118.02,
+        "ask": 118.26,
+        "timestamp": 1764949397517,
+        "raw_data": {
+          "currency": "XOM.us",
+          "bid": 118.02,
+          "ask": 118.26,
+          "high": 118.28,
+          "low": 116.69,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397517
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "AMZN.us",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 230.76,
+        "ask": 230.99,
+        "timestamp": 1764949392531,
+        "raw_data": {
+          "currency": "AMZN.us",
+          "bid": 230.76,
+          "ask": 230.99,
+          "high": 231.37,
+          "low": 229.03,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392531
+        }
+      },
+      {
+        "bid": 230.73,
+        "ask": 230.96,
+        "timestamp": 1764949397525,
+        "raw_data": {
+          "currency": "AMZN.us",
+          "bid": 230.73,
+          "ask": 230.96,
+          "high": 231.37,
+          "low": 229.03,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397525
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "GOOG.us",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 321.67,
+        "ask": 322.05,
+        "timestamp": 1764949392539,
+        "raw_data": {
+          "currency": "GOOG.us",
+          "bid": 321.67,
+          "ask": 322.05,
+          "high": 324.0,
+          "low": 318.21,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392539
+        }
+      },
+      {
+        "bid": 321.59,
+        "ask": 321.92,
+        "timestamp": 1764949397532,
+        "raw_data": {
+          "currency": "GOOG.us",
+          "bid": 321.59,
+          "ask": 321.92,
+          "high": 324.0,
+          "low": 318.21,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397532
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "MSFT.us",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 481.29,
+        "ask": 482.44,
+        "timestamp": 1764949392548,
+        "raw_data": {
+          "currency": "MSFT.us",
+          "bid": 481.29,
+          "ask": 482.44,
+          "high": 483.96,
+          "low": 479.79,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392548
+        }
+      },
+      {
+        "bid": 481.28,
+        "ask": 482.38,
+        "timestamp": 1764949397543,
+        "raw_data": {
+          "currency": "MSFT.us",
+          "bid": 481.28,
+          "ask": 482.38,
+          "high": 483.96,
+          "low": 479.79,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397543
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "BNP.fr",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 75.71,
+        "ask": 75.96,
+        "timestamp": 1764949392551,
+        "raw_data": {
+          "currency": "BNP.fr",
+          "bid": 75.71,
+          "ask": 75.96,
+          "high": 76.77,
+          "low": 75.55,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392551
+        }
+      },
+      {
+        "bid": 75.67,
+        "ask": 75.91,
+        "timestamp": 1764949397550,
+        "raw_data": {
+          "currency": "BNP.fr",
+          "bid": 75.67,
+          "ask": 75.91,
+          "high": 76.77,
+          "low": 75.55,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397550
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "HSBA.uk",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 1063.9,
+        "ask": 1069.1,
+        "timestamp": 1764949392604,
+        "raw_data": {
+          "currency": "HSBA.uk",
+          "bid": 1063.9,
+          "ask": 1069.1,
+          "high": 1088.31,
+          "low": 1062.89,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392604
+        }
+      },
+      {
+        "bid": 1063.7,
+        "ask": 1068.7,
+        "timestamp": 1764949397623,
+        "raw_data": {
+          "currency": "HSBA.uk",
+          "bid": 1063.7,
+          "ask": 1068.7,
+          "high": 1088.31,
+          "low": 1062.89,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397623
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "BABA.us",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 158.73,
+        "ask": 159.1,
+        "timestamp": 1764949392608,
+        "raw_data": {
+          "currency": "BABA.us",
+          "bid": 158.73,
+          "ask": 159.1,
+          "high": 159.63,
+          "low": 157.4,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392608
+        }
+      },
+      {
+        "bid": 158.8,
+        "ask": 159.1,
+        "timestamp": 1764949397627,
+        "raw_data": {
+          "currency": "BABA.us",
+          "bid": 158.8,
+          "ask": 159.1,
+          "high": 159.63,
+          "low": 157.4,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397627
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "NFLX.us",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 103.2,
+        "ask": 103.41,
+        "timestamp": 1764949392612,
+        "raw_data": {
+          "currency": "NFLX.us",
+          "bid": 103.2,
+          "ask": 103.41,
+          "high": 104.87,
+          "low": 97.65,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392612
+        }
+      },
+      {
+        "bid": 103.17,
+        "ask": 103.31,
+        "timestamp": 1764949397633,
+        "raw_data": {
+          "currency": "NFLX.us",
+          "bid": 103.17,
+          "ask": 103.31,
+          "high": 104.87,
+          "low": 97.65,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397633
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "TSLA.us",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 457.41,
+        "ask": 457.74,
+        "timestamp": 1764949392617,
+        "raw_data": {
+          "currency": "TSLA.us",
+          "bid": 457.41,
+          "ask": 457.74,
+          "high": 458.62,
+          "low": 452.71,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392617
+        }
+      },
+      {
+        "bid": 457.43,
+        "ask": 457.72,
+        "timestamp": 1764949397639,
+        "raw_data": {
+          "currency": "TSLA.us",
+          "bid": 457.43,
+          "ask": 457.72,
+          "high": 458.62,
+          "low": 452.71,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397639
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "NVDA.us",
+    "price_count": 12,
+    "sample_prices": [
+      {
+        "bid": 182.47,
+        "ask": 182.81,
+        "timestamp": 1764949392642,
+        "raw_data": {
+          "currency": "NVDA.us",
+          "bid": 182.47,
+          "ask": 182.81,
+          "high": 184.82,
+          "low": 180.74,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392642
+        }
+      },
+      {
+        "bid": 182.48,
+        "ask": 182.81,
+        "timestamp": 1764949397699,
+        "raw_data": {
+          "currency": "NVDA.us",
+          "bid": 182.48,
+          "ask": 182.81,
+          "high": 184.82,
+          "low": 180.74,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397699
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "ESP35",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 16735.23,
+        "ask": 16743.23,
+        "timestamp": 1764949392313,
+        "raw_data": {
+          "currency": "ESP35",
+          "bid": 16735.23,
+          "ask": 16743.23,
+          "high": 16857.22,
+          "low": 16732.35,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392313
+        }
+      },
+      {
+        "bid": 16735.23,
+        "ask": 16743.23,
+        "timestamp": 1764949397310,
+        "raw_data": {
+          "currency": "ESP35",
+          "bid": 16735.23,
+          "ask": 16743.23,
+          "high": 16857.22,
+          "low": 16732.35,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397310
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "HKG33",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 26149.06,
+        "ask": 26158.06,
+        "timestamp": 1764949392325,
+        "raw_data": {
+          "currency": "HKG33",
+          "bid": 26149.06,
+          "ask": 26158.06,
+          "high": 26166.05,
+          "low": 25767.56,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392325
+        }
+      },
+      {
+        "bid": 26149.07,
+        "ask": 26158.07,
+        "timestamp": 1764949397321,
+        "raw_data": {
+          "currency": "HKG33",
+          "bid": 26149.07,
+          "ask": 26158.07,
+          "high": 26166.05,
+          "low": 25767.56,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397321
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "JPN225",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 50745.31,
+        "ask": 50755.31,
+        "timestamp": 1764949392329,
+        "raw_data": {
+          "currency": "JPN225",
+          "bid": 50745.31,
+          "ask": 50755.31,
+          "high": 50857.81,
+          "low": 50227.8,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392329
+        }
+      },
+      {
+        "bid": 50742.8,
+        "ask": 50752.8,
+        "timestamp": 1764949402282,
+        "raw_data": {
+          "currency": "JPN225",
+          "bid": 50742.8,
+          "ask": 50752.8,
+          "high": 50857.81,
+          "low": 50227.8,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949402282
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "SOYF",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 1108.37,
+        "ask": 1109.63,
+        "timestamp": 1764949392386,
+        "raw_data": {
+          "currency": "SOYF",
+          "bid": 1108.37,
+          "ask": 1109.63,
+          "high": 1121.39,
+          "low": 1107.88,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392386
+        }
+      },
+      {
+        "bid": 1108.51,
+        "ask": 1109.77,
+        "timestamp": 1764949397373,
+        "raw_data": {
+          "currency": "SOYF",
+          "bid": 1108.51,
+          "ask": 1109.77,
+          "high": 1121.39,
+          "low": 1107.88,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397373
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "Bund",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 127.856,
+        "ask": 127.912,
+        "timestamp": 1764949392401,
+        "raw_data": {
+          "currency": "Bund",
+          "bid": 127.856,
+          "ask": 127.912,
+          "high": 128.159,
+          "low": 127.846,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392401
+        }
+      },
+      {
+        "bid": 127.857,
+        "ask": 127.913,
+        "timestamp": 1764949397396,
+        "raw_data": {
+          "currency": "Bund",
+          "bid": 127.857,
+          "ask": 127.913,
+          "high": 128.159,
+          "low": 127.846,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397396
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "CryptoMajor",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 238.795,
+        "ask": 240.795,
+        "timestamp": 1764949392458,
+        "raw_data": {
+          "currency": "CryptoMajor",
+          "bid": 238.795,
+          "ask": 240.795,
+          "high": 245.1,
+          "low": 236.08,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392458
+        }
+      },
+      {
+        "bid": 238.765,
+        "ask": 240.765,
+        "timestamp": 1764949397433,
+        "raw_data": {
+          "currency": "CryptoMajor",
+          "bid": 238.765,
+          "ask": 240.765,
+          "high": 245.1,
+          "low": 236.08,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397433
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "BIOTECH",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 4193.4,
+        "ask": 4198.15,
+        "timestamp": 1764949392473,
+        "raw_data": {
+          "currency": "BIOTECH",
+          "bid": 4193.4,
+          "ask": 4198.15,
+          "high": 4232.8,
+          "low": 4179.7,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392473
+        }
+      },
+      {
+        "bid": 4193.52,
+        "ask": 4198.2,
+        "timestamp": 1764949397467,
+        "raw_data": {
+          "currency": "BIOTECH",
+          "bid": 4193.52,
+          "ask": 4198.2,
+          "high": 4232.8,
+          "low": 4179.7,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397467
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "BAC.us",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 54.25,
+        "ask": 54.38,
+        "timestamp": 1764949392499,
+        "raw_data": {
+          "currency": "BAC.us",
+          "bid": 54.25,
+          "ask": 54.38,
+          "high": 54.9,
+          "low": 53.68,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392499
+        }
+      },
+      {
+        "bid": 54.25,
+        "ask": 54.38,
+        "timestamp": 1764949397492,
+        "raw_data": {
+          "currency": "BAC.us",
+          "bid": 54.25,
+          "ask": 54.38,
+          "high": 54.9,
+          "low": 53.68,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397492
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "AAPL.us",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 280.13,
+        "ask": 280.46,
+        "timestamp": 1764949392526,
+        "raw_data": {
+          "currency": "AAPL.us",
+          "bid": 280.13,
+          "ask": 280.46,
+          "high": 281.26,
+          "low": 279.13,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392526
+        }
+      },
+      {
+        "bid": 280.17,
+        "ask": 280.47,
+        "timestamp": 1764949397521,
+        "raw_data": {
+          "currency": "AAPL.us",
+          "bid": 280.17,
+          "ask": 280.47,
+          "high": 281.26,
+          "low": 279.13,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397521
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "ADS.de",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 163.99,
+        "ask": 164.46,
+        "timestamp": 1764949392575,
+        "raw_data": {
+          "currency": "ADS.de",
+          "bid": 163.99,
+          "ask": 164.46,
+          "high": 166.97,
+          "low": 161.42,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392575
+        }
+      },
+      {
+        "bid": 163.99,
+        "ask": 164.46,
+        "timestamp": 1764949397570,
+        "raw_data": {
+          "currency": "ADS.de",
+          "bid": 163.99,
+          "ask": 164.46,
+          "high": 166.97,
+          "low": 161.42,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397570
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "ALV.de",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 367.65,
+        "ask": 368.77,
+        "timestamp": 1764949392579,
+        "raw_data": {
+          "currency": "ALV.de",
+          "bid": 367.65,
+          "ask": 368.77,
+          "high": 370.17,
+          "low": 364.93,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392579
+        }
+      },
+      {
+        "bid": 367.73,
+        "ask": 368.75,
+        "timestamp": 1764949397576,
+        "raw_data": {
+          "currency": "ALV.de",
+          "bid": 367.73,
+          "ask": 368.75,
+          "high": 370.17,
+          "low": 364.93,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397576
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "GLEN.uk",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 379.86,
+        "ask": 381.61,
+        "timestamp": 1764949392621,
+        "raw_data": {
+          "currency": "GLEN.uk",
+          "bid": 379.86,
+          "ask": 381.61,
+          "high": 392.41,
+          "low": 377.09,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392621
+        }
+      },
+      {
+        "bid": 379.75,
+        "ask": 381.6,
+        "timestamp": 1764949397644,
+        "raw_data": {
+          "currency": "GLEN.uk",
+          "bid": 379.75,
+          "ask": 381.6,
+          "high": 392.41,
+          "low": 377.09,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397644
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "BYND.us",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 1.2,
+        "ask": 1.33,
+        "timestamp": 1764949392625,
+        "raw_data": {
+          "currency": "BYND.us",
+          "bid": 1.2,
+          "ask": 1.33,
+          "high": 1.41,
+          "low": 1.15,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392625
+        }
+      },
+      {
+        "bid": 1.2,
+        "ask": 1.33,
+        "timestamp": 1764949397651,
+        "raw_data": {
+          "currency": "BYND.us",
+          "bid": 1.2,
+          "ask": 1.33,
+          "high": 1.41,
+          "low": 1.15,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397651
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "UBER.us",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 92.3,
+        "ask": 92.58,
+        "timestamp": 1764949392629,
+        "raw_data": {
+          "currency": "UBER.us",
+          "bid": 92.3,
+          "ask": 92.58,
+          "high": 92.62,
+          "low": 90.01,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392629
+        }
+      },
+      {
+        "bid": 92.3,
+        "ask": 92.58,
+        "timestamp": 1764949397689,
+        "raw_data": {
+          "currency": "UBER.us",
+          "bid": 92.3,
+          "ask": 92.58,
+          "high": 92.62,
+          "low": 90.01,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397689
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "BARC.uk",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 436.05,
+        "ask": 438.1,
+        "timestamp": 1764949397611,
+        "raw_data": {
+          "currency": "BARC.uk",
+          "bid": 436.05,
+          "ask": 438.1,
+          "high": 445.06,
+          "low": 435.54,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397611
+        }
+      },
+      {
+        "bid": 435.7,
+        "ask": 437.75,
+        "timestamp": 1764949402557,
+        "raw_data": {
+          "currency": "BARC.uk",
+          "bid": 435.7,
+          "ask": 437.75,
+          "high": 445.06,
+          "low": 435.54,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949402557
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "COFFEE_C",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 375.75,
+        "ask": 376,
+        "timestamp": 1764949398458,
+        "raw_data": {
+          "currency": "COFFEE_C",
+          "bid": 375.75,
+          "ask": 376,
+          "high": 378.2,
+          "low": 373.15,
+          "open": 376.15,
+          "close": 375.75,
+          "timestamp": 1764949398458
+        }
+      },
+      {
+        "bid": 375.85,
+        "ask": 376.15,
+        "timestamp": 1764949399111,
+        "raw_data": {
+          "currency": "COFFEE_C",
+          "bid": 375.85,
+          "ask": 376.15,
+          "high": 378.2,
+          "low": 373.15,
+          "open": 376.15,
+          "close": 375.85,
+          "timestamp": 1764949399111
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#MASTERCARD",
+    "price_count": 11,
+    "sample_prices": [
+      {
+        "bid": 548.66,
+        "ask": 549.27,
+        "timestamp": 1764949405052,
+        "raw_data": {
+          "currency": "#MASTERCARD",
+          "bid": 548.66,
+          "ask": 549.27,
+          "high": 548.86,
+          "low": 540.78,
+          "open": 541.4,
+          "close": 548.66,
+          "timestamp": 1764949405052
+        }
+      },
+      {
+        "bid": 548.66,
+        "ask": 549.43,
+        "timestamp": 1764949409578,
+        "raw_data": {
+          "currency": "#MASTERCARD",
+          "bid": 548.66,
+          "ask": 549.43,
+          "high": 548.86,
+          "low": 540.78,
+          "open": 541.4,
+          "close": 548.66,
+          "timestamp": 1764949409578
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "AUS200",
+    "price_count": 10,
+    "sample_prices": [
+      {
+        "bid": 8634.67,
+        "ask": 8638.47,
+        "timestamp": 1764949392309,
+        "raw_data": {
+          "currency": "AUS200",
+          "bid": 8634.67,
+          "ask": 8638.47,
+          "high": 8642.47,
+          "low": 8592.56,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392309
+        }
+      },
+      {
+        "bid": 8634.67,
+        "ask": 8638.47,
+        "timestamp": 1764949397305,
+        "raw_data": {
+          "currency": "AUS200",
+          "bid": 8634.67,
+          "ask": 8638.47,
+          "high": 8642.47,
+          "low": 8592.56,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397305
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "Copper",
+    "price_count": 10,
+    "sample_prices": [
+      {
+        "bid": 5.4721,
+        "ask": 5.4763,
+        "timestamp": 1764949392355,
+        "raw_data": {
+          "currency": "Copper",
+          "bid": 5.4721,
+          "ask": 5.4763,
+          "high": 5.492,
+          "low": 5.3433,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392355
+        }
+      },
+      {
+        "bid": 5.4729,
+        "ask": 5.4771,
+        "timestamp": 1764949397343,
+        "raw_data": {
+          "currency": "Copper",
+          "bid": 5.4729,
+          "ask": 5.4771,
+          "high": 5.492,
+          "low": 5.3433,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397343
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "UKOil",
+    "price_count": 10,
+    "sample_prices": [
+      {
+        "bid": 63.906,
+        "ask": 63.966,
+        "timestamp": 1764949392383,
+        "raw_data": {
+          "currency": "UKOil",
+          "bid": 63.906,
+          "ask": 63.966,
+          "high": 64.116,
+          "low": 63.034,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392383
+        }
+      },
+      {
+        "bid": 63.9,
+        "ask": 63.96,
+        "timestamp": 1764949397369,
+        "raw_data": {
+          "currency": "UKOil",
+          "bid": 63.9,
+          "ask": 63.96,
+          "high": 64.116,
+          "low": 63.034,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397369
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#PG",
+    "price_count": 10,
+    "sample_prices": [
+      {
+        "bid": 145,
+        "ask": 145.22,
+        "timestamp": 1764949392444,
+        "raw_data": {
+          "currency": "#PG",
+          "bid": 145,
+          "ask": 145.22,
+          "high": 145.35,
+          "low": 144.4,
+          "open": 145,
+          "close": 145,
+          "timestamp": 1764949392444
+        }
+      },
+      {
+        "bid": 145,
+        "ask": 145.21,
+        "timestamp": 1764949407732,
+        "raw_data": {
+          "currency": "#PG",
+          "bid": 145,
+          "ask": 145.21,
+          "high": 145.35,
+          "low": 144.4,
+          "open": 145,
+          "close": 145,
+          "timestamp": 1764949407732
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "SAP.de",
+    "price_count": 10,
+    "sample_prices": [
+      {
+        "bid": 213.15,
+        "ask": 213.92,
+        "timestamp": 1764949392593,
+        "raw_data": {
+          "currency": "SAP.de",
+          "bid": 213.15,
+          "ask": 213.92,
+          "high": 215.17,
+          "low": 209.78,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392593
+        }
+      },
+      {
+        "bid": 213.2,
+        "ask": 213.97,
+        "timestamp": 1764949397605,
+        "raw_data": {
+          "currency": "SAP.de",
+          "bid": 213.2,
+          "ask": 213.97,
+          "high": 215.17,
+          "low": 209.78,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397605
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "BATS.uk",
+    "price_count": 10,
+    "sample_prices": [
+      {
+        "bid": 4256.5,
+        "ask": 4276.5,
+        "timestamp": 1764949392601,
+        "raw_data": {
+          "currency": "BATS.uk",
+          "bid": 4256.5,
+          "ask": 4276.5,
+          "high": 4394.51,
+          "low": 4218.51,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392601
+        }
+      },
+      {
+        "bid": 4256.51,
+        "ask": 4277.51,
+        "timestamp": 1764949397618,
+        "raw_data": {
+          "currency": "BATS.uk",
+          "bid": 4256.51,
+          "ask": 4277.51,
+          "high": 4394.51,
+          "low": 4218.51,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397618
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "CHN50",
+    "price_count": 9,
+    "sample_prices": [
+      {
+        "bid": 15255.4,
+        "ask": 15266.4,
+        "timestamp": 1764949392359,
+        "raw_data": {
+          "currency": "CHN50",
+          "bid": 15255.4,
+          "ask": 15266.4,
+          "high": 15282.4,
+          "low": 15068.9,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392359
+        }
+      },
+      {
+        "bid": 15255.4,
+        "ask": 15266.4,
+        "timestamp": 1764949397347,
+        "raw_data": {
+          "currency": "CHN50",
+          "bid": 15255.4,
+          "ask": 15266.4,
+          "high": 15282.4,
+          "low": 15068.9,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397347
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "BA.us",
+    "price_count": 9,
+    "sample_prices": [
+      {
+        "bid": 202.03,
+        "ask": 202.45,
+        "timestamp": 1764949392495,
+        "raw_data": {
+          "currency": "BA.us",
+          "bid": 202.03,
+          "ask": 202.45,
+          "high": 202.92,
+          "low": 200.39,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392495
+        }
+      },
+      {
+        "bid": 202.01,
+        "ask": 202.47,
+        "timestamp": 1764949397489,
+        "raw_data": {
+          "currency": "BA.us",
+          "bid": 202.01,
+          "ask": 202.47,
+          "high": 202.92,
+          "low": 200.39,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397489
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "T.us",
+    "price_count": 9,
+    "sample_prices": [
+      {
+        "bid": 25.45,
+        "ask": 25.58,
+        "timestamp": 1764949392517,
+        "raw_data": {
+          "currency": "T.us",
+          "bid": 25.45,
+          "ask": 25.58,
+          "high": 25.62,
+          "low": 25.21,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392517
+        }
+      },
+      {
+        "bid": 25.46,
+        "ask": 25.6,
+        "timestamp": 1764949397509,
+        "raw_data": {
+          "currency": "T.us",
+          "bid": 25.46,
+          "ask": 25.6,
+          "high": 25.62,
+          "low": 25.21,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397509
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "INTC.us",
+    "price_count": 9,
+    "sample_prices": [
+      {
+        "bid": 42.12,
+        "ask": 42.25,
+        "timestamp": 1764949392543,
+        "raw_data": {
+          "currency": "INTC.us",
+          "bid": 42.12,
+          "ask": 42.25,
+          "high": 42.9,
+          "low": 40.46,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392543
+        }
+      },
+      {
+        "bid": 42.12,
+        "ask": 42.25,
+        "timestamp": 1764949397535,
+        "raw_data": {
+          "currency": "INTC.us",
+          "bid": 42.12,
+          "ask": 42.25,
+          "high": 42.9,
+          "low": 40.46,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397535
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "SAN.fr",
+    "price_count": 9,
+    "sample_prices": [
+      {
+        "bid": 84.97,
+        "ask": 85.2,
+        "timestamp": 1764949392571,
+        "raw_data": {
+          "currency": "SAN.fr",
+          "bid": 84.97,
+          "ask": 85.2,
+          "high": 86.0,
+          "low": 84.05,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392571
+        }
+      },
+      {
+        "bid": 84.95,
+        "ask": 85.2,
+        "timestamp": 1764949397564,
+        "raw_data": {
+          "currency": "SAN.fr",
+          "bid": 84.95,
+          "ask": 85.2,
+          "high": 86.0,
+          "low": 84.05,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397564
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "DBK.de",
+    "price_count": 9,
+    "sample_prices": [
+      {
+        "bid": 31.08,
+        "ask": 31.23,
+        "timestamp": 1764949392586,
+        "raw_data": {
+          "currency": "DBK.de",
+          "bid": 31.08,
+          "ask": 31.23,
+          "high": 31.46,
+          "low": 30.93,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392586
+        }
+      },
+      {
+        "bid": 31.08,
+        "ask": 31.225,
+        "timestamp": 1764949397593,
+        "raw_data": {
+          "currency": "DBK.de",
+          "bid": 31.08,
+          "ask": 31.225,
+          "high": 31.46,
+          "low": 30.93,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397593
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "_BAYER",
+    "price_count": 9,
+    "sample_prices": [
+      {
+        "bid": 33.315,
+        "ask": 33.37,
+        "timestamp": 1764949392645,
+        "raw_data": {
+          "currency": "_BAYER",
+          "bid": 33.315,
+          "ask": 33.37,
+          "high": 33.895,
+          "low": 33.23,
+          "open": 33.645,
+          "close": 33.315,
+          "timestamp": 1764949392645
+        }
+      },
+      {
+        "bid": 33.32,
+        "ask": 33.375,
+        "timestamp": 1764949394535,
+        "raw_data": {
+          "currency": "_BAYER",
+          "bid": 33.32,
+          "ask": 33.375,
+          "high": 33.895,
+          "low": 33.23,
+          "open": 33.645,
+          "close": 33.32,
+          "timestamp": 1764949394535
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#VISA",
+    "price_count": 9,
+    "sample_prices": [
+      {
+        "bid": 331.44,
+        "ask": 331.74,
+        "timestamp": 1764949392980,
+        "raw_data": {
+          "currency": "#VISA",
+          "bid": 331.44,
+          "ask": 331.74,
+          "high": 332.09,
+          "low": 326.3,
+          "open": 326.44,
+          "close": 331.44,
+          "timestamp": 1764949392980
+        }
+      },
+      {
+        "bid": 331.39,
+        "ask": 331.74,
+        "timestamp": 1764949393932,
+        "raw_data": {
+          "currency": "#VISA",
+          "bid": 331.39,
+          "ask": 331.74,
+          "high": 332.09,
+          "low": 326.3,
+          "open": 326.44,
+          "close": 331.39,
+          "timestamp": 1764949393932
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#GM",
+    "price_count": 9,
+    "sample_prices": [
+      {
+        "bid": 76.61,
+        "ask": 76.68,
+        "timestamp": 1764949398584,
+        "raw_data": {
+          "currency": "#GM",
+          "bid": 76.61,
+          "ask": 76.68,
+          "high": 76.7,
+          "low": 74.93,
+          "open": 75.07,
+          "close": 76.61,
+          "timestamp": 1764949398584
+        }
+      },
+      {
+        "bid": 76.62,
+        "ask": 76.69,
+        "timestamp": 1764949399731,
+        "raw_data": {
+          "currency": "#GM",
+          "bid": 76.62,
+          "ask": 76.69,
+          "high": 76.7,
+          "low": 74.93,
+          "open": 75.07,
+          "close": 76.62,
+          "timestamp": 1764949399731
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "COCOA",
+    "price_count": 9,
+    "sample_prices": [
+      {
+        "bid": 5630,
+        "ask": 5640,
+        "timestamp": 1764949399371,
+        "raw_data": {
+          "currency": "COCOA",
+          "bid": 5630,
+          "ask": 5640,
+          "high": 5641,
+          "low": 5449,
+          "open": 5496,
+          "close": 5630,
+          "timestamp": 1764949399371
+        }
+      },
+      {
+        "bid": 5632,
+        "ask": 5640,
+        "timestamp": 1764949417465,
+        "raw_data": {
+          "currency": "COCOA",
+          "bid": 5632,
+          "ask": 5640,
+          "high": 5641,
+          "low": 5449,
+          "open": 5496,
+          "close": 5632,
+          "timestamp": 1764949417465
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "COTTON#2",
+    "price_count": 9,
+    "sample_prices": [
+      {
+        "bid": 63.82,
+        "ask": 63.94,
+        "timestamp": 1764949399966,
+        "raw_data": {
+          "currency": "COTTON#2",
+          "bid": 63.82,
+          "ask": 63.94,
+          "high": 64.36,
+          "low": 63.78,
+          "open": 63.97,
+          "close": 63.82,
+          "timestamp": 1764949399966
+        }
+      },
+      {
+        "bid": 63.83,
+        "ask": 63.95,
+        "timestamp": 1764949402843,
+        "raw_data": {
+          "currency": "COTTON#2",
+          "bid": 63.83,
+          "ask": 63.95,
+          "high": 64.36,
+          "low": 63.78,
+          "open": 63.97,
+          "close": 63.83,
+          "timestamp": 1764949402843
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "_TESCO.UK",
+    "price_count": 8,
+    "sample_prices": [
+      {
+        "bid": 453.88,
+        "ask": 454.42,
+        "timestamp": 1764949390895,
+        "raw_data": {
+          "currency": "_TESCO.UK",
+          "bid": 453.88,
+          "ask": 454.42,
+          "high": 457.78,
+          "low": 453.78,
+          "open": 455.58,
+          "close": 453.88,
+          "timestamp": 1764949390895
+        }
+      },
+      {
+        "bid": 453.38,
+        "ask": 454.02,
+        "timestamp": 1764949400484,
+        "raw_data": {
+          "currency": "_TESCO.UK",
+          "bid": 453.38,
+          "ask": 454.02,
+          "high": 457.78,
+          "low": 453.38,
+          "open": 455.58,
+          "close": 453.38,
+          "timestamp": 1764949400484
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#DISNEY",
+    "price_count": 8,
+    "sample_prices": [
+      {
+        "bid": 105.55,
+        "ask": 105.76,
+        "timestamp": 1764949392177,
+        "raw_data": {
+          "currency": "#DISNEY",
+          "bid": 105.55,
+          "ask": 105.76,
+          "high": 106.07,
+          "low": 104.48,
+          "open": 104.81,
+          "close": 105.55,
+          "timestamp": 1764949392177
+        }
+      },
+      {
+        "bid": 105.55,
+        "ask": 105.75,
+        "timestamp": 1764949394670,
+        "raw_data": {
+          "currency": "#DISNEY",
+          "bid": 105.55,
+          "ask": 105.75,
+          "high": 106.07,
+          "low": 104.48,
+          "open": 104.81,
+          "close": 105.55,
+          "timestamp": 1764949394670
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EUSTX50",
+    "price_count": 8,
+    "sample_prices": [
+      {
+        "bid": 5741.44,
+        "ask": 5743.34,
+        "timestamp": 1764949392363,
+        "raw_data": {
+          "currency": "EUSTX50",
+          "bid": 5741.44,
+          "ask": 5743.34,
+          "high": 5751.86,
+          "low": 5721.72,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392363
+        }
+      },
+      {
+        "bid": 5741.44,
+        "ask": 5743.34,
+        "timestamp": 1764949397351,
+        "raw_data": {
+          "currency": "EUSTX50",
+          "bid": 5741.44,
+          "ask": 5743.34,
+          "high": 5751.86,
+          "low": 5721.72,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397351
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "DOGEUSD",
+    "price_count": 8,
+    "sample_prices": [
+      {
+        "bid": 0.143,
+        "ask": 0.1436,
+        "timestamp": 1764949395289,
+        "raw_data": {
+          "currency": "DOGEUSD",
+          "bid": 0.143,
+          "ask": 0.1436,
+          "high": 0.1481,
+          "low": 0.1416,
+          "open": 0.1472,
+          "close": 0.143,
+          "timestamp": 1764949395289
+        }
+      },
+      {
+        "bid": 0.1431,
+        "ask": 0.1436,
+        "timestamp": 1764949411294,
+        "raw_data": {
+          "currency": "DOGEUSD",
+          "bid": 0.1431,
+          "ask": 0.1436,
+          "high": 0.1481,
+          "low": 0.1416,
+          "open": 0.1472,
+          "close": 0.1431,
+          "timestamp": 1764949411294
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EURHUF",
+    "price_count": 8,
+    "sample_prices": [
+      {
+        "bid": 381.38,
+        "ask": 381.61,
+        "timestamp": 1764949398267,
+        "raw_data": {
+          "currency": "EURHUF",
+          "bid": 381.38,
+          "ask": 381.61,
+          "high": 382.92,
+          "low": 381.28,
+          "open": 382.73,
+          "close": 381.38,
+          "timestamp": 1764949398267
+        }
+      },
+      {
+        "bid": 381.38,
+        "ask": 381.61,
+        "timestamp": 1764949409194,
+        "raw_data": {
+          "currency": "EURHUF",
+          "bid": 381.38,
+          "ask": 381.61,
+          "high": 382.92,
+          "low": 381.28,
+          "open": 382.73,
+          "close": 381.38,
+          "timestamp": 1764949409194
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#NIKE",
+    "price_count": 7,
+    "sample_prices": [
+      {
+        "bid": 65.66,
+        "ask": 65.83,
+        "timestamp": 1764949390158,
+        "raw_data": {
+          "currency": "#NIKE",
+          "bid": 65.66,
+          "ask": 65.83,
+          "high": 65.99,
+          "low": 64.8,
+          "open": 65.52,
+          "close": 65.66,
+          "timestamp": 1764949390158
+        }
+      },
+      {
+        "bid": 65.66,
+        "ask": 65.83,
+        "timestamp": 1764949402149,
+        "raw_data": {
+          "currency": "#NIKE",
+          "bid": 65.66,
+          "ask": 65.83,
+          "high": 65.99,
+          "low": 64.8,
+          "open": 65.52,
+          "close": 65.66,
+          "timestamp": 1764949402149
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#MCDONALDS",
+    "price_count": 7,
+    "sample_prices": [
+      {
+        "bid": 309.44,
+        "ask": 310.07,
+        "timestamp": 1764949390526,
+        "raw_data": {
+          "currency": "#MCDONALDS",
+          "bid": 309.44,
+          "ask": 310.07,
+          "high": 311.23,
+          "low": 307.68,
+          "open": 307.68,
+          "close": 309.44,
+          "timestamp": 1764949390526
+        }
+      },
+      {
+        "bid": 309.47,
+        "ask": 310.07,
+        "timestamp": 1764949407086,
+        "raw_data": {
+          "currency": "#MCDONALDS",
+          "bid": 309.47,
+          "ask": 310.07,
+          "high": 311.23,
+          "low": 307.68,
+          "open": 307.68,
+          "close": 309.47,
+          "timestamp": 1764949407086
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#IBM",
+    "price_count": 7,
+    "sample_prices": [
+      {
+        "bid": 309.43,
+        "ask": 309.84,
+        "timestamp": 1764949391957,
+        "raw_data": {
+          "currency": "#IBM",
+          "bid": 309.43,
+          "ask": 309.84,
+          "high": 311.67,
+          "low": 307.92,
+          "open": 307.92,
+          "close": 309.43,
+          "timestamp": 1764949391957
+        }
+      },
+      {
+        "bid": 309.54,
+        "ask": 309.84,
+        "timestamp": 1764949393113,
+        "raw_data": {
+          "currency": "#IBM",
+          "bid": 309.54,
+          "ask": 309.84,
+          "high": 311.67,
+          "low": 307.92,
+          "open": 307.92,
+          "close": 309.54,
+          "timestamp": 1764949393113
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "LHA.de",
+    "price_count": 7,
+    "sample_prices": [
+      {
+        "bid": 8.16,
+        "ask": 8.29,
+        "timestamp": 1764949392589,
+        "raw_data": {
+          "currency": "LHA.de",
+          "bid": 8.16,
+          "ask": 8.29,
+          "high": 8.4,
+          "low": 8.05,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392589
+        }
+      },
+      {
+        "bid": 8.16,
+        "ask": 8.29,
+        "timestamp": 1764949397599,
+        "raw_data": {
+          "currency": "LHA.de",
+          "bid": 8.16,
+          "ask": 8.29,
+          "high": 8.4,
+          "low": 8.05,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397599
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDCLP",
+    "price_count": 7,
+    "sample_prices": [
+      {
+        "bid": 919.26,
+        "ask": 919.66,
+        "timestamp": 1764949392610,
+        "raw_data": {
+          "currency": "USDCLP",
+          "bid": 919.26,
+          "ask": 919.66,
+          "high": 921.55,
+          "low": 916.1,
+          "open": 917.15,
+          "close": 919.26,
+          "timestamp": 1764949392610
+        }
+      },
+      {
+        "bid": 919.29,
+        "ask": 919.75,
+        "timestamp": 1764949396584,
+        "raw_data": {
+          "currency": "USDCLP",
+          "bid": 919.29,
+          "ask": 919.75,
+          "high": 921.55,
+          "low": 916.1,
+          "open": 917.15,
+          "close": 919.29,
+          "timestamp": 1764949396584
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "JD.us",
+    "price_count": 7,
+    "sample_prices": [
+      {
+        "bid": 29.98,
+        "ask": 30.11,
+        "timestamp": 1764949392638,
+        "raw_data": {
+          "currency": "JD.us",
+          "bid": 29.98,
+          "ask": 30.11,
+          "high": 30.15,
+          "low": 29.71,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392638
+        }
+      },
+      {
+        "bid": 29.98,
+        "ask": 30.11,
+        "timestamp": 1764949397696,
+        "raw_data": {
+          "currency": "JD.us",
+          "bid": 29.98,
+          "ask": 30.11,
+          "high": 30.15,
+          "low": 29.71,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397696
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "ZM.us",
+    "price_count": 7,
+    "sample_prices": [
+      {
+        "bid": 88.01,
+        "ask": 88.52,
+        "timestamp": 1764949417521,
+        "raw_data": {
+          "currency": "ZM.us",
+          "bid": 88.01,
+          "ask": 88.52,
+          "high": 88.52,
+          "low": 85.94,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949417521
+        }
+      },
+      {
+        "bid": 88.01,
+        "ask": 88.38,
+        "timestamp": 1764949422524,
+        "raw_data": {
+          "currency": "ZM.us",
+          "bid": 88.01,
+          "ask": 88.38,
+          "high": 88.52,
+          "low": 85.94,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949422524
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "CANNABIS",
+    "price_count": 6,
+    "sample_prices": [
+      {
+        "bid": 1506.51,
+        "ask": 1513.68,
+        "timestamp": 1764949392477,
+        "raw_data": {
+          "currency": "CANNABIS",
+          "bid": 1506.51,
+          "ask": 1513.68,
+          "high": 1514.07,
+          "low": 1477.02,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392477
+        }
+      },
+      {
+        "bid": 1506.51,
+        "ask": 1513.68,
+        "timestamp": 1764949397470,
+        "raw_data": {
+          "currency": "CANNABIS",
+          "bid": 1506.51,
+          "ask": 1513.68,
+          "high": 1514.07,
+          "low": 1477.02,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949397470
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EURPLN",
+    "price_count": 6,
+    "sample_prices": [
+      {
+        "bid": 4.2288,
+        "ask": 4.2313,
+        "timestamp": 1764949393460,
+        "raw_data": {
+          "currency": "EURPLN",
+          "bid": 4.2288,
+          "ask": 4.2313,
+          "high": 4.2331,
+          "low": 4.2255,
+          "open": 4.2318,
+          "close": 4.2288,
+          "timestamp": 1764949393460
+        }
+      },
+      {
+        "bid": 4.2289,
+        "ask": 4.2314,
+        "timestamp": 1764949393812,
+        "raw_data": {
+          "currency": "EURPLN",
+          "bid": 4.2289,
+          "ask": 4.2314,
+          "high": 4.2331,
+          "low": 4.2255,
+          "open": 4.2318,
+          "close": 4.2289,
+          "timestamp": 1764949393812
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EUROPE_50",
+    "price_count": 6,
+    "sample_prices": [
+      {
+        "bid": 5746,
+        "ask": 5748,
+        "timestamp": 1764949393623,
+        "raw_data": {
+          "currency": "EUROPE_50",
+          "bid": 5746,
+          "ask": 5748,
+          "high": 5755,
+          "low": 5725,
+          "open": 5728,
+          "close": 5746,
+          "timestamp": 1764949393623
+        }
+      },
+      {
+        "bid": 5746,
+        "ask": 5748,
+        "timestamp": 1764949395616,
+        "raw_data": {
+          "currency": "EUROPE_50",
+          "bid": 5746,
+          "ask": 5748,
+          "high": 5755,
+          "low": 5725,
+          "open": 5728,
+          "close": 5746,
+          "timestamp": 1764949395616
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "_RIO.UK",
+    "price_count": 6,
+    "sample_prices": [
+      {
+        "bid": 5516.74,
+        "ask": 5526.26,
+        "timestamp": 1764949400818,
+        "raw_data": {
+          "currency": "_RIO.UK",
+          "bid": 5516.74,
+          "ask": 5526.26,
+          "high": 5566.74,
+          "low": 5465.74,
+          "open": 5540.74,
+          "close": 5516.74,
+          "timestamp": 1764949400818
+        }
+      },
+      {
+        "bid": 5515.74,
+        "ask": 5526.26,
+        "timestamp": 1764949405537,
+        "raw_data": {
+          "currency": "_RIO.UK",
+          "bid": 5515.74,
+          "ask": 5526.26,
+          "high": 5566.74,
+          "low": 5465.74,
+          "open": 5540.74,
+          "close": 5515.74,
+          "timestamp": 1764949405537
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "CORNF",
+    "price_count": 6,
+    "sample_prices": [
+      {
+        "bid": 443.55,
+        "ask": 444.71,
+        "timestamp": 1764949407452,
+        "raw_data": {
+          "currency": "CORNF",
+          "bid": 443.55,
+          "ask": 444.71,
+          "high": 448.45,
+          "low": 443.55,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949407452
+        }
+      },
+      {
+        "bid": 443.55,
+        "ask": 444.71,
+        "timestamp": 1764949412363,
+        "raw_data": {
+          "currency": "CORNF",
+          "bid": 443.55,
+          "ask": 444.71,
+          "high": 448.45,
+          "low": 443.55,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949412363
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "VOLX",
+    "price_count": 5,
+    "sample_prices": [
+      {
+        "bid": 17.37,
+        "ask": 17.41,
+        "timestamp": 1764949402318,
+        "raw_data": {
+          "currency": "VOLX",
+          "bid": 17.37,
+          "ask": 17.41,
+          "high": 17.665,
+          "low": 17.325,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949402318
+        }
+      },
+      {
+        "bid": 17.385,
+        "ask": 17.415,
+        "timestamp": 1764949417241,
+        "raw_data": {
+          "currency": "VOLX",
+          "bid": 17.385,
+          "ask": 17.415,
+          "high": 17.665,
+          "low": 17.325,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949417241
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "_VK.FR",
+    "price_count": 5,
+    "sample_prices": [
+      {
+        "bid": 15.828,
+        "ask": 15.862,
+        "timestamp": 1764949413363,
+        "raw_data": {
+          "currency": "_VK.FR",
+          "bid": 15.828,
+          "ask": 15.862,
+          "high": 15.948,
+          "low": 15.778,
+          "open": 15.883,
+          "close": 15.828,
+          "timestamp": 1764949413363
+        }
+      },
+      {
+        "bid": 15.828,
+        "ask": 15.862,
+        "timestamp": 1764949423588,
+        "raw_data": {
+          "currency": "_VK.FR",
+          "bid": 15.828,
+          "ask": 15.862,
+          "high": 15.948,
+          "low": 15.778,
+          "open": 15.883,
+          "close": 15.828,
+          "timestamp": 1764949423588
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "WHEATF",
+    "price_count": 5,
+    "sample_prices": [
+      {
+        "bid": 535.58,
+        "ask": 536.68,
+        "timestamp": 1764949422298,
+        "raw_data": {
+          "currency": "WHEATF",
+          "bid": 535.58,
+          "ask": 536.68,
+          "high": 542.19,
+          "low": 535.34,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949422298
+        }
+      },
+      {
+        "bid": 535.58,
+        "ask": 536.68,
+        "timestamp": 1764949427325,
+        "raw_data": {
+          "currency": "WHEATF",
+          "bid": 535.58,
+          "ask": 536.68,
+          "high": 542.19,
+          "low": 535.34,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949427325
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#TEVA",
+    "price_count": 5,
+    "sample_prices": [
+      {
+        "bid": 28.04,
+        "ask": 28.07,
+        "timestamp": 1764949434756,
+        "raw_data": {
+          "currency": "#TEVA",
+          "bid": 28.04,
+          "ask": 28.07,
+          "high": 28.66,
+          "low": 27.99,
+          "open": 28.35,
+          "close": 28.04,
+          "timestamp": 1764949434756
+        }
+      },
+      {
+        "bid": 28.07,
+        "ask": 28.1,
+        "timestamp": 1764949437977,
+        "raw_data": {
+          "currency": "#TEVA",
+          "bid": 28.07,
+          "ask": 28.1,
+          "high": 28.66,
+          "low": 27.99,
+          "open": 28.35,
+          "close": 28.07,
+          "timestamp": 1764949437977
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EMBasket",
+    "price_count": 4,
+    "sample_prices": [
+      {
+        "bid": 7581.7,
+        "ask": 7584.7,
+        "timestamp": 1764949392413,
+        "raw_data": {
+          "currency": "EMBasket",
+          "bid": 7581.7,
+          "ask": 7584.7,
+          "high": 7586.0,
+          "low": 7549.0,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392413
+        }
+      },
+      {
+        "bid": 7582.1,
+        "ask": 7583.7,
+        "timestamp": 1764949407466,
+        "raw_data": {
+          "currency": "EMBasket",
+          "bid": 7582.1,
+          "ask": 7583.7,
+          "high": 7586.0,
+          "low": 7549.0,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949407466
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#COCA-COLA",
+    "price_count": 4,
+    "sample_prices": [
+      {
+        "bid": 91.21,
+        "ask": 91.31,
+        "timestamp": 1764949406625,
+        "raw_data": {
+          "currency": "#COCA-COLA",
+          "bid": 91.21,
+          "ask": 91.31,
+          "high": 91.25,
+          "low": 90.33,
+          "open": 90.33,
+          "close": 91.21,
+          "timestamp": 1764949406625
+        }
+      },
+      {
+        "bid": 91.22,
+        "ask": 91.31,
+        "timestamp": 1764949429761,
+        "raw_data": {
+          "currency": "#COCA-COLA",
+          "bid": 91.22,
+          "ask": 91.31,
+          "high": 91.25,
+          "low": 90.33,
+          "open": 90.33,
+          "close": 91.22,
+          "timestamp": 1764949429761
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "CHINA_A50",
+    "price_count": 4,
+    "sample_prices": [
+      {
+        "bid": 15235,
+        "ask": 15245,
+        "timestamp": 1764949421352,
+        "raw_data": {
+          "currency": "CHINA_A50",
+          "bid": 15235,
+          "ask": 15245,
+          "high": 15252.5,
+          "low": 15050,
+          "open": 15102.5,
+          "close": 15235,
+          "timestamp": 1764949421352
+        }
+      },
+      {
+        "bid": 15235,
+        "ask": 15247.5,
+        "timestamp": 1764949422934,
+        "raw_data": {
+          "currency": "CHINA_A50",
+          "bid": 15235,
+          "ask": 15247.5,
+          "high": 15252.5,
+          "low": 15050,
+          "open": 15102.5,
+          "close": 15235,
+          "timestamp": 1764949422934
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "PFE.us",
+    "price_count": 4,
+    "sample_prices": [
+      {
+        "bid": 25.73,
+        "ask": 25.86,
+        "timestamp": 1764949432499,
+        "raw_data": {
+          "currency": "PFE.us",
+          "bid": 25.73,
+          "ask": 25.86,
+          "high": 25.86,
+          "low": 25.57,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949432499
+        }
+      },
+      {
+        "bid": 25.73,
+        "ask": 25.86,
+        "timestamp": 1764949437355,
+        "raw_data": {
+          "currency": "PFE.us",
+          "bid": 25.73,
+          "ask": 25.86,
+          "high": 25.86,
+          "low": 25.57,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949437355
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#EEM",
+    "price_count": 3,
+    "sample_prices": [
+      {
+        "bid": 55.08,
+        "ask": 55.15,
+        "timestamp": 1764949389760,
+        "raw_data": {
+          "currency": "#EEM",
+          "bid": 55.08,
+          "ask": 55.15,
+          "high": 55.08,
+          "low": 54.84,
+          "open": 54.89,
+          "close": 55.08,
+          "timestamp": 1764949389760
+        }
+      },
+      {
+        "bid": 55.07,
+        "ask": 55.14,
+        "timestamp": 1764949393051,
+        "raw_data": {
+          "currency": "#EEM",
+          "bid": 55.07,
+          "ask": 55.14,
+          "high": 55.08,
+          "low": 54.84,
+          "open": 54.89,
+          "close": 55.07,
+          "timestamp": 1764949393051
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDHKD",
+    "price_count": 3,
+    "sample_prices": [
+      {
+        "bid": 7.7849,
+        "ask": 7.7857,
+        "timestamp": 1764949390846,
+        "raw_data": {
+          "currency": "USDHKD",
+          "bid": 7.7849,
+          "ask": 7.7857,
+          "high": 7.7854,
+          "low": 7.7814,
+          "open": 7.7817,
+          "close": 7.7849,
+          "timestamp": 1764949390846
+        }
+      },
+      {
+        "bid": 7.785,
+        "ask": 7.7858,
+        "timestamp": 1764949421629,
+        "raw_data": {
+          "currency": "USDHKD",
+          "bid": 7.785,
+          "ask": 7.7858,
+          "high": 7.7854,
+          "low": 7.7814,
+          "open": 7.7817,
+          "close": 7.785,
+          "timestamp": 1764949421629
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "_ACA.FR",
+    "price_count": 3,
+    "sample_prices": [
+      {
+        "bid": 16.876,
+        "ask": 16.904,
+        "timestamp": 1764949392912,
+        "raw_data": {
+          "currency": "_ACA.FR",
+          "bid": 16.876,
+          "ask": 16.904,
+          "high": 16.976,
+          "low": 16.821,
+          "open": 16.886,
+          "close": 16.876,
+          "timestamp": 1764949392912
+        }
+      },
+      {
+        "bid": 16.876,
+        "ask": 16.899,
+        "timestamp": 1764949398500,
+        "raw_data": {
+          "currency": "_ACA.FR",
+          "bid": 16.876,
+          "ask": 16.899,
+          "high": 16.976,
+          "low": 16.821,
+          "open": 16.886,
+          "close": 16.876,
+          "timestamp": 1764949398500
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#BERKSHIRE",
+    "price_count": 3,
+    "sample_prices": [
+      {
+        "bid": 502.08,
+        "ask": 502.7,
+        "timestamp": 1764949394058,
+        "raw_data": {
+          "currency": "#BERKSHIRE",
+          "bid": 502.08,
+          "ask": 502.7,
+          "high": 503.54,
+          "low": 500.16,
+          "open": 502.78,
+          "close": 502.08,
+          "timestamp": 1764949394058
+        }
+      },
+      {
+        "bid": 502.1,
+        "ask": 502.7,
+        "timestamp": 1764949404759,
+        "raw_data": {
+          "currency": "#BERKSHIRE",
+          "bid": 502.1,
+          "ask": 502.7,
+          "high": 503.54,
+          "low": 500.16,
+          "open": 502.78,
+          "close": 502.1,
+          "timestamp": 1764949404759
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "TRYJPY",
+    "price_count": 3,
+    "sample_prices": [
+      {
+        "bid": 3.623,
+        "ask": 3.671,
+        "timestamp": 1764949412253,
+        "raw_data": {
+          "currency": "TRYJPY",
+          "bid": 3.623,
+          "ask": 3.671,
+          "high": 3.688,
+          "low": 3.603,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949412253
+        }
+      },
+      {
+        "bid": 3.623,
+        "ask": 3.671,
+        "timestamp": 1764949417184,
+        "raw_data": {
+          "currency": "TRYJPY",
+          "bid": 3.623,
+          "ask": 3.671,
+          "high": 3.688,
+          "low": 3.603,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949417184
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#XLE",
+    "price_count": 3,
+    "sample_prices": [
+      {
+        "bid": 46.46,
+        "ask": 46.57,
+        "timestamp": 1764949414441,
+        "raw_data": {
+          "currency": "#XLE",
+          "bid": 46.46,
+          "ask": 46.57,
+          "high": 46.51,
+          "low": 45.98,
+          "open": 46.04,
+          "close": 46.46,
+          "timestamp": 1764949414441
+        }
+      },
+      {
+        "bid": 46.45,
+        "ask": 46.56,
+        "timestamp": 1764949422967,
+        "raw_data": {
+          "currency": "#XLE",
+          "bid": 46.45,
+          "ask": 46.56,
+          "high": 46.51,
+          "low": 45.98,
+          "open": 46.04,
+          "close": 46.45,
+          "timestamp": 1764949422967
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "CORN",
+    "price_count": 2,
+    "sample_prices": [
+      {
+        "bid": 443.75,
+        "ask": 444.5,
+        "timestamp": 1764949405838,
+        "raw_data": {
+          "currency": "CORN",
+          "bid": 443.75,
+          "ask": 444.5,
+          "high": 447.5,
+          "low": 443.75,
+          "open": 446,
+          "close": 443.75,
+          "timestamp": 1764949405838
+        }
+      },
+      {
+        "bid": 444,
+        "ask": 444.75,
+        "timestamp": 1764949414709,
+        "raw_data": {
+          "currency": "CORN",
+          "bid": 444,
+          "ask": 444.75,
+          "high": 447.5,
+          "low": 443.75,
+          "open": 446,
+          "close": 444,
+          "timestamp": 1764949414709
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "SUGAR#11",
+    "price_count": 2,
+    "sample_prices": [
+      {
+        "bid": 14.82,
+        "ask": 14.85,
+        "timestamp": 1764949413165,
+        "raw_data": {
+          "currency": "SUGAR#11",
+          "bid": 14.82,
+          "ask": 14.85,
+          "high": 15,
+          "low": 14.8,
+          "open": 14.85,
+          "close": 14.82,
+          "timestamp": 1764949413165
+        }
+      },
+      {
+        "bid": 14.81,
+        "ask": 14.84,
+        "timestamp": 1764949414443,
+        "raw_data": {
+          "currency": "SUGAR#11",
+          "bid": 14.81,
+          "ask": 14.84,
+          "high": 15,
+          "low": 14.8,
+          "open": 14.85,
+          "close": 14.81,
+          "timestamp": 1764949414443
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "NEOUSD",
+    "price_count": 2,
+    "sample_prices": [
+      {
+        "bid": 4.17,
+        "ask": 4.26,
+        "timestamp": 1764949415252,
+        "raw_data": {
+          "currency": "NEOUSD",
+          "bid": 4.17,
+          "ask": 4.26,
+          "high": 4.19,
+          "low": 4.09,
+          "open": 4.15,
+          "close": 4.17,
+          "timestamp": 1764949415252
+        }
+      },
+      {
+        "bid": 4.18,
+        "ask": 4.27,
+        "timestamp": 1764949417762,
+        "raw_data": {
+          "currency": "NEOUSD",
+          "bid": 4.18,
+          "ask": 4.27,
+          "high": 4.19,
+          "low": 4.09,
+          "open": 4.15,
+          "close": 4.18,
+          "timestamp": 1764949417762
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "WHEAT",
+    "price_count": 2,
+    "sample_prices": [
+      {
+        "bid": 536,
+        "ask": 536.75,
+        "timestamp": 1764949419437,
+        "raw_data": {
+          "currency": "WHEAT",
+          "bid": 536,
+          "ask": 536.75,
+          "high": 541.25,
+          "low": 535.5,
+          "open": 539.5,
+          "close": 536,
+          "timestamp": 1764949419437
+        }
+      },
+      {
+        "bid": 536,
+        "ask": 536.75,
+        "timestamp": 1764949422867,
+        "raw_data": {
+          "currency": "WHEAT",
+          "bid": 536,
+          "ask": 536.75,
+          "high": 541.25,
+          "low": 535.5,
+          "open": 539.5,
+          "close": 536,
+          "timestamp": 1764949422867
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#SNAPCHAT",
+    "price_count": 2,
+    "sample_prices": [
+      {
+        "bid": 7.94,
+        "ask": 7.99,
+        "timestamp": 1764949442798,
+        "raw_data": {
+          "currency": "#SNAPCHAT",
+          "bid": 7.94,
+          "ask": 7.99,
+          "high": 7.97,
+          "low": 7.68,
+          "open": 7.71,
+          "close": 7.94,
+          "timestamp": 1764949442798
+        }
+      },
+      {
+        "bid": 7.93,
+        "ask": 7.98,
+        "timestamp": 1764949444245,
+        "raw_data": {
+          "currency": "#SNAPCHAT",
+          "bid": 7.93,
+          "ask": 7.98,
+          "high": 7.97,
+          "low": 7.68,
+          "open": 7.71,
+          "close": 7.93,
+          "timestamp": 1764949444245
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "UNKNOWN",
+    "price_count": 1,
+    "sample_prices": [
+      {
+        "bid": "N/A",
+        "ask": "N/A",
+        "timestamp": "N/A",
+        "raw_data": {
+          "info": "Connected to Live-Rates Socket in US Datacenter.. Feed Subscribed (v3)!"
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "MIOTAUSD",
+    "price_count": 1,
+    "sample_prices": [
+      {
+        "bid": 0.1043,
+        "ask": 0.1053,
+        "timestamp": 1764949391204,
+        "raw_data": {
+          "currency": "MIOTAUSD",
+          "bid": 0.1043,
+          "ask": 0.1053,
+          "high": 0.1046,
+          "low": 0.0999,
+          "open": 0.1004,
+          "close": 0.1043,
+          "timestamp": 1764949391204
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "_BMW.DE",
+    "price_count": 1,
+    "sample_prices": [
+      {
+        "bid": 96.64,
+        "ask": 96.8,
+        "timestamp": 1764949391581,
+        "raw_data": {
+          "currency": "_BMW.DE",
+          "bid": 96.64,
+          "ask": 96.8,
+          "high": 96.96,
+          "low": 92.76,
+          "open": 92.78,
+          "close": 96.64,
+          "timestamp": 1764949391581
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "EOSUSD",
+    "price_count": 1,
+    "sample_prices": [
+      {
+        "bid": 0.1713,
+        "ask": 0.2014,
+        "timestamp": 1764949392462,
+        "raw_data": {
+          "currency": "EOSUSD",
+          "bid": 0.1713,
+          "ask": 0.2014,
+          "high": 0.2069,
+          "low": 0.1689,
+          "open": "n/a",
+          "close": "n/a",
+          "timestamp": 1764949392462
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "_RWE.DE",
+    "price_count": 1,
+    "sample_prices": [
+      {
+        "bid": 43,
+        "ask": 43.08,
+        "timestamp": 1764949392715,
+        "raw_data": {
+          "currency": "_RWE.DE",
+          "bid": 43,
+          "ask": 43.08,
+          "high": 43.66,
+          "low": 42.78,
+          "open": 43.29,
+          "close": 43,
+          "timestamp": 1764949392715
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "USDTRY",
+    "price_count": 1,
+    "sample_prices": [
+      {
+        "bid": 42.5084,
+        "ask": 42.5142,
+        "timestamp": 1764949407428,
+        "raw_data": {
+          "currency": "USDTRY",
+          "bid": 42.5084,
+          "ask": 42.5142,
+          "high": 42.5417,
+          "low": 42.4141,
+          "open": 42.4206,
+          "close": 42.5084,
+          "timestamp": 1764949407428
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#AT&T",
+    "price_count": 1,
+    "sample_prices": [
+      {
+        "bid": 25.51,
+        "ask": 25.56,
+        "timestamp": 1764949424316,
+        "raw_data": {
+          "currency": "#AT&T",
+          "bid": 25.51,
+          "ask": 25.56,
+          "high": 25.52,
+          "low": 25.26,
+          "open": 25.28,
+          "close": 25.51,
+          "timestamp": 1764949424316
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "JAPAN_BOND",
+    "price_count": 1,
+    "sample_prices": [
+      {
+        "bid": 133.93,
+        "ask": 134.02,
+        "timestamp": 1764949438362,
+        "raw_data": {
+          "currency": "JAPAN_BOND",
+          "bid": 133.93,
+          "ask": 134.02,
+          "high": 134.21,
+          "low": 133.87,
+          "open": 134.2,
+          "close": 133.93,
+          "timestamp": 1764949438362
+        }
+      }
+    ]
+  },
+  {
+    "symbol": "#EWZ",
+    "price_count": 1,
+    "sample_prices": [
+      {
+        "bid": 34.65,
+        "ask": 34.7,
+        "timestamp": 1764949448646,
+        "raw_data": {
+          "currency": "#EWZ",
+          "bid": 34.65,
+          "ask": 34.7,
+          "high": 34.67,
+          "low": 34.48,
+          "open": 34.55,
+          "close": 34.65,
+          "timestamp": 1764949448646
+        }
+      }
+    ]
+  }
+]

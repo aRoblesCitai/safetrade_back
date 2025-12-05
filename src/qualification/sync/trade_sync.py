@@ -106,7 +106,8 @@ def sync_active_trades():
         stats = {
             'trades_synced': 0,
             'tps_added': 0,
-            'sls_added': 0
+            'sls_added': 0,
+            'entries_added': 0
         }
         
         for trade in active_trades:
@@ -166,6 +167,17 @@ def sync_trade(trade: dict, redis_client, stats: dict):
         
         redis_client.zadd(sl_key, {member: sl_level})
         stats['sls_added'] += 1
+    
+    # Add entry price for NOT_STARTED trades
+    if trade['status_id'] == STATUS_NOT_STARTED and trade['entry_price']:
+        entry_key = f'entry_levels:{asset_id}:{action}'
+        entry_level = float(trade['entry_price'])
+        member = f'{trade_id}:{entry_level}'
+        
+        redis_client.zadd(entry_key, {member: entry_level})
+        if 'entries_added' not in stats:
+            stats['entries_added'] = 0
+        stats['entries_added'] += 1
     
     # Cache trade state
     trade_state_key = f'trade_state:{trade_id}'

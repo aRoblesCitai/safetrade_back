@@ -13,6 +13,11 @@ Parameters:
     Default: vpc-03d6f82bb7119834a
     Description: ID del VPC
 
+  VpcRouteTableId:
+    Type: String
+    Default: rtb-0b143a633b3096084
+    Description: ID de la Route Table del VPC para el VPC Endpoint de S3
+
   LambdaSecurityGroupIds:
     Type: List<AWS::EC2::SecurityGroup::Id>
     Default: sg-0afbb29e50eea75fd
@@ -176,6 +181,8 @@ Resources:
           PG_WRITE_TIMEOUT: '10'
           # Lambda para notificaciones asíncronas (invocación directa)
           WS_NOTIFIER_FUNCTION_ARN: !GetAtt WsNotifierFunction.Arn
+          # S3 Bucket for message images
+          S3_BUCKET_NAME: !Ref MessageImagesBucket
       Policies:
         - Version: '2012-10-17'
           Statement:
@@ -188,6 +195,12 @@ Resources:
               Action:
                 - lambda:InvokeFunction
               Resource: !GetAtt WsNotifierFunction.Arn
+            # Permiso para subir imágenes a S3
+            - Effect: Allow
+              Action:
+                - s3:PutObject
+                - s3:PutObjectAcl
+              Resource: !Sub ${MessageImagesBucket.Arn}/*
         - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
       VpcConfig:
         SubnetIds: !Ref LambdaSubnetIds
@@ -763,6 +776,33 @@ Resources:
       SecurityGroupIds:
         - !Ref VpcEndpointSecurityGroup
 
+  # ---------- VPC Endpoint para S3 (permite acceso a S3 desde VPC) ----------
+  S3VpcEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref VpcId
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.s3
+      VpcEndpointType: Gateway
+      RouteTableIds:
+        - !Ref VpcRouteTableId
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: '*'
+            Action:
+              - s3:GetObject
+              - s3:PutObject
+              - s3:PutObjectAcl
+            Resource:
+              - !Sub ${MessageImagesBucket.Arn}/*
+          - Effect: Allow
+            Principal: '*'
+            Action:
+              - s3:ListBucket
+            Resource:
+              - !GetAtt MessageImagesBucket.Arn
+
   # Lambda para enviar notificaciones WebSocket (FUERA de VPC para llamar a API Gateway)
   # Recibe connection IDs ya resueltos desde CrudFunction (que está en VPC con acceso a DB)
   WsNotifierFunction:
@@ -1024,6 +1064,177 @@ Resources:
               Action: secretsmanager:GetSecretValue
               Resource: !Ref DBSecret
 
+  # ========================================
+  # ECS Resources for Price Ingestor
+  # ========================================
+
+  # ECS Cluster
+  IngestorCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Sub ${AWS::StackName}-ingestor-cluster
+      CapacityProviders:
+        - FARGATE
+        - FARGATE_SPOT
+      DefaultCapacityProviderStrategy:
+        - CapacityProvider: FARGATE
+          Weight: 1
+
+  # CloudWatch Log Group for Ingestor
+  IngestorLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /ecs/${AWS::StackName}-price-ingestor
+      RetentionInDays: 7
+
+  # IAM Role for ECS Task Execution (pull image, write logs)
+  IngestorTaskExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: GetSecrets
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource:
+                  - !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:safetrade-live-rates-api-key-*'
+
+  # IAM Role for ECS Task (runtime permissions for app)
+  IngestorTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SQSPublish
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:SendMessageBatch
+                Resource: !GetAtt TradeQualificationQueue.Arn
+        - PolicyName: GetDBSecret
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource: !Ref DBSecret
+
+  # ECS Task Definition
+  IngestorTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub ${AWS::StackName}-price-ingestor
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+        - FARGATE
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt IngestorTaskExecutionRole.Arn
+      TaskRoleArn: !GetAtt IngestorTaskRole.Arn
+      ContainerDefinitions:
+        - Name: price-ingestor
+          Image: !Sub ${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/safetrade-ingestor:latest
+          Essential: true
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref IngestorLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: ingestor
+          Environment:
+            - Name: LIVE_RATES_WS_URL
+              Value: https://wss.live-rates.com/
+            - Name: REDIS_HOST
+              Value: !GetAtt RedisCluster.RedisEndpoint.Address
+            - Name: REDIS_PORT
+              Value: !GetAtt RedisCluster.RedisEndpoint.Port
+            - Name: REDIS_DB
+              Value: '0'
+            - Name: SQS_QUEUE_URL
+              Value: !Ref TradeQualificationQueue
+            - Name: AWS_REGION
+              Value: !Ref AWS::Region
+            - Name: DB_SECRET_ARN
+              Value: !Ref DBSecret
+          Secrets:
+            - Name: LIVE_RATES_API_KEY
+              ValueFrom: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:safetrade-live-rates-api-key-c7kwBQ'
+
+  # ECS Service
+  IngestorService:
+    Type: AWS::ECS::Service
+    Properties:
+      ServiceName: !Sub ${AWS::StackName}-price-ingestor
+      Cluster: !Ref IngestorCluster
+      TaskDefinition: !Ref IngestorTaskDefinition
+      DesiredCount: 1
+      LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: !Ref LambdaSubnetIds
+          SecurityGroups: !Ref LambdaSecurityGroupIds
+
+  # S3 Bucket for message images
+  MessageImagesBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub safetrade-message-images-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        BlockPublicPolicy: false
+        IgnorePublicAcls: false
+        RestrictPublicBuckets: false
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders:
+              - '*'
+            AllowedMethods:
+              - GET
+              - HEAD
+            AllowedOrigins:
+              - '*'
+            MaxAge: 3600
+      LifecycleConfiguration:
+        Rules:
+          - Id: DeleteOldImages
+            Status: Enabled
+            ExpirationInDays: 365  # Delete images older than 1 year
+
+  MessageImagesBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref MessageImagesBucket
+      PolicyDocument:
+        Statement:
+          - Sid: PublicReadGetObject
+            Effect: Allow
+            Principal: '*'
+            Action: s3:GetObject
+            Resource: !Sub ${MessageImagesBucket.Arn}/*
+
 Outputs:
   ApiId:
     Description: ID del HttpApi
@@ -1077,3 +1288,10 @@ Outputs:
   TradeSyncFunctionArn:
     Description: ARN de la función Lambda de sincronización de trades
     Value: !GetAtt TradeSyncFunction.Arn
+  
+  MessageImagesBucketName:
+    Description: Nombre del bucket S3 para imágenes de mensajes
+    Value: !Ref MessageImagesBucket
+  MessageImagesBucketUrl:
+    Description: URL base del bucket S3 para imágenes
+    Value: !Sub https://${MessageImagesBucket}.s3.${AWS::Region}.amazonaws.com

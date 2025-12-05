@@ -10,6 +10,10 @@ Parameters:
     Type: AWS::EC2::VPC::Id
     Default: vpc-03d6f82bb7119834a
     Description: ID del VPC
+  VpcRouteTableId:
+    Type: String
+    Default: rtb-0b143a633b3096084
+    Description: ID de la Route Table del VPC para el VPC Endpoint de S3
   LambdaSecurityGroupIds:
     Type: List<AWS::EC2::SecurityGroup::Id>
     Default: sg-0afbb29e50eea75fd
@@ -183,6 +187,8 @@ Resources:
             Fn::GetAtt:
             - WsNotifierFunction
             - Arn
+          S3_BUCKET_NAME:
+            Ref: MessageImagesBucket
       Policies:
       - Version: '2012-10-17'
         Statement:
@@ -198,6 +204,12 @@ Resources:
             Fn::GetAtt:
             - WsNotifierFunction
             - Arn
+        - Effect: Allow
+          Action:
+          - s3:PutObject
+          - s3:PutObjectAcl
+          Resource:
+            Fn::Sub: ${MessageImagesBucket.Arn}/*
       - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
       VpcConfig:
         SubnetIds:
@@ -838,6 +850,35 @@ Resources:
         Ref: LambdaSubnetIds
       SecurityGroupIds:
       - Ref: VpcEndpointSecurityGroup
+  S3VpcEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId:
+        Ref: VpcId
+      ServiceName:
+        Fn::Sub: com.amazonaws.${AWS::Region}.s3
+      VpcEndpointType: Gateway
+      RouteTableIds:
+      - Ref: VpcRouteTableId
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal: '*'
+          Action:
+          - s3:GetObject
+          - s3:PutObject
+          - s3:PutObjectAcl
+          Resource:
+          - Fn::Sub: ${MessageImagesBucket.Arn}/*
+        - Effect: Allow
+          Principal: '*'
+          Action:
+          - s3:ListBucket
+          Resource:
+          - Fn::GetAtt:
+            - MessageImagesBucket
+            - Arn
   WsNotifierFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -1134,6 +1175,192 @@ Resources:
             Ref: DBSecret
     Metadata:
       SamResourceId: TradeSyncFunction
+  IngestorCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName:
+        Fn::Sub: ${AWS::StackName}-ingestor-cluster
+      CapacityProviders:
+      - FARGATE
+      - FARGATE_SPOT
+      DefaultCapacityProviderStrategy:
+      - CapacityProvider: FARGATE
+        Weight: 1
+  IngestorLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName:
+        Fn::Sub: /ecs/${AWS::StackName}-price-ingestor
+      RetentionInDays: 7
+  IngestorTaskExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: ecs-tasks.amazonaws.com
+          Action: sts:AssumeRole
+      ManagedPolicyArns:
+      - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+      - PolicyName: GetSecrets
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - secretsmanager:GetSecretValue
+            Resource:
+            - Fn::Sub: arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:safetrade-live-rates-api-key-*
+  IngestorTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: ecs-tasks.amazonaws.com
+          Action: sts:AssumeRole
+      Policies:
+      - PolicyName: SQSPublish
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - sqs:SendMessage
+            - sqs:SendMessageBatch
+            Resource:
+              Fn::GetAtt:
+              - TradeQualificationQueue
+              - Arn
+      - PolicyName: GetDBSecret
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - secretsmanager:GetSecretValue
+            Resource:
+              Ref: DBSecret
+  IngestorTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family:
+        Fn::Sub: ${AWS::StackName}-price-ingestor
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+      - FARGATE
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn:
+        Fn::GetAtt:
+        - IngestorTaskExecutionRole
+        - Arn
+      TaskRoleArn:
+        Fn::GetAtt:
+        - IngestorTaskRole
+        - Arn
+      ContainerDefinitions:
+      - Name: price-ingestor
+        Image:
+          Fn::Sub: ${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/safetrade-ingestor:latest
+        Essential: true
+        LogConfiguration:
+          LogDriver: awslogs
+          Options:
+            awslogs-group:
+              Ref: IngestorLogGroup
+            awslogs-region:
+              Ref: AWS::Region
+            awslogs-stream-prefix: ingestor
+        Environment:
+        - Name: LIVE_RATES_WS_URL
+          Value: https://wss.live-rates.com/
+        - Name: REDIS_HOST
+          Value:
+            Fn::GetAtt:
+            - RedisCluster
+            - RedisEndpoint.Address
+        - Name: REDIS_PORT
+          Value:
+            Fn::GetAtt:
+            - RedisCluster
+            - RedisEndpoint.Port
+        - Name: REDIS_DB
+          Value: '0'
+        - Name: SQS_QUEUE_URL
+          Value:
+            Ref: TradeQualificationQueue
+        - Name: AWS_REGION
+          Value:
+            Ref: AWS::Region
+        - Name: DB_SECRET_ARN
+          Value:
+            Ref: DBSecret
+        Secrets:
+        - Name: LIVE_RATES_API_KEY
+          ValueFrom:
+            Fn::Sub: arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:safetrade-live-rates-api-key-c7kwBQ
+  IngestorService:
+    Type: AWS::ECS::Service
+    Properties:
+      ServiceName:
+        Fn::Sub: ${AWS::StackName}-price-ingestor
+      Cluster:
+        Ref: IngestorCluster
+      TaskDefinition:
+        Ref: IngestorTaskDefinition
+      DesiredCount: 1
+      LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets:
+            Ref: LambdaSubnetIds
+          SecurityGroups:
+            Ref: LambdaSecurityGroupIds
+  MessageImagesBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName:
+        Fn::Sub: safetrade-message-images-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        BlockPublicPolicy: false
+        IgnorePublicAcls: false
+        RestrictPublicBuckets: false
+      CorsConfiguration:
+        CorsRules:
+        - AllowedHeaders:
+          - '*'
+          AllowedMethods:
+          - GET
+          - HEAD
+          AllowedOrigins:
+          - '*'
+          MaxAge: 3600
+      LifecycleConfiguration:
+        Rules:
+        - Id: DeleteOldImages
+          Status: Enabled
+          ExpirationInDays: 365
+  MessageImagesBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket:
+        Ref: MessageImagesBucket
+      PolicyDocument:
+        Statement:
+        - Sid: PublicReadGetObject
+          Effect: Allow
+          Principal: '*'
+          Action: s3:GetObject
+          Resource:
+            Fn::Sub: ${MessageImagesBucket.Arn}/*
 Outputs:
   ApiId:
     Description: ID del HttpApi
@@ -1212,3 +1439,11 @@ Outputs:
       Fn::GetAtt:
       - TradeSyncFunction
       - Arn
+  MessageImagesBucketName:
+    Description: "Nombre del bucket S3 para im\xE1genes de mensajes"
+    Value:
+      Ref: MessageImagesBucket
+  MessageImagesBucketUrl:
+    Description: "URL base del bucket S3 para im\xE1genes"
+    Value:
+      Fn::Sub: https://${MessageImagesBucket}.s3.${AWS::Region}.amazonaws.com

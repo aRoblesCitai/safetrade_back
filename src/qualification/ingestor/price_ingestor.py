@@ -12,6 +12,9 @@ import redis
 from decimal import Decimal
 from datetime import datetime
 import socketio
+import psycopg2
+import psycopg2.extras
+import boto3
 
 # Live-Rates WebSocket endpoint (Socket.IO)
 LIVE_RATES_WS_URL = os.environ.get('LIVE_RATES_WS_URL', 'https://wss.live-rates.com/')
@@ -21,6 +24,7 @@ LIVE_RATES_API_KEY = os.environ.get('LIVE_RATES_API_KEY', '')
 REDIS_HOST = os.environ.get('REDIS_HOST', 'localhost')
 REDIS_PORT = int(os.environ.get('REDIS_PORT', '6379'))
 REDIS_DB = int(os.environ.get('REDIS_DB', '0'))
+DB_SECRET_ARN = os.environ.get('DB_SECRET_ARN', '')
 
 # Connect to Redis
 redis_client = redis.Redis(
@@ -35,6 +39,43 @@ sio = socketio.Client(ssl_verify=False, reconnection=True, reconnection_attempts
 # Track subscribed symbols
 subscribed_symbols = set()
 
+# Database connection
+_db_secret_cache = None
+_db_conn = None
+
+def _get_db_secret():
+    """Retrieve database credentials from Secrets Manager."""
+    global _db_secret_cache
+    if _db_secret_cache:
+        return _db_secret_cache
+    print('Fetching database secret from Secrets Manager...')
+    sm = boto3.client('secretsmanager')
+    resp = sm.get_secret_value(SecretId=DB_SECRET_ARN)
+    secret_str = resp.get('SecretString')
+    data = json.loads(secret_str)
+    _db_secret_cache = data
+    print('Database secret fetched successfully')
+    return data
+
+def _get_db_conn():
+    """Get or create database connection."""
+    global _db_conn
+    if _db_conn is None or _db_conn.closed:
+        cfg = _get_db_secret()
+        print(f'Connecting to database {cfg["host"]}:{cfg.get("port", 5432)}/{cfg["dbname"]}...')
+        _db_conn = psycopg2.connect(
+            host=cfg['host'],
+            port=int(cfg.get('port', 5432)),
+            dbname=cfg['dbname'],
+            user=cfg['username'],
+            password=cfg['password'],
+            connect_timeout=5,
+            application_name='price-ingestor'
+        )
+        _db_conn.set_session(autocommit=True)
+        print('Database connection established')
+    return _db_conn
+
 
 def normalize_symbol(symbol: str) -> str:
     """
@@ -48,12 +89,45 @@ def normalize_symbol(symbol: str) -> str:
 def get_asset_id_from_symbol(symbol: str) -> int:
     """
     Look up asset_id from normalized symbol.
-    This would typically query DB or maintain a cache.
-    For now, returns a placeholder.
+    Uses Redis cache with 1-hour TTL, falls back to DB query.
     """
-    # TODO: Implement DB lookup or Redis cache
-    # For MVP, we'll use symbol hash as placeholder
-    return hash(symbol) % 10000
+    # Check Redis cache first
+    cache_key = f'asset_id_cache:{symbol}'
+    cached_id = redis_client.get(cache_key)
+    if cached_id:
+        return int(cached_id)
+    
+    # Query database
+    try:
+        conn = _get_db_conn()
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            # Try exact match first
+            cur.execute(
+                "SELECT asset_id FROM asset WHERE asset_name = %s LIMIT 1",
+                (symbol,)
+            )
+            row = cur.fetchone()
+            
+            if not row:
+                # Try with underscore format (BTC_USD)
+                symbol_with_underscore = symbol[:3] + '_' + symbol[3:] if len(symbol) == 6 else symbol
+                cur.execute(
+                    "SELECT asset_id FROM asset WHERE asset_name = %s LIMIT 1",
+                    (symbol_with_underscore,)
+                )
+                row = cur.fetchone()
+            
+            if row:
+                asset_id = row['asset_id']
+                # Cache for 1 hour
+                redis_client.setex(cache_key, 3600, asset_id)
+                return asset_id
+            else:
+                print(f'WARNING: No asset_id found for symbol {symbol}')
+                return None
+    except Exception as e:
+        print(f'ERROR querying asset_id for {symbol}: {e}')
+        return None
 
 
 @sio.event
@@ -68,7 +142,7 @@ def connect():
     print(f'Sending API key: {LIVE_RATES_API_KEY[:4]}...')
     sio.emit('key', LIVE_RATES_API_KEY)
     # Subscribe to instruments after key
-    subscribe_to_active_assets()
+    #subscribe_to_active_assets()
 
 
 @sio.event
@@ -164,6 +238,13 @@ def process_tick(tick: dict):
         
         # Get asset_id (from cache or DB)
         asset_id = get_asset_id_from_symbol(normalized)
+        
+        # Skip if asset not found in database
+        if asset_id is None:
+            return
+        
+        # DEBUG: Print received prices
+        print(f'[PRICE] {normalized}: {mid_price} (asset_id={asset_id}, bid={bid}, ask={ask})')
         
         # Store price in Redis
         redis_client.hset(
@@ -330,6 +411,54 @@ def get_evaluation_script():
         })
         
         redis.call('ZREM', 'sl_levels:' .. asset_id .. ':SELL', member)
+    end
+    
+    -- Evaluate BUY Entry Prices (price crossed upward for NOT_STARTED trades)
+    local buy_entries = redis.call('ZRANGEBYSCORE', 'entry_levels:' .. asset_id .. ':BUY', '-inf', price)
+    for _, member in ipairs(buy_entries) do
+        local parts = {}
+        for part in string.gmatch(member, "[^:]+") do
+            table.insert(parts, part)
+        end
+        
+        local trade_id = tonumber(parts[1])
+        local entry = tonumber(parts[2])
+        
+        table.insert(events, {
+            event_type = 'entry_hit',
+            trade_id = trade_id,
+            observed_price = price,
+            entry_price = entry,
+            action = 'BUY',
+            timestamp = tonumber(ts),
+            asset_id = tonumber(asset_id)
+        })
+        
+        redis.call('ZREM', 'entry_levels:' .. asset_id .. ':BUY', member)
+    end
+    
+    -- Evaluate SELL Entry Prices (price crossed downward for NOT_STARTED trades)
+    local sell_entries = redis.call('ZRANGEBYSCORE', 'entry_levels:' .. asset_id .. ':SELL', price, '+inf')
+    for _, member in ipairs(sell_entries) do
+        local parts = {}
+        for part in string.gmatch(member, "[^:]+") do
+            table.insert(parts, part)
+        end
+        
+        local trade_id = tonumber(parts[1])
+        local entry = tonumber(parts[2])
+        
+        table.insert(events, {
+            event_type = 'entry_hit',
+            trade_id = trade_id,
+            observed_price = price,
+            entry_price = entry,
+            action = 'SELL',
+            timestamp = tonumber(ts),
+            asset_id = tonumber(asset_id)
+        })
+        
+        redis.call('ZREM', 'entry_levels:' .. asset_id .. ':SELL', member)
     end
     
     return cjson.encode(events)

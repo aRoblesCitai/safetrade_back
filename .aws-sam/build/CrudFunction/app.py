@@ -9,6 +9,7 @@ from schemas import (
     UserCreate, UserUpdate,
     FollowerParams, CursorPaginationParams,
     TradeCreate, TradeUpdate, TradeListQuery, TraderListQuery, TakeProfit,
+    MessageCreate,
     MarkReadRequest, UnreadCountsQuery
 )
 
@@ -93,6 +94,70 @@ def _get_active_websocket_connections(channel_id):
     except Exception as e:
         print(f"Error consultando conexiones WebSocket: {e}")
         return []
+
+def _get_user_id_from_token(event):
+    """
+    Extrae el user_id del JWT token de Cognito.
+    
+    Args:
+        event: Lambda event con requestContext de API Gateway
+    
+    Returns:
+        user_id (int) si se encuentra, None si no
+    """
+    try:
+        # Cognito JWT claims están en requestContext.authorizer.jwt.claims
+        authorizer = event.get('requestContext', {}).get('authorizer', {})
+        claims = authorizer.get('jwt', {}).get('claims', {})
+        
+        cognito_sub = claims.get('sub')
+        
+        if not cognito_sub:
+            print("No se encontró cognito_sub en el token")
+            return None
+        
+        # Buscar user_id por cognito_sub
+        row = fetch_one(
+            'SELECT user_id FROM public."user" WHERE cognito_sub = %s',
+            (cognito_sub,)
+        )
+        
+        if not row:
+            print(f"Usuario no encontrado para cognito_sub: {cognito_sub}")
+            return None
+        
+        return row['user_id']
+    except Exception as e:
+        print(f"Error extrayendo user_id del token: {e}")
+        import traceback
+        traceback.print_exc()
+        return None
+
+def _verify_channel_ownership(channel_id, user_id):
+    """
+    Verifica que el usuario sea el dueño del canal.
+    
+    Args:
+        channel_id: ID del canal
+        user_id: ID del usuario (no trader_id)
+    
+    Returns:
+        True si el usuario es dueño del canal, False en caso contrario
+    """
+    try:
+        row = fetch_one(
+            """
+            SELECT c.channel_id
+            FROM public.channel c
+            JOIN public.trader t ON c.trader_id = t.trader_id
+            WHERE c.channel_id = %s AND t.user_id = %s
+            """,
+            (channel_id, user_id)
+        )
+        return row is not None
+    except Exception as e:
+        print(f"Error verificando propiedad del canal: {e}")
+        return False
 
 def _get_enriched_trade(trade_id):
     """
@@ -635,28 +700,33 @@ def list_trades(event, qs, params):
 def create_trade(event, qs, params):
     """
     Create a new trade with optional take profit targets.
+    Only the channel owner (trader) can create trades in their channel.
+    User is authenticated via Cognito JWT token.
     
     Returns:
         201: Trade created successfully
         400: Validation error
+        401: User not authenticated
+        403: User does not own the channel
         409: Foreign key constraint violation
         500: Database error
     """
     from db import _get_conn
     import psycopg2.extras
     
-    # Debug: Log raw body
-    raw_body = parse_body(event)
-    # print(f"DEBUG - Raw body: {raw_body}")
-    # print(f"DEBUG - 'details' in body: {'details' in raw_body}")
-    # if 'details' in raw_body:
-    #     print(f"DEBUG - raw details value: {raw_body['details']}")
-    #     print(f"DEBUG - raw details type: {type(raw_body['details'])}")
+    # Extract user_id from Cognito token
+    user_id = _get_user_id_from_token(event)
+    if not user_id:
+        return resp(401, {"message": "Usuario no autenticado o no encontrado"})
     
     # Validate request body with Pydantic
     validated_data, error = validate_body(event, TradeCreate)
     if error:
         return resp(400, error)
+    
+    # Verify channel ownership
+    if not _verify_channel_ownership(validated_data.channel_id, user_id):
+        return resp(403, {"message": "No tienes permiso para publicar en este canal"})
     
     # Debug: Log validated details
     # print(f"DEBUG - validated_data.details: {validated_data.details}")
@@ -1140,13 +1210,13 @@ def mark_items_read(event, qs, params):
 @route("GET", r"/unread-counts/(?P<channelId>\d+)")
 def get_unread_counts(event, qs, params):
     """
-    Get unread counts for trades and messages for a user within a channel.
+    Get unread counts and IDs for trades and messages for a user within a channel.
 
     Query:
         user_id (int): Required
 
     Returns:
-        200: { channel_id, user_id, unread: { trades: int, messages: int } }
+        200: { channel_id, user_id, unread: { trades: { count, ids }, messages: { count, ids } } }
         400: Missing parameters
     """
     channel_id = int(params["channelId"])
@@ -1155,48 +1225,54 @@ def get_unread_counts(event, qs, params):
         return resp(400, error)
     user_id_int = validated_qs.user_id
 
-    # Mensajes: total - leídos
-    total_msgs_row = fetch_one(
-        "SELECT COUNT(*) AS c FROM public.message WHERE channel_id = %s",
-        (channel_id,)
-    )
-    read_msgs_row = fetch_one(
+    # Mensajes no leídos: IDs de mensajes en el canal que NO están en user_read_item
+    unread_msgs_rows = fetch_all(
         """
-        SELECT COUNT(*) AS c
-        FROM user_read_item uri
-        JOIN public.message m ON uri.item_type = 'message' AND uri.item_id = m.message_id
-        WHERE uri.user_id = %s AND m.channel_id = %s
+        SELECT m.message_id
+        FROM public.message m
+        WHERE m.channel_id = %s
+          AND NOT EXISTS (
+              SELECT 1 FROM user_read_item uri
+              WHERE uri.user_id = %s
+                AND uri.item_type = 'message'
+                AND uri.item_id = m.message_id
+          )
+        ORDER BY m.message_id
         """,
-        (user_id_int, channel_id)
+        (channel_id, user_id_int)
     )
-    unread_messages = (total_msgs_row["c"] or 0) - (read_msgs_row["c"] or 0)
-    if unread_messages < 0:
-        unread_messages = 0
+    unread_message_ids = [r["message_id"] for r in unread_msgs_rows] if unread_msgs_rows else []
 
-    # Trades: total - leídos
-    total_trades_row = fetch_one(
-        "SELECT COUNT(*) AS c FROM public.trade WHERE channel_id = %s",
-        (channel_id,)
-    )
-    read_trades_row = fetch_one(
+    # Trades no leídos: IDs de trades en el canal que NO están en user_read_item
+    unread_trades_rows = fetch_all(
         """
-        SELECT COUNT(*) AS c
-        FROM user_read_item uri
-        JOIN public.trade t ON uri.item_type = 'trade' AND uri.item_id = t.trade_id
-        WHERE uri.user_id = %s AND t.channel_id = %s
+        SELECT t.trade_id
+        FROM public.trade t
+        WHERE t.channel_id = %s
+          AND NOT EXISTS (
+              SELECT 1 FROM user_read_item uri
+              WHERE uri.user_id = %s
+                AND uri.item_type = 'trade'
+                AND uri.item_id = t.trade_id
+          )
+        ORDER BY t.trade_id
         """,
-        (user_id_int, channel_id)
+        (channel_id, user_id_int)
     )
-    unread_trades = (total_trades_row["c"] or 0) - (read_trades_row["c"] or 0)
-    if unread_trades < 0:
-        unread_trades = 0
+    unread_trade_ids = [r["trade_id"] for r in unread_trades_rows] if unread_trades_rows else []
 
     return resp(200, {
         "channel_id": channel_id,
         "user_id": user_id_int,
         "unread": {
-            "messages": unread_messages,
-            "trades": unread_trades
+            "messages": {
+                "count": len(unread_message_ids),
+                "ids": unread_message_ids
+            },
+            "trades": {
+                "count": len(unread_trade_ids),
+                "ids": unread_trade_ids
+            }
         }
     })
 
@@ -1431,22 +1507,83 @@ def get_channel(event, qs, params):
 def create_channel_message(event, qs, params):
     """
     Crear un nuevo mensaje en un canal y notificar vía WebSocket.
+    Only the channel owner (trader) can create messages in their channel.
+    User is authenticated via Cognito JWT token.
     
-    Body (JSON):
-        channel_id (int): ID del canal donde se publica
-        trade_id (int): ID del trade relacionado
-        content (str, optional): Contenido del mensaje
-        image_url (str, optional): URL de imagen adjunta
+    Body:
+        channel_id (int): Channel ID
+        trade_id (int, optional): Related trade ID
+        content (str, optional): Message text content
+        image (str, optional): Base64 encoded image (data:image/jpeg;base64,...)
+        
+    Returns:
+        201: Message created successfully
+        400: Validation error
+        401: User not authenticated
+        403: User does not own the channel
+        500: Database error or S3 upload error
     """
-    data = parse_body(event)
-    if "channel_id" not in data:
-        return resp(400, {"message": "channel_id es obligatorio"})
-    channel_id = int(data["channel_id"])
-    trade_id = data.get("trade_id")
-    if trade_id is not None:
-        trade_id = int(trade_id)
-    content = data.get("content")
-    image_url = data.get("image_url")
+    import boto3
+    import base64
+    import uuid
+    from datetime import datetime
+    
+    # Extract user_id from Cognito token
+    user_id = _get_user_id_from_token(event)
+    if not user_id:
+        return resp(401, {"message": "Usuario no autenticado o no encontrado"})
+    
+    # Validate request body with Pydantic
+    validated_data, error = validate_body(event, MessageCreate)
+    if error:
+        return resp(400, error)
+    
+    # Verify channel ownership
+    if not _verify_channel_ownership(validated_data.channel_id, user_id):
+        return resp(403, {"message": "No tienes permiso para publicar en este canal"})
+    
+    # Upload image to S3 if provided
+    image_url = None
+    if validated_data.image:
+        try:
+            # Parse base64 image (format: "data:image/jpeg;base64,/9j/4AAQ...")
+            if validated_data.image.startswith('data:'):
+                # Extract mime type and base64 data
+                header, base64_data = validated_data.image.split(',', 1)
+                mime_type = header.split(':')[1].split(';')[0]  # e.g., "image/jpeg"
+                extension = mime_type.split('/')[1]  # e.g., "jpeg"
+            else:
+                # Assume raw base64 without data URL prefix
+                base64_data = validated_data.image
+                extension = 'jpg'
+                mime_type = 'image/jpeg'
+            
+            # Decode base64
+            image_bytes = base64.b64decode(base64_data)
+            
+            # Generate unique filename
+            timestamp = datetime.utcnow().strftime('%Y%m%d_%H%M%S')
+            filename = f"messages/{validated_data.channel_id}/{timestamp}_{uuid.uuid4().hex[:8]}.{extension}"
+            
+            # Upload to S3
+            s3_client = boto3.client('s3')
+            bucket_name = os.environ.get('S3_BUCKET_NAME', 'safetrade-assets')  # Configure in template.yaml
+            
+            s3_client.put_object(
+                Bucket=bucket_name,
+                Key=filename,
+                Body=image_bytes,
+                ContentType=mime_type,
+                CacheControl='max-age=31536000'  # Cache for 1 year
+            )
+            
+            # Construct public URL
+            region = os.environ.get('AWS_REGION', 'us-east-1')
+            image_url = f"https://{bucket_name}.s3.{region}.amazonaws.com/{filename}"
+            
+        except Exception as e:
+            print(f"Error uploading image to S3: {str(e)}")
+            return resp(500, {"message": "Error al subir imagen", "detail": str(e)})
     
     # Insertar mensaje
     sql = """
@@ -1454,13 +1591,18 @@ def create_channel_message(event, qs, params):
         VALUES (%s, %s, %s, %s)
         RETURNING message_id, channel_id, trade_id, content, image_url, created_at;
     """
-    row = execute_returning(sql, (channel_id, trade_id, content, image_url))
+    row = execute_returning(sql, (
+        validated_data.channel_id,
+        validated_data.trade_id,
+        validated_data.content,
+        image_url
+    ))
     
     if not row:
         return resp(500, {"message": "Error al crear mensaje"})
     
     # Notificar a través de WebSocket
-    _queue_trade_notification(channel_id, {
+    _queue_trade_notification(validated_data.channel_id, {
         "type": "new_message",
         "message": row
     })

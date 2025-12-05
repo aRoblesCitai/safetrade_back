@@ -12,13 +12,13 @@ def connect():
 	
 	## USE THIS LIST TO FILTER AND RECEIVE ONLY INSTRUMENTS YOU NEED. LEAVE EMPTY TO RECEIVE ALL
 	#if you want to subscribe only specific instruments, emit instruments. To receive all instruments, comment the lines below.
-	instruments = ['EURO-BUND']
-	sio.emit('instruments', instruments)
+	#instruments = ['ETHUSD']
+	#sio.emit('instruments', instruments)
 	
 	
 	#Use the 'trial' as key to establish a 2-minute streaming connection with real-time data.
 	#After the 2-minute test, the server will drop the connection and block the IP for an Hour.
-	sio.emit('key', '159b17b152')
+	sio.emit('key', 'b931a55bcc')
 
 @sio.event
 def rates(rates):

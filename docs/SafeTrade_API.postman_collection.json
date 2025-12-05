@@ -278,7 +278,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"channel_id\": 6,\n  \"trade_type_id\": 2,\n  \"action\": \"BUY\",\n  \"confidence\": 85,\n  \"stake\": 5,\n  \"description\": \"Bitcoin long position\",\n  \"entry_price\": \"45000.00\",\n  \"stop_loss\": \"43000.00\",\n  \"asset_id\": 3,\n  \"status_id\": 1,\n  \"take_profits\": [\n    {\n      \"take_profit\": \"50000.00\",\n      \"status_id\": 1\n    },\n    {\n      \"take_profit\": \"55000.00\",\n      \"status_id\": 1\n    }\n  ]\n}"
+              "raw": "{\n  \"channel_id\": 6,\n  \"trade_type_id\": 2,\n  \"product_id\": 1,\n  \"action\": \"BUY\",\n  \"confidence\": 85,\n  \"stake\": 5,\n  \"description\": \"Bitcoin long position\",\n  \"entry_price\": \"45000.00\",\n  \"stop_loss\": \"43000.00\",\n  \"asset_id\": 3,\n  \"status_id\": 1,\n  \"take_profits\": [\n    {\n      \"take_profit\": \"50000.00\",\n      \"status_id\": 1\n    },\n    {\n      \"take_profit\": \"55000.00\",\n      \"status_id\": 1\n    }\n  ]\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/trade",

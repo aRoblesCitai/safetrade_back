@@ -1,1 +1,1 @@
-{"statusCode": 200, "body": "{\"processed\": 0, \"tp_reached\": 0, \"sl_hit\": 0, \"entry_hit\": 0, \"errors\": 1}"}
+{"statusCode": 200, "body": "Sync complete", "stats": {"trades_synced": 1, "tps_added": 2, "sls_added": 1, "entries_added": 1}}

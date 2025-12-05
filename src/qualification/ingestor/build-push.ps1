@@ -7,8 +7,7 @@
 
 $REGION = "us-east-1"
 $ACCOUNT_ID = (aws sts get-caller-identity --profile safetrade --query Account --output text)
-$STACK_NAME = "safetrade"
-$IMAGE_NAME = "$STACK_NAME-price-ingestor"
+$IMAGE_NAME = "safetrade-ingestor"
 $ECR_REPO = "$ACCOUNT_ID.dkr.ecr.$REGION.amazonaws.com/$IMAGE_NAME"
 
 # Create ECR repository if doesn't exist
