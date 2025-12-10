@@ -346,6 +346,24 @@ Resources:
             ApiId: !Ref Api
             Path: /messages
             Method: POST
+        # Endpoint para notificaciones de Apple StoreKit 2
+        AppleNotifications:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /apple/notifications
+            Method: POST
+            Auth:
+              Authorizer: NONE
+        # Endpoint para notificaciones de Google Play Billing
+        GoogleNotifications:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /google/notifications
+            Method: POST
+            Auth:
+              Authorizer: NONE
         # Endpoints para seguir/dejar de seguir traders
         FollowTrader:
           Type: HttpApi
@@ -388,6 +406,21 @@ Resources:
           Properties:
             ApiId: !Ref Api
             Path: /unread-counts/{channelId}
+            Method: GET
+        # Purchase Token Mapping (Google Play)
+        RegisterPurchaseToken:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /purchase-tokens
+            Method: POST
+            Auth:
+              Authorizer: NONE
+        GetPurchaseTokenMapping:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /purchase-tokens/{purchase_token}
             Method: GET
 
   # ======== NUEVO: WebSocket API v2 (tiempo real) ========

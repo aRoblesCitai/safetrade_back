@@ -378,6 +378,24 @@ Resources:
               Ref: Api
             Path: /messages
             Method: POST
+        AppleNotifications:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /apple/notifications
+            Method: POST
+            Auth:
+              Authorizer: NONE
+        GoogleNotifications:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /google/notifications
+            Method: POST
+            Auth:
+              Authorizer: NONE
         FollowTrader:
           Type: HttpApi
           Properties:
@@ -426,6 +444,22 @@ Resources:
             ApiId:
               Ref: Api
             Path: /unread-counts/{channelId}
+            Method: GET
+        RegisterPurchaseToken:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /purchase-tokens
+            Method: POST
+            Auth:
+              Authorizer: NONE
+        GetPurchaseTokenMapping:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /purchase-tokens/{purchase_token}
             Method: GET
     Metadata:
       SamResourceId: CrudFunction

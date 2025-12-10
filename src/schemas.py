@@ -294,3 +294,86 @@ class MarkReadRequest(BaseModel):
 class UnreadCountsQuery(BaseModel):
     """Schema for unread counts query parameters."""
     user_id: int = Field(..., ge=1, description="User ID for unread counts")
+
+
+# ============================================
+# APPLE STOREKIT 2 NOTIFICATION MODELS
+# ============================================
+
+class AppleTransactionInfo(BaseModel):
+    """Schema for Apple transaction information (decoded from JWS)."""
+    originalTransactionId: str = Field(..., description="Original transaction ID from Apple")
+    transactionId: str = Field(..., description="Unique transaction ID for this event")
+    productId: str = Field(..., description="Apple product ID (e.g., com.app.trader1)")
+    purchaseDate: Optional[int] = Field(None, description="Purchase timestamp (milliseconds)")
+    expiresDate: Optional[int] = Field(None, description="Expiration timestamp (milliseconds)")
+    transactionReason: Optional[str] = Field(None, description="Reason for transaction")
+    type: Optional[str] = Field(None, description="Transaction type")
+
+
+class AppleRenewalInfo(BaseModel):
+    """Schema for Apple renewal information (decoded from JWS)."""
+    originalTransactionId: str = Field(..., description="Original transaction ID")
+    autoRenewProductId: Optional[str] = Field(None, description="Product ID for auto-renewal")
+    autoRenewStatus: Optional[int] = Field(None, description="Auto-renew status (1=on, 0=off)")
+    expirationIntent: Optional[int] = Field(None, description="Reason for expiration")
+
+
+class AppleNotificationData(BaseModel):
+    """Schema for the data field in Apple Server Notifications."""
+    signedTransactionInfo: str = Field(..., description="JWS-encoded transaction info")
+    signedRenewalInfo: Optional[str] = Field(None, description="JWS-encoded renewal info")
+    status: Optional[int] = Field(None, description="Subscription status")
+    environment: Optional[str] = Field(None, description="Sandbox or Production")
+
+
+class AppleNotificationPayload(BaseModel):
+    """Schema for Apple App Store Server Notification V2."""
+    notificationType: str = Field(..., description="Type of notification (SUBSCRIBED, DID_RENEW, EXPIRED, etc.)")
+    subtype: Optional[str] = Field(None, description="Notification subtype")
+    notificationUUID: str = Field(..., description="Unique identifier for this notification")
+    data: AppleNotificationData = Field(..., description="Notification data containing signed JWS")
+    version: Optional[str] = Field(None, description="Notification version")
+    signedDate: Optional[int] = Field(None, description="Date notification was signed")
+
+
+# ============================================
+# GOOGLE PLAY BILLING NOTIFICATION MODELS
+# ============================================
+
+class GoogleSubscriptionNotification(BaseModel):
+    """Schema for Google Play subscription notification."""
+    version: str = Field(..., description="Version of the notification (1.0)")
+    notificationType: int = Field(..., description="Type of notification (1-13)")
+    purchaseToken: str = Field(..., description="Purchase token identifying the subscription")
+    subscriptionId: str = Field(..., description="Product ID (e.g., trader1_monthly)")
+
+
+class GoogleOneTimeProductNotification(BaseModel):
+    """Schema for Google Play one-time product notification."""
+    version: str = Field(..., description="Version of the notification (1.0)")
+    notificationType: int = Field(..., description="Type of notification (1-4)")
+    purchaseToken: str = Field(..., description="Purchase token identifying the purchase")
+    sku: str = Field(..., description="Product SKU")
+
+
+class GoogleDeveloperNotification(BaseModel):
+    """Schema for Google Play Developer Notification (Real-Time Developer Notifications)."""
+    version: str = Field(..., description="API version of the notification")
+    packageName: str = Field(..., description="Package name of the app")
+    eventTimeMillis: str = Field(..., description="Timestamp when event occurred (milliseconds)")
+    subscriptionNotification: Optional[GoogleSubscriptionNotification] = Field(None, description="Subscription notification data")
+    oneTimeProductNotification: Optional[GoogleOneTimeProductNotification] = Field(None, description="One-time product notification data")
+    testNotification: Optional[dict] = Field(None, description="Test notification from Google")
+
+
+class GooglePubSubMessage(BaseModel):
+    """Schema for Google Cloud Pub/Sub message wrapper."""
+    message: dict = Field(..., description="Pub/Sub message containing data and attributes")
+    subscription: str = Field(..., description="Pub/Sub subscription name")
+
+
+class GoogleNotificationPayload(BaseModel):
+    """Schema for the outer Google Pub/Sub payload."""
+    message: dict = Field(..., description="Contains 'data' (base64 encoded DeveloperNotification) and 'messageId'")
+    subscription: str = Field(..., description="Pub/Sub subscription path")

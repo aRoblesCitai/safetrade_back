@@ -2,6 +2,8 @@ import re
 import os
 import json
 import boto3
+import base64
+from datetime import datetime, timezone, timedelta
 from decimal import Decimal
 from utils import parse_body, resp, validate_body, validate_query_params
 from db import fetch_all, fetch_one, execute, execute_returning
@@ -10,7 +12,9 @@ from schemas import (
     FollowerParams, CursorPaginationParams,
     TradeCreate, TradeUpdate, TradeListQuery, TraderListQuery, TakeProfit,
     MessageCreate,
-    MarkReadRequest, UnreadCountsQuery
+    MarkReadRequest, UnreadCountsQuery,
+    AppleNotificationPayload,
+    GoogleNotificationPayload, GoogleDeveloperNotification
 )
 
 # ---------- Notificación asíncrona via Lambda ----------
@@ -2038,6 +2042,1172 @@ def debug_tables(event, qs, params):
         result[table_name] = columns
     
     return resp(200, result)
+
+
+# ============================================
+# APPLE STOREKIT 2 NOTIFICATION HANDLERS
+# ============================================
+
+def _decode_jws_payload(jws_token):
+    """
+    Decodifica el payload JWS de Apple sin verificar la firma.
+    
+    Para producción, deberías verificar la firma usando las claves públicas de Apple.
+    Esta implementación simplificada solo decodifica el payload para desarrollo/testing.
+    
+    Args:
+        jws_token (str): Token JWS firmado de Apple (formato: header.payload.signature)
+    
+    Returns:
+        dict: Payload decodificado como diccionario
+    
+    Raises:
+        ValueError: Si el token no tiene el formato correcto
+    """
+    try:
+        # JWS tiene formato: header.payload.signature
+        parts = jws_token.split('.')
+        if len(parts) != 3:
+            raise ValueError(f"Invalid JWS format: expected 3 parts, got {len(parts)}")
+        
+        # Decodificar el payload (segunda parte)
+        payload_b64 = parts[1]
+        
+        # Añadir padding si es necesario (base64 requiere múltiplos de 4)
+        padding = len(payload_b64) % 4
+        if padding:
+            payload_b64 += '=' * (4 - padding)
+        
+        # Decodificar de base64
+        payload_bytes = base64.urlsafe_b64decode(payload_b64)
+        payload_json = payload_bytes.decode('utf-8')
+        
+        return json.loads(payload_json)
+    
+    except Exception as e:
+        print(f"Error decoding JWS payload: {e}")
+        raise ValueError(f"Failed to decode JWS: {str(e)}")
+
+
+def _get_product_by_apple_id(apple_product_id):
+    """
+    Busca el producto interno y trader_id usando el apple_product_id.
+    
+    Args:
+        apple_product_id (str): ID del producto de Apple (ej: "com.safetrade.trader123")
+    
+    Returns:
+        dict: Diccionario con product_id, trader_id, product_name, price
+        None: Si no se encuentra el producto
+    """
+    try:
+        product = fetch_one(
+            """
+            SELECT 
+                p.product_id,
+                p.product_name,
+                p.price,
+                p.product_type,
+                p.apple_product_id,
+                c.trader_id
+            FROM product p
+            LEFT JOIN channel c ON c.channel_id::text = 
+                REGEXP_REPLACE(p.apple_product_id, '^.*\\.trader(\\d+).*$', '\\1')
+            WHERE p.apple_product_id = %s
+            LIMIT 1;
+            """,
+            (apple_product_id,)
+        )
+        
+        if not product:
+            print(f"⚠️ Product not found for apple_product_id: {apple_product_id}")
+            return None
+        
+        return product
+    
+    except Exception as e:
+        print(f"Error fetching product by apple_product_id: {e}")
+        return None
+
+
+def _get_product_by_google_id(google_product_id):
+    """
+    Busca el producto interno y trader_id usando el google_product_id.
+    
+    Args:
+        google_product_id (str): ID del producto de Google (ej: "trader5_monthly")
+    
+    Returns:
+        dict: Diccionario con product_id, trader_id, product_name, price
+        None: Si no se encuentra el producto
+    """
+    try:
+        product = fetch_one(
+            """
+            SELECT 
+                p.product_id,
+                p.product_name,
+                p.price,
+                p.product_type,
+                p.google_product_id,
+                c.trader_id
+            FROM product p
+            LEFT JOIN channel c ON c.channel_id::text = 
+                REGEXP_REPLACE(p.google_product_id, '^trader(\\d+)_.*$', '\\1')
+            WHERE p.google_product_id = %s
+            LIMIT 1;
+            """,
+            (google_product_id,)
+        )
+        
+        if not product:
+            print(f"⚠️ Product not found for google_product_id: {google_product_id}")
+            return None
+        
+        return product
+    
+    except Exception as e:
+        print(f"Error fetching product by google_product_id: {e}")
+        return None
+
+
+def _get_user_id_by_cognito_sub(cognito_sub):
+    """
+    Busca el user_id interno usando el cognito_sub.
+    
+    Args:
+        cognito_sub (str): Cognito subject ID del usuario
+    
+    Returns:
+        int: user_id si se encuentra
+        None: Si no se encuentra el usuario
+    """
+    try:
+        user = fetch_one(
+            "SELECT user_id FROM public.\"user\" WHERE cognito_sub = %s LIMIT 1;",
+            (cognito_sub,)
+        )
+        return user['user_id'] if user else None
+    except Exception as e:
+        print(f"Error fetching user by cognito_sub: {e}")
+        return None
+
+
+def _handle_apple_subscribed(transaction_info, renewal_info, product, user_id):
+    """
+    Maneja el evento SUBSCRIBED (compra inicial de suscripción).
+    
+    Crea un nuevo registro en la tabla access con el originalTransactionId.
+    También registra la transacción en payment_transaction.
+    
+    Args:
+        transaction_info (dict): Información decodificada de la transacción
+        renewal_info (dict): Información decodificada de renovación (puede ser None)
+        product (dict): Información del producto desde la DB
+        user_id (int): ID del usuario que realizó la compra
+    
+    Returns:
+        dict: Registro de access creado
+    """
+    try:
+        original_transaction_id = transaction_info['originalTransactionId']
+        expires_timestamp = transaction_info.get('expiresDate')
+        
+        # Convertir timestamp de milisegundos a datetime
+        expiring_dt = None
+        if expires_timestamp:
+            expiring_dt = datetime.fromtimestamp(expires_timestamp / 1000, tz=timezone.utc)
+        
+        # Determinar auto_renew_status
+        auto_renew_status = renewal_info.get('autoRenewStatus', 1) if renewal_info else 1
+        
+        # Determinar status_id (asumiendo 1=Active, ajusta según tu tabla status)
+        status_id = 1  # Active
+        
+        # Crear registro en access
+        access_record = execute_returning(
+            """
+            INSERT INTO access (
+                user_id, 
+                expiring_timestamp, 
+                original_transaction_id, 
+                platform, 
+                auto_renew_status, 
+                status_id,
+                product_id,
+                trader_id,
+                created_at,
+                updated_at
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())
+            RETURNING access_id, user_id, expiring_timestamp, original_transaction_id, 
+                      platform, auto_renew_status, status_id, product_id, trader_id;
+            """,
+            (
+                user_id,
+                expiring_dt,
+                original_transaction_id,
+                'apple',
+                auto_renew_status == 1,
+                status_id,
+                product['product_id'],
+                product.get('trader_id'),
+            )
+        )
+        
+        # Registrar en payment_transaction
+        amount = product.get('price', 0)
+        _create_payment_transaction(
+            user_id=user_id,
+            product_id=product['product_id'],
+            access_id=access_record['access_id'],
+            transaction_id_gateway=transaction_info['transactionId'],
+            amount=amount,
+            status_id=1  # Completed/Active
+        )
+        
+        print(f"✅ SUBSCRIBED: Created access_id={access_record['access_id']} for user_id={user_id}")
+        return access_record
+    
+    except Exception as e:
+        print(f"❌ Error handling SUBSCRIBED event: {e}")
+        raise
+
+
+def _handle_apple_did_renew(transaction_info, renewal_info, product, user_id):
+    """
+    Maneja el evento DID_RENEW (renovación de suscripción).
+    
+    Busca el registro en access usando originalTransactionId y actualiza 
+    la fecha de expiración (expiring_timestamp).
+    
+    Args:
+        transaction_info (dict): Información decodificada de la transacción
+        renewal_info (dict): Información decodificada de renovación (puede ser None)
+        product (dict): Información del producto desde la DB
+        user_id (int): ID del usuario
+    
+    Returns:
+        dict: Registro de access actualizado
+    """
+    try:
+        original_transaction_id = transaction_info['originalTransactionId']
+        expires_timestamp = transaction_info.get('expiresDate')
+        
+        # Convertir timestamp de milisegundos a datetime
+        expiring_dt = None
+        if expires_timestamp:
+            expiring_dt = datetime.fromtimestamp(expires_timestamp / 1000, tz=timezone.utc)
+        
+        # Actualizar access
+        execute(
+            """
+            UPDATE access
+            SET expiring_timestamp = %s,
+                auto_renew_status = %s,
+                updated_at = NOW()
+            WHERE original_transaction_id = %s;
+            """,
+            (
+                expiring_dt,
+                renewal_info.get('autoRenewStatus', 1) == 1 if renewal_info else True,
+                original_transaction_id
+            )
+        )
+        
+        # Obtener el access_id para registrar la transacción
+        access_record = fetch_one(
+            "SELECT access_id, user_id FROM access WHERE original_transaction_id = %s LIMIT 1;",
+            (original_transaction_id,)
+        )
+        
+        if access_record:
+            # Registrar renovación en payment_transaction
+            amount = product.get('price', 0)
+            _create_payment_transaction(
+                user_id=access_record['user_id'],
+                product_id=product['product_id'],
+                access_id=access_record['access_id'],
+                transaction_id_gateway=transaction_info['transactionId'],
+                amount=amount,
+                status_id=1  # Completed
+            )
+            
+            print(f"✅ DID_RENEW: Updated access for original_tx={original_transaction_id}, new expiry={expiring_dt}")
+            return access_record
+        else:
+            print(f"⚠️ DID_RENEW: Access not found for original_tx={original_transaction_id}")
+            return None
+    
+    except Exception as e:
+        print(f"❌ Error handling DID_RENEW event: {e}")
+        raise
+
+
+def _handle_apple_expired(transaction_info, product):
+    """
+    Maneja el evento EXPIRED (suscripción expirada).
+    
+    Actualiza el status_id en access a inactivo (asumiendo status_id=2 para inactivo).
+    
+    Args:
+        transaction_info (dict): Información decodificada de la transacción
+        product (dict): Información del producto desde la DB
+    
+    Returns:
+        bool: True si se actualizó correctamente
+    """
+    try:
+        original_transaction_id = transaction_info['originalTransactionId']
+        
+        # Actualizar status a inactivo (ajusta el status_id según tu tabla)
+        execute(
+            """
+            UPDATE access
+            SET status_id = 2,  -- Asumiendo 2 = Inactive/Expired
+                updated_at = NOW()
+            WHERE original_transaction_id = %s;
+            """,
+            (original_transaction_id,)
+        )
+        
+        print(f"✅ EXPIRED: Deactivated subscription for original_tx={original_transaction_id}")
+        return True
+    
+    except Exception as e:
+        print(f"❌ Error handling EXPIRED event: {e}")
+        raise
+
+
+def _handle_apple_refund(transaction_info, product):
+    """
+    Maneja el evento REFUND (reembolso de compra).
+    
+    Actualiza el status_id en access a inactivo/reembolsado.
+    Opcionalmente, registra una transacción de reembolso.
+    
+    Args:
+        transaction_info (dict): Información decodificada de la transacción
+        product (dict): Información del producto desde la DB
+    
+    Returns:
+        bool: True si se procesó correctamente
+    """
+    try:
+        original_transaction_id = transaction_info['originalTransactionId']
+        
+        # Actualizar status a refunded (ajusta según tu tabla status)
+        execute(
+            """
+            UPDATE access
+            SET status_id = 3,  -- Asumiendo 3 = Refunded
+                updated_at = NOW()
+            WHERE original_transaction_id = %s;
+            """,
+            (original_transaction_id,)
+        )
+        
+        # Opcional: registrar transacción de reembolso en payment_transaction
+        access_record = fetch_one(
+            "SELECT access_id, user_id FROM access WHERE original_transaction_id = %s LIMIT 1;",
+            (original_transaction_id,)
+        )
+        
+        if access_record:
+            _create_payment_transaction(
+                user_id=access_record['user_id'],
+                product_id=product['product_id'],
+                access_id=access_record['access_id'],
+                transaction_id_gateway=transaction_info['transactionId'],
+                amount=-abs(product.get('price', 0)),  # Monto negativo para reembolso
+                status_id=3  # Refunded
+            )
+        
+        print(f"✅ REFUND: Processed refund for original_tx={original_transaction_id}")
+        return True
+    
+    except Exception as e:
+        print(f"❌ Error handling REFUND event: {e}")
+        raise
+
+
+def _create_payment_transaction(user_id, product_id, access_id, transaction_id_gateway, amount, status_id):
+    """
+    Crea un registro en payment_transaction.
+    
+    Args:
+        user_id (int): ID del usuario
+        product_id (int): ID del producto
+        access_id (int): ID del access relacionado
+        transaction_id_gateway (str): ID de transacción de Apple
+        amount (Decimal/float): Monto de la transacción
+        status_id (int): Status de la transacción
+    
+    Returns:
+        dict: Registro creado
+    """
+    try:
+        return execute_returning(
+            """
+            INSERT INTO payment_transaction (
+                user_id, 
+                product_id, 
+                access_id, 
+                status_id, 
+                amount, 
+                payment_gateway_id,
+                created_at,
+                updated_at
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, NOW(), NOW())
+            RETURNING transaction_id, user_id, product_id, access_id, status_id, amount, payment_gateway_id;
+            """,
+            (user_id, product_id, access_id, status_id, amount, transaction_id_gateway)
+        )
+    except Exception as e:
+        print(f"Error creating payment_transaction: {e}")
+        raise
+
+
+@route("POST", r"/apple/notifications")
+def handle_apple_notification(event, qs, params):
+    """
+    Endpoint para recibir notificaciones de Apple App Store Server Notifications V2.
+    
+    Este endpoint:
+    1. Recibe el payload con signedPayload de Apple
+    2. Decodifica el JWS (sin verificar firma en desarrollo)
+    3. Mapea el productId de Apple a nuestro product_id interno
+    4. Procesa el evento según notificationType:
+       - SUBSCRIBED: Crea registro en access
+       - DID_RENEW: Actualiza expiring_timestamp
+       - EXPIRED: Marca como inactivo
+       - REFUND: Procesa reembolso
+    5. Registra cada transacción en payment_transaction
+    
+    Args:
+        event: Lambda event con el body de la notificación
+        qs: Query string parameters (no usado)
+        params: Path parameters (no usado)
+    
+    Returns:
+        HTTP response con status 200 si éxito, 400/500 si error
+    """
+    try:
+        # Parsear y validar el body
+        validated_data, error = validate_body(event, AppleNotificationPayload)
+        if error:
+            return resp(400, {"message": "Invalid payload", "errors": error})
+        
+        notification_type = validated_data.notificationType
+        notification_uuid = validated_data.notificationUUID
+        data = validated_data.data
+        
+        print(f"📬 Apple Notification received: type={notification_type}, uuid={notification_uuid}")
+        
+        # Decodificar signedTransactionInfo
+        transaction_info = _decode_jws_payload(data.signedTransactionInfo)
+        
+        # Decodificar signedRenewalInfo si existe
+        renewal_info = None
+        if data.signedRenewalInfo:
+            renewal_info = _decode_jws_payload(data.signedRenewalInfo)
+        
+        # Extraer datos clave
+        product_id_apple = transaction_info.get('productId')
+        original_transaction_id = transaction_info.get('originalTransactionId')
+        
+        if not product_id_apple or not original_transaction_id:
+            return resp(400, {
+                "message": "Missing required fields in transaction",
+                "productId": product_id_apple,
+                "originalTransactionId": original_transaction_id
+            })
+        
+        # Mapear producto de Apple a producto interno
+        product = _get_product_by_apple_id(product_id_apple)
+        if not product:
+            return resp(404, {
+                "message": f"Product not found for apple_product_id: {product_id_apple}",
+                "notification_type": notification_type
+            })
+        
+        # TODO: Extraer user_id del payload de Apple o usar otro método
+        # Por ahora, asumimos que necesitas implementar autenticación
+        # Opción 1: Apple envía appAccountToken que mapeas a user_id
+        # Opción 2: Buscas en access por original_transaction_id existente
+        
+        # Para este ejemplo, intentamos buscar el user existente si es renovación
+        user_id = None
+        if notification_type in ['DID_RENEW', 'EXPIRED', 'REFUND']:
+            existing_access = fetch_one(
+                "SELECT user_id FROM access WHERE original_transaction_id = %s LIMIT 1;",
+                (original_transaction_id,)
+            )
+            user_id = existing_access['user_id'] if existing_access else None
+        
+        # Para SUBSCRIBED, necesitas el appAccountToken o cognito_sub del payload
+        # Este es un campo que configuras en tu app iOS
+        if notification_type == 'SUBSCRIBED':
+            # Apple puede enviar appAccountToken en el payload
+            app_account_token = transaction_info.get('appAccountToken')
+            if app_account_token:
+                # Asumiendo que usas cognito_sub como appAccountToken
+                user_id = _get_user_id_by_cognito_sub(app_account_token)
+            
+            if not user_id:
+                return resp(400, {
+                    "message": "Cannot determine user_id for SUBSCRIBED event",
+                    "hint": "Ensure appAccountToken is set when purchasing"
+                })
+        
+        # Procesar según tipo de notificación
+        result = None
+        
+        if notification_type == 'SUBSCRIBED':
+            result = _handle_apple_subscribed(transaction_info, renewal_info, product, user_id)
+        
+        elif notification_type == 'DID_RENEW':
+            result = _handle_apple_did_renew(transaction_info, renewal_info, product, user_id)
+        
+        elif notification_type == 'EXPIRED':
+            result = _handle_apple_expired(transaction_info, product)
+        
+        elif notification_type == 'REFUND':
+            result = _handle_apple_refund(transaction_info, product)
+        
+        else:
+            # Tipos no manejados: DID_CHANGE_RENEWAL_STATUS, GRACE_PERIOD_EXPIRED, etc.
+            print(f"⚠️ Unhandled notification type: {notification_type}")
+            return resp(200, {
+                "message": f"Notification type {notification_type} acknowledged but not processed",
+                "notification_uuid": notification_uuid
+            })
+        
+        return resp(200, {
+            "message": f"Notification {notification_type} processed successfully",
+            "notification_uuid": notification_uuid,
+            "original_transaction_id": original_transaction_id,
+            "product": product['product_name'],
+            "result": result
+        })
+    
+    except ValueError as ve:
+        print(f"Validation error: {ve}")
+        return resp(400, {"message": "Invalid request", "detail": str(ve)})
+    
+    except Exception as e:
+        print(f"Error processing Apple notification: {e}")
+        import traceback
+        traceback.print_exc()
+        return resp(500, {"message": "Internal server error", "detail": str(e)})
+
+
+# ============================================
+# GOOGLE PLAY BILLING NOTIFICATION HANDLERS
+# ============================================
+
+# Google Play Notification Types (subscriptionNotification.notificationType)
+GOOGLE_SUBSCRIPTION_RECOVERED = 1
+GOOGLE_SUBSCRIPTION_RENEWED = 2
+GOOGLE_SUBSCRIPTION_CANCELED = 3
+GOOGLE_SUBSCRIPTION_PURCHASED = 4
+GOOGLE_SUBSCRIPTION_ON_HOLD = 5
+GOOGLE_SUBSCRIPTION_IN_GRACE_PERIOD = 6
+GOOGLE_SUBSCRIPTION_RESTARTED = 7
+GOOGLE_SUBSCRIPTION_PRICE_CHANGE_CONFIRMED = 8
+GOOGLE_SUBSCRIPTION_DEFERRED = 9
+GOOGLE_SUBSCRIPTION_PAUSED = 10
+GOOGLE_SUBSCRIPTION_PAUSE_SCHEDULE_CHANGED = 11
+GOOGLE_SUBSCRIPTION_REVOKED = 12
+GOOGLE_SUBSCRIPTION_EXPIRED = 13
+
+# One-time product notification types
+GOOGLE_ONE_TIME_PRODUCT_PURCHASED = 1
+GOOGLE_ONE_TIME_PRODUCT_CANCELED = 2
+
+
+def _verify_google_purchase_token(package_name, product_id, purchase_token):
+    """
+    Verifica un purchase token con la API de Google Play Developer.
+    
+    En producción, debes hacer una llamada a la API de Google Play para obtener
+    los detalles de la compra y verificar su validez.
+    
+    API Endpoint:
+    - Subscriptions: https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{packageName}/purchases/subscriptions/{subscriptionId}/tokens/{token}
+    - Products: https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{packageName}/purchases/products/{productId}/tokens/{token}
+    
+    Args:
+        package_name (str): Package name de la app (ej: "com.safetrade.app")
+        product_id (str): ID del producto (ej: "trader5_monthly")
+        purchase_token (str): Token de compra de Google
+    
+    Returns:
+        dict: Datos de la compra desde Google API
+        None: Si la verificación falla
+    """
+    # TODO: Implementar llamada real a Google Play Developer API
+    # Por ahora, retornamos datos simulados para desarrollo
+    
+    print(f"⚠️ MOCK: Verifying Google purchase token: {purchase_token[:20]}...")
+    
+    # En producción, usar google-auth y google-api-python-client:
+    # from google.oauth2 import service_account
+    # from googleapiclient.discovery import build
+    # 
+    # credentials = service_account.Credentials.from_service_account_file(
+    #     'path/to/service-account.json',
+    #     scopes=['https://www.googleapis.com/auth/androidpublisher']
+    # )
+    # 
+    # service = build('androidpublisher', 'v3', credentials=credentials)
+    # result = service.purchases().subscriptions().get(
+    #     packageName=package_name,
+    #     subscriptionId=product_id,
+    #     token=purchase_token
+    # ).execute()
+    
+    # Mock data para desarrollo
+    return {
+        "kind": "androidpublisher#subscriptionPurchase",
+        "startTimeMillis": str(int(datetime.now(timezone.utc).timestamp() * 1000)),
+        "expiryTimeMillis": str(int((datetime.now(timezone.utc) + timedelta(days=30)).timestamp() * 1000)),
+        "autoRenewing": True,
+        "priceCurrencyCode": "USD",
+        "priceAmountMicros": "9990000",  # $9.99
+        "countryCode": "US",
+        "paymentState": 1,  # 1 = paid
+        "orderId": f"GPA.{purchase_token[:10]}..{purchase_token[-10:]}"
+    }
+
+
+def _handle_google_subscription_purchased(notification, purchase_data, product, user_id):
+    """
+    Maneja SUBSCRIPTION_PURCHASED (nueva suscripción).
+    
+    Args:
+        notification (dict): Google subscription notification
+        purchase_data (dict): Datos de la compra desde Google API
+        product (dict): Información del producto desde DB
+        user_id (int): ID del usuario
+    
+    Returns:
+        dict: Registro de access creado
+    """
+    try:
+        purchase_token = notification['purchaseToken']
+        
+        # Convertir timestamp de milisegundos a datetime
+        expiry_millis = int(purchase_data.get('expiryTimeMillis', 0))
+        expiring_dt = datetime.fromtimestamp(expiry_millis / 1000, tz=timezone.utc) if expiry_millis else None
+        
+        auto_renew = purchase_data.get('autoRenewing', False)
+        order_id = purchase_data.get('orderId', purchase_token)
+        
+        # Crear registro en access
+        access_record = execute_returning(
+            """
+            INSERT INTO access (
+                user_id,
+                expiring_timestamp,
+                original_transaction_id,
+                platform,
+                auto_renew_status,
+                status_id,
+                product_id,
+                trader_id,
+                created_at,
+                updated_at
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())
+            RETURNING access_id, user_id, expiring_timestamp, original_transaction_id,
+                      platform, auto_renew_status, status_id, product_id, trader_id;
+            """,
+            (
+                user_id,
+                expiring_dt,
+                purchase_token,  # Google usa purchase_token como identificador único
+                'google',
+                auto_renew,
+                1,  # Active
+                product['product_id'],
+                product.get('trader_id'),
+            )
+        )
+        
+        # Registrar en payment_transaction
+        price_micros = int(purchase_data.get('priceAmountMicros', 0))
+        amount = price_micros / 1000000  # Convertir micros a dólares
+        
+        _create_payment_transaction(
+            user_id=user_id,
+            product_id=product['product_id'],
+            access_id=access_record['access_id'],
+            transaction_id_gateway=order_id,
+            amount=amount or product.get('price', 0),
+            status_id=1
+        )
+        
+        print(f"✅ GOOGLE SUBSCRIPTION_PURCHASED: Created access_id={access_record['access_id']} for user_id={user_id}")
+        return access_record
+    
+    except Exception as e:
+        print(f"❌ Error handling Google SUBSCRIPTION_PURCHASED: {e}")
+        raise
+
+
+def _handle_google_subscription_renewed(notification, purchase_data, product):
+    """
+    Maneja SUBSCRIPTION_RENEWED (renovación automática).
+    
+    Args:
+        notification (dict): Google subscription notification
+        purchase_data (dict): Datos de la compra desde Google API
+        product (dict): Información del producto desde DB
+    
+    Returns:
+        dict: Registro de access actualizado
+    """
+    try:
+        purchase_token = notification['purchaseToken']
+        
+        # Convertir timestamp
+        expiry_millis = int(purchase_data.get('expiryTimeMillis', 0))
+        expiring_dt = datetime.fromtimestamp(expiry_millis / 1000, tz=timezone.utc) if expiry_millis else None
+        
+        auto_renew = purchase_data.get('autoRenewing', False)
+        
+        # Actualizar access
+        execute(
+            """
+            UPDATE access
+            SET expiring_timestamp = %s,
+                auto_renew_status = %s,
+                updated_at = NOW()
+            WHERE original_transaction_id = %s;
+            """,
+            (expiring_dt, auto_renew, purchase_token)
+        )
+        
+        # Obtener access_id
+        access_record = fetch_one(
+            "SELECT access_id, user_id FROM access WHERE original_transaction_id = %s LIMIT 1;",
+            (purchase_token,)
+        )
+        
+        if access_record:
+            # Registrar renovación
+            price_micros = int(purchase_data.get('priceAmountMicros', 0))
+            amount = price_micros / 1000000
+            order_id = purchase_data.get('orderId', purchase_token)
+            
+            _create_payment_transaction(
+                user_id=access_record['user_id'],
+                product_id=product['product_id'],
+                access_id=access_record['access_id'],
+                transaction_id_gateway=order_id,
+                amount=amount or product.get('price', 0),
+                status_id=1
+            )
+            
+            print(f"✅ GOOGLE SUBSCRIPTION_RENEWED: Updated access for token={purchase_token[:20]}..., new expiry={expiring_dt}")
+            return access_record
+        else:
+            print(f"⚠️ GOOGLE SUBSCRIPTION_RENEWED: Access not found for token={purchase_token[:20]}...")
+            return None
+    
+    except Exception as e:
+        print(f"❌ Error handling Google SUBSCRIPTION_RENEWED: {e}")
+        raise
+
+
+def _handle_google_subscription_expired(notification):
+    """
+    Maneja SUBSCRIPTION_EXPIRED (suscripción expirada).
+    
+    Args:
+        notification (dict): Google subscription notification
+    
+    Returns:
+        bool: True si se actualizó correctamente
+    """
+    try:
+        purchase_token = notification['purchaseToken']
+        
+        execute(
+            """
+            UPDATE access
+            SET status_id = 2,  -- Expired
+                updated_at = NOW()
+            WHERE original_transaction_id = %s;
+            """,
+            (purchase_token,)
+        )
+        
+        print(f"✅ GOOGLE SUBSCRIPTION_EXPIRED: Deactivated subscription for token={purchase_token[:20]}...")
+        return True
+    
+    except Exception as e:
+        print(f"❌ Error handling Google SUBSCRIPTION_EXPIRED: {e}")
+        raise
+
+
+def _handle_google_subscription_revoked(notification):
+    """
+    Maneja SUBSCRIPTION_REVOKED (reembolso/revocación).
+    
+    Args:
+        notification (dict): Google subscription notification
+    
+    Returns:
+        bool: True si se procesó correctamente
+    """
+    try:
+        purchase_token = notification['purchaseToken']
+        
+        execute(
+            """
+            UPDATE access
+            SET status_id = 3,  -- Refunded
+                updated_at = NOW()
+            WHERE original_transaction_id = %s;
+            """,
+            (purchase_token,)
+        )
+        
+        # Registrar reembolso en payment_transaction
+        access_record = fetch_one(
+            "SELECT access_id, user_id, product_id FROM access WHERE original_transaction_id = %s LIMIT 1;",
+            (purchase_token,)
+        )
+        
+        if access_record:
+            product = fetch_one(
+                "SELECT price FROM product WHERE product_id = %s;",
+                (access_record['product_id'],)
+            )
+            
+            _create_payment_transaction(
+                user_id=access_record['user_id'],
+                product_id=access_record['product_id'],
+                access_id=access_record['access_id'],
+                transaction_id_gateway=f"REFUND_{purchase_token[:20]}",
+                amount=-abs(product.get('price', 0)),
+                status_id=3
+            )
+        
+        print(f"✅ GOOGLE SUBSCRIPTION_REVOKED: Processed refund for token={purchase_token[:20]}...")
+        return True
+    
+    except Exception as e:
+        print(f"❌ Error handling Google SUBSCRIPTION_REVOKED: {e}")
+        raise
+
+
+@route("POST", r"/google/notifications")
+def handle_google_notification(event, qs, params):
+    """
+    Endpoint para recibir notificaciones de Google Play Billing (Real-Time Developer Notifications).
+    
+    Google envía notificaciones vía Cloud Pub/Sub en formato:
+    {
+      "message": {
+        "data": "<base64-encoded DeveloperNotification>",
+        "messageId": "123456789",
+        "publishTime": "2024-01-10T14:30:00Z"
+      },
+      "subscription": "projects/PROJECT_ID/subscriptions/SUBSCRIPTION_ID"
+    }
+    
+    Este endpoint:
+    1. Decodifica el mensaje base64 de Pub/Sub
+    2. Extrae la notificación de suscripción
+    3. Verifica el purchase_token con Google Play API
+    4. Procesa según notificationType:
+       - SUBSCRIPTION_PURCHASED (4): Crear access
+       - SUBSCRIPTION_RENEWED (2): Actualizar expiring_timestamp
+       - SUBSCRIPTION_EXPIRED (13): Marcar como inactivo
+       - SUBSCRIPTION_REVOKED (12): Procesar reembolso
+    
+    Args:
+        event: Lambda event con el body de Pub/Sub
+        qs: Query string parameters
+        params: Path parameters
+    
+    Returns:
+        HTTP response con status 200
+    """
+    try:
+        # Parsear body
+        body = parse_body(event)
+        
+        # Extraer mensaje de Pub/Sub
+        if 'message' not in body:
+            return resp(400, {"message": "Invalid Pub/Sub message: missing 'message' field"})
+        
+        pubsub_message = body['message']
+        message_id = pubsub_message.get('messageId', 'unknown')
+        
+        # Decodificar data (base64)
+        if 'data' not in pubsub_message:
+            # Puede ser notificación de test
+            if 'attributes' in pubsub_message:
+                print(f"📬 Google Test Notification received: {message_id}")
+                return resp(200, {"message": "Test notification acknowledged"})
+            return resp(400, {"message": "Invalid Pub/Sub message: missing 'data' field"})
+        
+        data_b64 = pubsub_message['data']
+        data_json = base64.b64decode(data_b64).decode('utf-8')
+        developer_notification = json.loads(data_json)
+        
+        print(f"📬 Google Notification received: messageId={message_id}")
+        
+        # Validar con Pydantic
+        try:
+            validated_notification = GoogleDeveloperNotification(**developer_notification)
+        except Exception as validation_error:
+            print(f"Validation error: {validation_error}")
+            return resp(400, {"message": "Invalid DeveloperNotification format", "detail": str(validation_error)})
+        
+        # Procesar según tipo de notificación
+        if validated_notification.testNotification:
+            print(f"✅ Google Test Notification: version={validated_notification.testNotification.get('version')}")
+            return resp(200, {"message": "Test notification acknowledged", "messageId": message_id})
+        
+        # Notificación de suscripción
+        if validated_notification.subscriptionNotification:
+            sub_notif = validated_notification.subscriptionNotification
+            notification_type = sub_notif.notificationType
+            purchase_token = sub_notif.purchaseToken
+            product_id_google = sub_notif.subscriptionId
+            package_name = validated_notification.packageName
+            
+            print(f"Subscription notification: type={notification_type}, product={product_id_google}")
+            
+            # Mapear producto
+            product = _get_product_by_google_id(product_id_google)
+            if not product:
+                return resp(404, {
+                    "message": f"Product not found for google_product_id: {product_id_google}",
+                    "notification_type": notification_type
+                })
+            
+            # Verificar purchase token con Google API
+            purchase_data = _verify_google_purchase_token(package_name, product_id_google, purchase_token)
+            if not purchase_data:
+                return resp(400, {"message": "Failed to verify purchase token with Google Play API"})
+            
+            # Obtener user_id (Google no provee identificador directo en notificaciones)
+            # Opción 1: Buscar en access existente por purchase_token
+            # Opción 2: Tu app debe enviar el user_id/cognito_sub cuando hace la compra inicial
+            #           y guardarlo en una tabla de mapeo purchase_token → user_id
+            
+            user_id = None
+            
+            # Para PURCHASED, necesitas identificar al usuario
+            if notification_type == GOOGLE_SUBSCRIPTION_PURCHASED:
+                # TODO: Implementar lógica para obtener user_id
+                # Opción: Tabla purchase_tokens (purchase_token, user_id, created_at)
+                # Tu app Android debe llamar a tu API después de comprar para registrar el token
+                
+                # Por ahora, devolvemos error indicando que falta implementar
+                return resp(400, {
+                    "message": "Cannot determine user_id for SUBSCRIPTION_PURCHASED",
+                    "hint": "Implement purchase_token → user_id mapping. App should call your API after purchase."
+                })
+            
+            # Para renovaciones/expiración, buscar user existente
+            if notification_type in [GOOGLE_SUBSCRIPTION_RENEWED, GOOGLE_SUBSCRIPTION_EXPIRED, 
+                                     GOOGLE_SUBSCRIPTION_REVOKED, GOOGLE_SUBSCRIPTION_RECOVERED]:
+                existing_access = fetch_one(
+                    "SELECT user_id FROM access WHERE original_transaction_id = %s LIMIT 1;",
+                    (purchase_token,)
+                )
+                user_id = existing_access['user_id'] if existing_access else None
+            
+            # Procesar según tipo
+            result = None
+            
+            if notification_type == GOOGLE_SUBSCRIPTION_PURCHASED:
+                result = _handle_google_subscription_purchased(
+                    sub_notif.dict(), purchase_data, product, user_id
+                )
+            
+            elif notification_type in [GOOGLE_SUBSCRIPTION_RENEWED, GOOGLE_SUBSCRIPTION_RECOVERED]:
+                result = _handle_google_subscription_renewed(
+                    sub_notif.dict(), purchase_data, product
+                )
+            
+            elif notification_type == GOOGLE_SUBSCRIPTION_EXPIRED:
+                result = _handle_google_subscription_expired(sub_notif.dict())
+            
+            elif notification_type in [GOOGLE_SUBSCRIPTION_REVOKED, GOOGLE_SUBSCRIPTION_CANCELED]:
+                result = _handle_google_subscription_revoked(sub_notif.dict())
+            
+            else:
+                print(f"⚠️ Unhandled Google notification type: {notification_type}")
+                return resp(200, {
+                    "message": f"Notification type {notification_type} acknowledged but not processed",
+                    "messageId": message_id
+                })
+            
+            return resp(200, {
+                "message": f"Google notification type {notification_type} processed successfully",
+                "messageId": message_id,
+                "purchaseToken": purchase_token[:20] + "...",
+                "product": product['product_name'],
+                "result": result
+            })
+        
+        # Notificación de producto único (no implementado aún)
+        if validated_notification.oneTimeProductNotification:
+            print("⚠️ One-time product notifications not implemented yet")
+            return resp(200, {"message": "One-time product notification acknowledged", "messageId": message_id})
+        
+        return resp(400, {"message": "Unknown notification type"})
+    
+    except Exception as e:
+        print(f"Error processing Google notification: {e}")
+        import traceback
+        traceback.print_exc()
+        return resp(500, {"message": "Internal server error", "detail": str(e)})
+
+
+# ---------- PURCHASE TOKEN MAPPING (Google Play) ----------
+@route("POST", r"/purchase-tokens")
+def register_purchase_token(event, qs, params):
+    """
+    Registra un purchase_token de Google Play con el user_id.
+    
+    La app Android debe llamar este endpoint INMEDIATAMENTE después
+    de una compra exitosa para mapear el token con el usuario.
+    
+    Esto es necesario porque las notificaciones de Google Play solo
+    incluyen el purchase_token, no el user_id.
+    
+    Body:
+        purchase_token (str): Token único de la compra de Google Play
+        cognito_sub (str): Cognito user sub del comprador
+        platform (str, optional): "google" (default)
+        product_id (str, optional): google_product_id para referencia
+    
+    Returns:
+        201: Purchase token registrado exitosamente
+        400: Parámetros faltantes
+        404: Usuario no encontrado
+        500: Error de base de datos
+    """
+    try:
+        body = parse_body(event)
+        
+        purchase_token = body.get('purchase_token')
+        cognito_sub = body.get('cognito_sub')
+        platform = body.get('platform', 'google')
+        product_id_google = body.get('product_id')
+        
+        if not all([purchase_token, cognito_sub]):
+            return resp(400, {"message": "purchase_token and cognito_sub are required"})
+        
+        # Obtener user_id desde cognito_sub
+        user = fetch_one(
+            'SELECT user_id, username FROM public."user" WHERE cognito_sub = %s;',
+            (cognito_sub,)
+        )
+        
+        if not user:
+            return resp(404, {"message": f"User not found with cognito_sub: {cognito_sub}"})
+        
+        user_id = user['user_id']
+        
+        # Insertar o actualizar mapeo
+        execute(
+            """
+            INSERT INTO purchase_token_mapping 
+                (purchase_token, user_id, platform, product_id_google, created_at, updated_at)
+            VALUES (%s, %s, %s, %s, NOW(), NOW())
+            ON CONFLICT (purchase_token) 
+            DO UPDATE SET 
+                user_id = EXCLUDED.user_id,
+                platform = EXCLUDED.platform,
+                product_id_google = EXCLUDED.product_id_google,
+                updated_at = NOW();
+            """,
+            (purchase_token, user_id, platform, product_id_google)
+        )
+        
+        print(f"✅ Registered purchase_token mapping: {purchase_token[:30]}... → user_id={user_id} ({user['username']})")
+        
+        return resp(201, {
+            "message": "Purchase token registered successfully",
+            "purchase_token": purchase_token[:20] + "..." if len(purchase_token) > 20 else purchase_token,
+            "user_id": user_id,
+            "username": user['username'],
+            "platform": platform,
+            "product_id": product_id_google
+        })
+    
+    except Exception as e:
+        print(f"❌ Error registering purchase token: {e}")
+        import traceback
+        traceback.print_exc()
+        return resp(500, {"message": "Internal server error", "detail": str(e)})
+
+
+@route("GET", r"/purchase-tokens/(?P<purchase_token>[^/]+)")
+def get_purchase_token_mapping(event, qs, params):
+    """
+    Consulta el mapeo de un purchase_token específico.
+    
+    Path:
+        purchase_token (str): Token de compra de Google Play
+    
+    Returns:
+        200: Mapeo encontrado
+        404: Token no encontrado
+    """
+    try:
+        purchase_token = params.get('purchase_token')
+        
+        if not purchase_token:
+            return resp(400, {"message": "purchase_token is required"})
+        
+        mapping = fetch_one(
+            """
+            SELECT 
+                ptm.purchase_token,
+                ptm.user_id,
+                ptm.platform,
+                ptm.product_id_google,
+                ptm.created_at,
+                ptm.updated_at,
+                u.username,
+                u.email
+            FROM purchase_token_mapping ptm
+            LEFT JOIN "user" u ON ptm.user_id = u.user_id
+            WHERE ptm.purchase_token = %s;
+            """,
+            (purchase_token,)
+        )
+        
+        if not mapping:
+            return resp(404, {"message": f"Purchase token not found: {purchase_token[:20]}..."})
+        
+        return resp(200, {
+            "purchase_token": mapping['purchase_token'][:20] + "..." if len(mapping['purchase_token']) > 20 else mapping['purchase_token'],
+            "user_id": mapping['user_id'],
+            "username": mapping['username'],
+            "email": mapping['email'],
+            "platform": mapping['platform'],
+            "product_id": mapping['product_id_google'],
+            "created_at": mapping['created_at'].isoformat() if mapping['created_at'] else None,
+            "updated_at": mapping['updated_at'].isoformat() if mapping['updated_at'] else None
+        })
+    
+    except Exception as e:
+        print(f"❌ Error retrieving purchase token mapping: {e}")
+        return resp(500, {"message": "Internal server error", "detail": str(e)})
+
 
 # ---------- Despachador ----------
 def dispatch(method, path):
