@@ -133,7 +133,7 @@ class TradeCreate(BaseModel):
     product_id: int = Field(..., ge=1, description="Product ID")
     action: str = Field(..., pattern="^(BUY|SELL)$", description="Trade action: BUY or SELL")
     confidence: int = Field(..., ge=0, le=100, description="Confidence level 0-100")
-    stake: int = Field(..., ge=1, le=10, description="Stake level 1-10")
+    stake: int = Field(..., ge=1, le=100, description="Stake level 1-100")
     description: Optional[str] = Field(None, max_length=1000, description="Trade description")
     entry_price: Decimal = Field(..., gt=0, description="Entry price (must be positive)")
     stop_loss: Decimal = Field(..., gt=0, description="Stop loss price (must be positive)")
@@ -200,6 +200,7 @@ class TradeListQuery(CursorPaginationParams):
     asset_id: Optional[int] = Field(None, ge=1, description="Filter by asset ID")
     status_id: Optional[int] = Field(None, ge=1, description="Filter by status ID")
     action: Optional[str] = Field(None, pattern="^(BUY|SELL)$", description="Filter by action")
+    include_trader_details: bool = Field(default=False, description="Include trader details in each trade")
     
     @field_validator('action')
     @classmethod
@@ -213,6 +214,23 @@ class TraderListQuery(CursorPaginationParams):
     user_id: Optional[int] = Field(None, ge=1, description="Filter by user ID")
     trader_type_id: Optional[int] = Field(None, ge=1, description="Filter by trader type ID")
     trader_id: Optional[int] = Field(None, ge=1, description="Filter by single trader ID (mutually exclusive with trader_ids)")
+    search: Optional[str] = Field(None, max_length=100, description="Search by trader name (name + last_name) or nickname")
+
+
+class TradeMessageChannelQuery(CursorPaginationParams):
+    """Schema for trade-message-channel query parameters."""
+    trade_type_id: Optional[int] = Field(None, ge=1, description="Filter by trade type ID")
+    product_id: Optional[int] = Field(None, ge=1, description="Filter by product ID")
+    asset_id: Optional[int] = Field(None, ge=1, description="Filter by asset ID")
+    status_id: Optional[int] = Field(None, ge=1, description="Filter by status ID (exclusive with status_ids)")
+    action: Optional[str] = Field(None, pattern="^(BUY|SELL)$", description="Filter by trade action")
+    include_trader_details: bool = Field(default=False, description="Include trader details in each trade")
+    
+    @field_validator('action')
+    @classmethod
+    def uppercase_action(cls, v: Optional[str]) -> Optional[str]:
+        """Convert action to uppercase."""
+        return v.upper() if v else v
 
 
 # Removed unused query schema (TradeChannelQuery)

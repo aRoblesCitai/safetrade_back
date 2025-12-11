@@ -1,2 +1,6 @@
 .env
 .aws-sam
+
+# Cognito credentials and tokens (sensitive)
+.cognito_credentials.json
+.cognito_token.json

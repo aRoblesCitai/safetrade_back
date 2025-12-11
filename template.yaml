@@ -290,6 +290,12 @@ Resources:
             ApiId: !Ref Api
             Path: /trade/{id}
             Method: DELETE
+        TradeClose:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /trade/{id}/close
+            Method: PATCH
         TradeMessageChannelGet:
           Type: HttpApi
           Properties:

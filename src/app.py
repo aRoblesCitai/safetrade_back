@@ -10,7 +10,7 @@ from db import fetch_all, fetch_one, execute, execute_returning
 from schemas import (
     UserCreate, UserUpdate,
     FollowerParams, CursorPaginationParams,
-    TradeCreate, TradeUpdate, TradeListQuery, TraderListQuery, TakeProfit,
+    TradeCreate, TradeUpdate, TradeListQuery, TradeMessageChannelQuery, TraderListQuery, TakeProfit,
     MessageCreate,
     MarkReadRequest, UnreadCountsQuery,
     AppleNotificationPayload,
@@ -508,6 +508,7 @@ def list_trades(event, qs, params):
         status_id (int): Filter trades by single status ID (mutually exclusive with status_ids)
         status_ids (str): Comma-separated list of status IDs (e.g. "1,2,3")
         action (str): Filter trades by action (BUY, SELL)
+        include_trader_details (bool): Include trader details in each trade (default: false)
 
     Returns:
         200: {
@@ -527,6 +528,13 @@ def list_trades(event, qs, params):
                     "action": "BUY" | "SELL",
                     "entry_price": str,
                     "stop_loss": str,
+                    "trader": {  // Only if include_trader_details=true
+                        "trader_id": int,
+                        "fullname": str,
+                        "nickname": str,
+                        "avatar_url": str,
+                        "trader_type": str
+                    },
                     "details": [
                         {
                             "trade_details_id": int,
@@ -561,6 +569,8 @@ def list_trades(event, qs, params):
     limit = min(validated_params.limit or 50, 100)
     after_timestamp = qs.get("after_timestamp")
     after_id = qs.get("after_id")  # Format: "trade:123"
+    include_trader_details = validated_params.include_trader_details
+    
     after_numeric_id = None
     if after_id:
         parts = after_id.split(":", 1)
@@ -623,6 +633,22 @@ def list_trades(event, qs, params):
 
     trade_where = (" WHERE " + " AND ".join(trade_filters)) if trade_filters else ""
 
+    # Include trader details in query if requested
+    trader_select = ""
+    trader_join = ""
+    if include_trader_details:
+        trader_select = """,
+            tr.trader_id,
+            u.name || ' ' || u.last_name AS trader_fullname,
+            u.nickname AS trader_nickname,
+            u.avatar_url AS trader_avatar_url,
+            tt_trader.name AS trader_type_name"""
+        trader_join = """
+        LEFT JOIN public.channel ch ON t.channel_id = ch.channel_id
+        LEFT JOIN public.trader tr ON ch.trader_id = tr.trader_id
+        LEFT JOIN public."user" u ON tr.user_id = u.user_id
+        LEFT JOIN public.trader_type tt_trader ON tr.trader_type_id = tt_trader.trader_type_id"""
+
     fetch_limit = limit + 1
     trades_sql = f"""
         SELECT 
@@ -631,12 +657,12 @@ def list_trades(event, qs, params):
             t.entry_price, t.stop_loss, t.created_at, t.updated_at, t.asset_id,
             s.status_name, TT.name as trade_type_name,
             a.asset_display_name as asset_name,
-            at.type_name AS asset_type_name
+            at.type_name AS asset_type_name{trader_select}
         FROM public.trade t
         LEFT JOIN public.status s ON t.status_id = s.status_id
         LEFT JOIN public.asset a ON t.asset_id = a.asset_id
         LEFT JOIN public.asset_type at ON a.asset_type_id = at.asset_type_id
-        LEFT JOIN public.trade_type TT ON t.trade_type_id = TT.trade_type_id
+        LEFT JOIN public.trade_type TT ON t.trade_type_id = TT.trade_type_id{trader_join}
         {trade_where}
         ORDER BY t.created_at DESC, t.trade_id DESC
         LIMIT %s;
@@ -675,6 +701,20 @@ def list_trades(event, qs, params):
         it['timestamp'] = it['created_at']
         it['id'] = f"trade:{it['trade_id']}"
         it['details'] = details_map.get(it['trade_id'], [])
+        
+        # Add trader details if requested
+        if include_trader_details:
+            it['trader'] = {
+                'trader_id': it.get('trader_id'),
+                'fullname': it.get('trader_fullname'),
+                'nickname': it.get('trader_nickname'),
+                'avatar_url': it.get('trader_avatar_url'),
+                'trader_type': it.get('trader_type_name')
+            }
+            # Remove trader fields from root level
+            for key in ['trader_id', 'trader_fullname', 'trader_nickname', 'trader_avatar_url']:
+                it.pop(key, None)
+        
         items.append(it)
 
     has_more = len(trades) > limit
@@ -876,6 +916,139 @@ def delete_trade(event, qs, params):
         return resp(404, {"message": "Trade no encontrado"})
     return resp(204, {})
 
+@route("PATCH", r"/trade/(?P<id>\d+)/close")
+def close_trade(event, qs, params):
+    """
+    Close a trade manually by the trader.
+    
+    This endpoint allows a trader to close their trade without hitting take profits or stop loss.
+    Only the channel owner (trader who created the trade) can close it.
+    
+    Path Parameters:
+        id (int): The trade ID to close
+    
+    Body (optional):
+        close_price (decimal): The price at which the trade was closed
+        notes (str): Optional notes about why the trade was closed
+    
+    Returns:
+        200: Trade closed successfully with enriched data
+        404: Trade not found
+        401: User not authenticated
+        403: User does not own this trade
+        400: Trade already closed or invalid status
+    """
+    print(f"🔍 PATCH /trade/{{id}}/close - Iniciando cierre de trade")
+    
+    try:
+        trade_id = int(params["id"])
+        print(f"   Trade ID: {trade_id}")
+    except (KeyError, ValueError) as e:
+        print(f"❌ Error parseando trade_id: {e}")
+        return resp(400, {"message": "Invalid trade_id"})
+    
+    # Extract user_id from Cognito token
+    print(f"   Extrayendo user_id del token...")
+    user_id = _get_user_id_from_token(event)
+    if not user_id:
+        print(f"❌ No se encontró user_id en el token")
+        return resp(401, {"message": "Usuario no autenticado o no encontrado"})
+    
+    print(f"   User ID: {user_id}")
+    
+    # Parse optional body data
+    try:
+        body = parse_body(event)
+        close_price = body.get("close_price") if body else None
+        notes = body.get("notes", "Manually closed by trader") if body else "Manually closed by trader"
+        print(f"   Close price: {close_price}, Notes: {notes}")
+    except Exception as e:
+        print(f"⚠️ Error parseando body: {e}")
+        close_price = None
+        notes = "Manually closed by trader"
+    
+    print(f"   🔍 Verificando existencia del trade {trade_id}...")
+    # Check if trade exists and verify ownership
+    trade = fetch_one(
+        """
+        SELECT t.trade_id, t.channel_id, t.status_id, s.status_name, t.entry_price,
+               tr.user_id as owner_user_id
+        FROM trade t
+        LEFT JOIN status s ON t.status_id = s.status_id
+        LEFT JOIN channel c ON t.channel_id = c.channel_id
+        LEFT JOIN trader tr ON c.trader_id = tr.trader_id
+        WHERE t.trade_id = %s;
+        """,
+        (trade_id,)
+    )
+    
+    print(f"   Trade encontrado: {trade is not None}")
+    if trade:
+        print(f"   Owner: {trade.get('owner_user_id')}, Status: {trade.get('status_id')} ({trade.get('status_name')})")
+    
+    if not trade:
+        print(f"❌ Trade {trade_id} no encontrado en BD")
+        return resp(404, {"message": "Trade no encontrado"})
+    
+    # Verify that the authenticated user owns this trade's channel
+    print(f"   🔍 Verificando ownership: user_id={user_id}, owner_user_id={trade['owner_user_id']}")
+    if trade['owner_user_id'] != user_id:
+        print(f"❌ User {user_id} no es owner del trade {trade_id}")
+        return resp(403, {"message": "No tienes permiso para cerrar este trade"})
+    
+    print(f"   ✅ Ownership verificado")
+    
+
+    
+    # Get or create "Closed" status (status_id = 5)
+    closed_status = 5
+    
+    print(f"   🔄 Cerrando trade {trade_id} - status actual: {trade['status_id']}, nuevo status: {closed_status}")
+    
+    # Update trade status to "Closed"
+    updated_trade = execute_returning(
+        """
+        UPDATE trade
+        SET status_id = %s
+        WHERE trade_id = %s
+        RETURNING trade_id, channel_id, trade_type_id, product_id,
+                  action, confidence, stake, description,
+                  entry_price, stop_loss, created_at, updated_at, asset_id, status_id;
+        """,
+        (closed_status, trade_id)
+    )
+    
+    if not updated_trade:
+        print(f"❌ Error: No se pudo actualizar el trade {trade_id}")
+        return resp(500, {"message": "Failed to close trade"})
+    
+    print(f"✅ Trade {trade_id} actualizado a status {closed_status}")
+    
+
+    # Get enriched trade data
+    enriched_trade = _get_enriched_trade(trade_id)
+    
+    # Notify via WebSocket
+    channel_id = updated_trade.get("channel_id")
+    if channel_id:
+        _queue_trade_notification(channel_id, {
+            "type": "trade_closed",
+            "trade": enriched_trade if enriched_trade else updated_trade,
+            "close_reason": "manual",
+            "close_price": close_price,
+            "notes": notes
+        })
+    
+    response_data = enriched_trade if enriched_trade else updated_trade
+    response_data['close_info'] = {
+        "closed_manually": True,
+        "close_price": close_price,
+        "notes": notes,
+        "closed_at": updated_trade.get('updated_at').isoformat() if updated_trade.get('updated_at') else None
+    }
+    
+    return resp(200, response_data)
+
 @route("GET", r"/trade-message-channel/(?P<id>\d+)")
 def get_trade_message_by_channel(event, qs, params):
     """
@@ -891,6 +1064,7 @@ def get_trade_message_by_channel(event, qs, params):
         status_id (int): Filter trades by single status (exclusive with status_ids)
         status_ids (str): Comma-separated list of status IDs (e.g. "1,2,3")
         action (str): Filter trades by action (BUY, SELL)
+        include_trader_details (bool): Include trader details in each trade (default: false)
     
     Returns:
         200: {
@@ -911,6 +1085,13 @@ def get_trade_message_by_channel(event, qs, params):
                     "action": "BUY",
                     "entry_price": "45000.00",
                     "stop_loss": "43000.00",
+                    "trader": {  // Only if include_trader_details=true
+                        "trader_id": 5,
+                        "fullname": "John Doe",
+                        "nickname": "johndoe",
+                        "avatar_url": "https://...",
+                        "trader_type": "Pro Trader"
+                    },
                     "details": [
                         {
                             "trade_details_id": 263,
@@ -944,10 +1125,16 @@ def get_trade_message_by_channel(event, qs, params):
         - Next page: GET /trade-message-channel/6?limit=50&after_timestamp=2025-11-27T19:00:00Z&after_id=message:456
         - Continue until has_more is false
     """
+    # Validate query parameters
+    validated_params, error = validate_query_params(qs, TradeMessageChannelQuery)
+    if error:
+        return resp(400, error)
+    
     channel_id = int(params["id"])
-    limit = min(int(qs.get("limit", "50")), 100)
-    after_timestamp = qs.get("after_timestamp")
-    after_id = qs.get("after_id")  # Format: "trade:123" or "message:456"
+    limit = validated_params.limit
+    after_timestamp = validated_params.after_timestamp
+    after_id = validated_params.after_id
+    include_trader_details = validated_params.include_trader_details
     
     # Parse cursor for tie-breaking
     after_type = None
@@ -965,15 +1152,22 @@ def get_trade_message_by_channel(event, qs, params):
     trade_filters = ["t.channel_id = %s"]
     trade_params = [channel_id]
     
-    # Filtros opcionales para trades
-    for key in ("trade_type_id", "product_id", "asset_id"):
-        if qs.get(key) is not None:
-            trade_filters.append(f"t.{key} = %s")
-            trade_params.append(int(qs[key]))
+    # Filtros opcionales para trades (usar validated_params)
+    if validated_params.trade_type_id is not None:
+        trade_filters.append("t.trade_type_id = %s")
+        trade_params.append(validated_params.trade_type_id)
     
-    if qs.get("action"):
+    if validated_params.product_id is not None:
+        trade_filters.append("t.product_id = %s")
+        trade_params.append(validated_params.product_id)
+    
+    if validated_params.asset_id is not None:
+        trade_filters.append("t.asset_id = %s")
+        trade_params.append(validated_params.asset_id)
+    
+    if validated_params.action:
         trade_filters.append("t.action = %s")
-        trade_params.append(qs["action"].upper())
+        trade_params.append(validated_params.action)
 
     # Multi-status filter overrides single
     status_ids_raw = qs.get("status_ids")
@@ -987,9 +1181,9 @@ def get_trade_message_by_channel(event, qs, params):
             trade_filters.append(f"t.status_id IN ({placeholders})")
             trade_params.extend(status_id_list)
     else:
-        if qs.get("status_id") is not None:
+        if validated_params.status_id is not None:
             trade_filters.append("t.status_id = %s")
-            trade_params.append(int(qs["status_id"]))
+            trade_params.append(validated_params.status_id)
     
     # Cursor-based pagination
     if after_timestamp:
@@ -1007,6 +1201,22 @@ def get_trade_message_by_channel(event, qs, params):
     # Fetch extra to detect has_more
     fetch_limit = limit + 1
     
+    # Include trader details in query if requested
+    trader_select = ""
+    trader_join = ""
+    if include_trader_details:
+        trader_select = """,
+            tr.trader_id,
+            u.name || ' ' || u.last_name AS trader_fullname,
+            u.nickname AS trader_nickname,
+            u.avatar_url AS trader_avatar_url,
+            tt_trader.name AS trader_type_name"""
+        trader_join = """
+        LEFT JOIN public.channel ch ON t.channel_id = ch.channel_id
+        LEFT JOIN public.trader tr ON ch.trader_id = tr.trader_id
+        LEFT JOIN public."user" u ON tr.user_id = u.user_id
+        LEFT JOIN public.trader_type tt_trader ON tr.trader_type_id = tt_trader.trader_type_id"""
+    
     trades_sql = f"""
         SELECT 
             t.trade_id, t.channel_id, t.trade_type_id, t.product_id, t.status_id,
@@ -1014,12 +1224,12 @@ def get_trade_message_by_channel(event, qs, params):
             t.entry_price, t.stop_loss, t.created_at, t.updated_at, t.asset_id,
             s.status_name, TT.name as trade_type_name,
             a.asset_display_name as asset_name,
-            at.type_name AS asset_type_name
+            at.type_name AS asset_type_name{trader_select}
         FROM public.trade t
         LEFT JOIN public.status s ON t.status_id = s.status_id
         LEFT JOIN public.asset a ON t.asset_id = a.asset_id
         LEFT JOIN public.asset_type at ON a.asset_type_id = at.asset_type_id
-		LEFT JOIN public.trade_type TT ON t.trade_type_id = TT.trade_type_id
+		LEFT JOIN public.trade_type TT ON t.trade_type_id = TT.trade_type_id{trader_join}
         {trade_where}
         ORDER BY t.created_at DESC, t.trade_id DESC
         LIMIT %s;
@@ -1094,6 +1304,20 @@ def get_trade_message_by_channel(event, qs, params):
         trade_item['timestamp'] = trade_item['created_at']
         trade_item['id'] = f"trade:{trade_item['trade_id']}"
         trade_item['details'] = trade_details_map.get(trade_item['trade_id'], [])
+        
+        # Add trader details if requested
+        if include_trader_details:
+            trade_item['trader'] = {
+                'trader_id': trade_item.get('trader_id'),
+                'fullname': trade_item.get('trader_fullname'),
+                'nickname': trade_item.get('trader_nickname'),
+                'avatar_url': trade_item.get('trader_avatar_url'),
+                'trader_type': trade_item.get('trader_type_name')
+            }
+            # Remove trader fields from root level
+            for key in ['trader_id', 'trader_fullname', 'trader_nickname', 'trader_avatar_url']:
+                trade_item.pop(key, None)
+        
         combined_items.append(trade_item)
     
     # Agregar messages
@@ -1326,6 +1550,8 @@ def list_traders(event, qs, params):
         trader_type_id (int): Filter by trader_type_id
         trader_id (int): Filter by single trader_id (mutually exclusive with trader_ids)
         trader_ids (str): Comma-separated list of trader IDs (e.g., "1,2,3")
+        search (str): Search by trader name (name + last_name) or nickname (case-insensitive)
+        include_trader_details (bool): Include detailed trader information (default: false)
     
     Returns:
         200: {
@@ -1381,6 +1607,14 @@ def list_traders(event, qs, params):
     if validated_params.trader_type_id is not None:
         filters.append("T.trader_type_id = %s")
         p.append(validated_params.trader_type_id)
+    
+    # Search filter (name, last_name, or nickname)
+    if validated_params.search:
+        search_term = f"%{validated_params.search}%"
+        filters.append(
+            "(LOWER(U.name || ' ' || U.last_name) LIKE LOWER(%s) OR LOWER(U.nickname) LIKE LOWER(%s))"
+        )
+        p.extend([search_term, search_term])
     
     # Multiple trader_ids filter (overrides single trader_id if provided)
     trader_ids_raw = qs.get("trader_ids")

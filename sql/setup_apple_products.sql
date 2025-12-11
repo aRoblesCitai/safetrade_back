@@ -100,7 +100,8 @@ VALUES
     (1, 'Active', NOW(), NOW()),
     (2, 'Expired', NOW(), NOW()),
     (3, 'Refunded', NOW(), NOW()),
-    (4, 'Pending', NOW(), NOW())
+    (4, 'Pending', NOW(), NOW()),
+    (5, 'Closed', NOW(), NOW())
 ON CONFLICT (status_id) DO UPDATE 
 SET status_name = EXCLUDED.status_name,
     updated_at = NOW();
