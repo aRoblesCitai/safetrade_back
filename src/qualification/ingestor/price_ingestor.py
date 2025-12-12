@@ -3,6 +3,8 @@ Price Ingestor - Live-Rates WebSocket to Redis
 
 Connects to Live-Rates.com WebSocket, receives real-time price ticks,
 normalizes symbols, publishes to Redis, and triggers trade evaluation.
+
+v2.0 - All unnecessary logging removed
 """
 
 import os
@@ -48,13 +50,11 @@ def _get_db_secret():
     global _db_secret_cache
     if _db_secret_cache:
         return _db_secret_cache
-    print('Fetching database secret from Secrets Manager...')
     sm = boto3.client('secretsmanager')
     resp = sm.get_secret_value(SecretId=DB_SECRET_ARN)
     secret_str = resp.get('SecretString')
     data = json.loads(secret_str)
     _db_secret_cache = data
-    print('Database secret fetched successfully')
     return data
 
 def _get_db_conn():
@@ -62,7 +62,6 @@ def _get_db_conn():
     global _db_conn
     if _db_conn is None or _db_conn.closed:
         cfg = _get_db_secret()
-        print(f'Connecting to database {cfg["host"]}:{cfg.get("port", 5432)}/{cfg["dbname"]}...')
         _db_conn = psycopg2.connect(
             host=cfg['host'],
             port=int(cfg.get('port', 5432)),
@@ -73,7 +72,6 @@ def _get_db_conn():
             application_name='price-ingestor'
         )
         _db_conn.set_session(autocommit=True)
-        print('Database connection established')
     return _db_conn
 
 
@@ -123,23 +121,18 @@ def get_asset_id_from_symbol(symbol: str) -> int:
                 redis_client.setex(cache_key, 3600, asset_id)
                 return asset_id
             else:
-                print(f'WARNING: No asset_id found for symbol {symbol}')
                 return None
-    except Exception as e:
-        print(f'ERROR querying asset_id for {symbol}: {e}')
+    except Exception:
         return None
 
 
 @sio.event
 def connect():
     """Handle WebSocket connection."""
-    print('Connected to Live-Rates WebSocket')
     if not LIVE_RATES_API_KEY:
-        print('LIVE_RATES_API_KEY not set. Disconnecting.')
         sio.disconnect()
         return
     # Send API key (required handshake for auth)
-    print(f'Sending API key: {LIVE_RATES_API_KEY[:4]}...')
     sio.emit('key', LIVE_RATES_API_KEY)
     # Subscribe to instruments after key
     #subscribe_to_active_assets()
@@ -148,40 +141,36 @@ def connect():
 @sio.event
 def connect_error(data):
     """Handle connection errors."""
-    print(f'Connection error: {data}')
+    pass
 
 
 @sio.event
 def disconnect():
     """Handle WebSocket disconnection."""
-    print('Disconnected from Live-Rates WebSocket')
     subscribed_symbols.clear()
 
 
 @sio.on('error')
 def on_error(data):
     """Handle error messages from server."""
-    print(f'Server error: {data}')
+    pass
 
 
 @sio.on('message')
 def on_message(data):
     """Handle generic messages from server."""
-    print(f'Server message: {data}')
+    pass
 
 
 @sio.on('*')
 def catch_all(event, data):
     """Catch all events for debugging."""
-    if event not in ['rates', 'instruments']:
-        print(f'Event [{event}]: {data}')
+    pass
 
 
 @sio.on('instruments')
 def on_instruments(data):
     """Receive list of available instruments."""
-    print(f'Available instruments: {len(data)}')
-    
     # Store in Redis for reference
     redis_client.set(
         'live_rates:instruments',
@@ -205,8 +194,7 @@ def on_rates(data):
     try:
         if isinstance(data, str):
             data = json.loads(data)
-    except json.JSONDecodeError as e:
-        print(f'Error parsing rates JSON: {e}')
+    except json.JSONDecodeError:
         return
     
     if not isinstance(data, list):
@@ -242,9 +230,6 @@ def process_tick(tick: dict):
         # Skip if asset not found in database
         if asset_id is None:
             return
-        
-        # DEBUG: Print received prices
-        print(f'[PRICE] {normalized}: {mid_price} (asset_id={asset_id}, bid={bid}, ask={ask})')
         
         # Store price in Redis
         redis_client.hset(
@@ -298,13 +283,11 @@ def evaluate_trades(asset_id: int, price: Decimal, timestamp: int):
             events = json.loads(result)
             
             if events:
-                print(f'Evaluation generated {len(events)} events for asset {asset_id}')
-                
                 # Publish events to SQS
                 publish_to_sqs(events)
         
-    except Exception as e:
-        print(f'Error in evaluation: {e}')
+    except Exception:
+        pass
 
 
 def get_evaluation_script():
@@ -478,7 +461,6 @@ def publish_to_sqs(events: list):
     queue_url = os.environ.get('SQS_QUEUE_URL')
     
     if not queue_url:
-        print('SQS_QUEUE_URL not configured, events not published')
         return
     
     try:
@@ -494,18 +476,13 @@ def publish_to_sqs(events: list):
                 for idx, event in enumerate(batch)
             ]
             
-            response = sqs.send_message_batch(
+            sqs.send_message_batch(
                 QueueUrl=queue_url,
                 Entries=entries
             )
-            
-            if response.get('Failed'):
-                print(f'Failed to send {len(response["Failed"])} messages')
         
-        print(f'Published {len(events)} events to SQS')
-        
-    except Exception as e:
-        print(f'Error publishing to SQS: {e}')
+    except Exception:
+        pass
 
 
 def subscribe_to_active_assets():
@@ -513,45 +490,35 @@ def subscribe_to_active_assets():
     TODO: Replace sample list with DB-driven active asset list.
     """
     sample_symbols = ['EURUSD', 'GBPUSD', 'USDJPY', 'BTCUSD', 'ETHUSD']
-    print(f'Subscribing to {len(sample_symbols)} symbols: {sample_symbols}')
     sio.emit('instruments', sample_symbols)
     subscribed_symbols.update(sample_symbols)
 
 
 def run():
     """Main execution loop (supports MAX_RUNTIME_SECONDS for test runs)."""
-    print('Starting Price Ingestor')
-    print(f'Redis: {REDIS_HOST}:{REDIS_PORT}')
     max_runtime = int(os.environ.get('MAX_RUNTIME_SECONDS', '0'))
     if not LIVE_RATES_API_KEY:
-        print('LIVE_RATES_API_KEY missing. Set env var and redeploy.')
         return
     # Test Redis connection
     try:
         redis_client.ping()
-        print('Redis connection OK')
-    except Exception as e:
-        print(f'Redis connection failed: {e}')
+    except Exception:
         return
-    print(f'Connecting to Live-Rates at {LIVE_RATES_WS_URL} ...')
     start = time.time()
     try:
         # Match LiveRates official example: use websocket transport
         sio.connect(LIVE_RATES_WS_URL, transports=['websocket'])
-        print('WebSocket connected, streaming...')
         if max_runtime > 0:
             # Manual loop to allow timed exit
             while sio.connected and (time.time() - start) < max_runtime:
                 time.sleep(1)
         else:
             sio.wait()
-    except Exception as e:
-        print(f'WebSocket error: {e}')
+    except Exception:
+        pass
     finally:
         if sio.connected:
             sio.disconnect()
-        elapsed = round(time.time() - start, 2)
-        print(f'Ingestor finished after {elapsed}s (max_runtime={max_runtime})')
 
 
 if __name__ == '__main__':

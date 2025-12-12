@@ -1,0 +1,60 @@
+{
+    "family": "safetrade-price-ingestor",
+    "taskRoleArn": "arn:aws:iam::355202574237:role/safetrade-IngestorTaskRole-wDaEW2HX9lWz",
+    "executionRoleArn": "arn:aws:iam::355202574237:role/safetrade-IngestorTaskExecutionRole-ZSDwraFjg7M8",
+    "networkMode": "awsvpc",
+    "requiresCompatibilities": ["FARGATE"],
+    "cpu": "256",
+    "memory": "512",
+    "containerDefinitions": [
+        {
+            "name": "price-ingestor",
+            "image": "355202574237.dkr.ecr.us-east-1.amazonaws.com/safetrade-ingestor:latest",
+            "essential": true,
+            "environment": [
+                {
+                    "name": "LIVE_RATES_WS_URL",
+                    "value": "https://wss.live-rates.com/"
+                },
+                {
+                    "name": "REDIS_HOST",
+                    "value": "saf-re-181xg8g04v05j.ktpilx.0001.use1.cache.amazonaws.com"
+                },
+                {
+                    "name": "REDIS_DB",
+                    "value": "0"
+                },
+                {
+                    "name": "AWS_REGION",
+                    "value": "us-east-1"
+                },
+                {
+                    "name": "SQS_QUEUE_URL",
+                    "value": "https://sqs.us-east-1.amazonaws.com/355202574237/safetrade-trade-qualification-events"
+                },
+                {
+                    "name": "REDIS_PORT",
+                    "value": "6379"
+                },
+                {
+                    "name": "DB_SECRET_ARN",
+                    "value": "arn:aws:secretsmanager:us-east-1:355202574237:secret:safetrade-db-credentials-joQpo9"
+                }
+            ],
+            "secrets": [
+                {
+                    "name": "LIVE_RATES_API_KEY",
+                    "valueFrom": "arn:aws:secretsmanager:us-east-1:355202574237:secret:safetrade-live-rates-api-key-c7kwBQ"
+                }
+            ],
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-group": "/ecs/safetrade-price-ingestor",
+                    "awslogs-region": "us-east-1",
+                    "awslogs-stream-prefix": "ingestor"
+                }
+            }
+        }
+    ]
+}
