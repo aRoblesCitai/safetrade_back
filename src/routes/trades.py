@@ -59,11 +59,16 @@ def list_trades(event, qs, params):
         trade_filters.append("t.trade_id = %s")
         trade_params.append(int(qs["trade_id"]))
     
+    # Track if channel_id is specified
+    channel_id_specified = False
+    
     for key in ("channel_id", "trade_type_id", "product_id", "asset_id"):
         value = getattr(validated_params, key, None)
         if value is not None:
             trade_filters.append(f"t.{key} = %s")
             trade_params.append(value)
+            if key == "channel_id":
+                channel_id_specified = True
     if getattr(validated_params, "action", None):
         trade_filters.append("t.action = %s")
         trade_params.append(validated_params.action.upper())
@@ -118,6 +123,15 @@ def list_trades(event, qs, params):
         LEFT JOIN public.trader tr ON ch.trader_id = tr.trader_id
         LEFT JOIN public."user" u ON tr.user_id = u.user_id
         LEFT JOIN public.trader_type tt_trader ON tr.trader_type_id = tt_trader.trader_type_id"""
+    else:
+        # If no trader details needed but we need to filter by is_premium, join channel anyway
+        if not channel_id_specified:
+            trader_join = """
+        LEFT JOIN public.channel ch ON t.channel_id = ch.channel_id"""
+
+    # Add is_premium filter when channel_id is not specified
+    if not channel_id_specified:
+        trade_filters.append("(ch.is_premium = FALSE OR ch.is_premium IS NULL)")
 
     fetch_limit = limit + 1
     trades_sql = f"""

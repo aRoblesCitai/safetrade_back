@@ -1,31 +1,13 @@
 import re
-import os
-import json
-import boto3
-import base64
-from datetime import datetime, timezone, timedelta
-from decimal import Decimal
-from utils import parse_body, resp, validate_body, validate_query_params
-from db import fetch_all, fetch_one, execute, execute_returning
-from schemas import (
-    UserCreate, UserUpdate,
-    FollowerParams, CursorPaginationParams,
-    TradeCreate, TradeUpdate, TradeListQuery, TradeMessageChannelQuery, TraderListQuery, TakeProfit,
-    MessageCreate,
-    MarkReadRequest, UnreadCountsQuery,
-    AppleNotificationPayload,
-    GoogleNotificationPayload, GoogleDeveloperNotification
-)
+import logging
+from utils import resp
+from db import fetch_all
 
 # Import modular routes
-from routes import trades, traders, channels, messages
+from routes import trades, traders, channels, messages, users, trade_updates, combined, read_status, reference, followers
 
-# Import services (for backwards compatibility with existing code)
-from services.auth_service import get_user_id_from_token as _get_user_id_from_token
-from services.auth_service import verify_channel_ownership as _verify_channel_ownership
-from services.trade_service import get_enriched_trade as _get_enriched_trade
-from services.notification_service import queue_trade_notification as _queue_trade_notification
-from services.notification_service import get_active_websocket_connections as _get_active_websocket_connections
+# Import IAP services
+from services import apple_iap, google_iap, purchase_tokens
 
 # ---------- Tabla de rutas (método + regex) ----------
 ROUTES = []
@@ -61,1156 +43,901 @@ def route(method, pattern):
         return func
     return _inner
 
-# ---------- Handlers de USERS ----------
+# ---------- Handlers USERS (delegated to routes.users) ----------
 @route("GET", r"/users")
-def list_users(event, qs, params):
+def list_users_route(event, qs, params):
     """
-    Retrieve a paginated list of users from the database.
-
-    This function fetches user records from the public.user table, ordered by 
-    user_id in descending order (newest first), with an optional limit parameter.
-
-    Args:
-        event: The event object (typically from AWS Lambda or similar framework)
-        qs (dict): Query string parameters containing optional 'limit' parameter
-        params: Additional parameters (not used in current implementation)
-
-    Returns:
-        dict: HTTP response with status code 200 and a JSON body containing:
-            - items (list): List of user dictionaries with the following fields:
-                - user_id: Unique identifier for the user
-                - cognito_sub: Cognito subject identifier
-                - nickname: User's display name
-                - name: User's first name
-                - last_name: User's last name
-                - avatar_url: URL to user's profile picture
-                - sex: User's gender
-                - phone: User's phone number
-                - email: User's email address
-                - created_at: Timestamp when user was created
-                - updated_at: Timestamp when user was last updated
-
+    GET /users?cursor=<int>&limit=<int>
+    
+    Retrieve a paginated list of users.
+    
     Query Parameters:
-        limit (str, optional): Maximum number of users to return. Defaults to "50".
-                              Must be convertible to integer.
-
-    Example:
-        # Get default 50 users
-        response = list_users(event, {}, {})
-        
-        # Get 10 users
-        response = list_users(event, {"limit": "10"}, {})
+        - cursor (optional): ID of the last user from the previous page for pagination
+        - limit (optional): Number of users to return (default: 20, max: 100)
+    
+    Response 200:
+        {
+            "users": [
+                {
+                    "user_id": 1,
+                    "cognito_user_id": "us-east-1_abc123",
+                    "username": "john_doe",
+                    "email": "john@example.com",
+                    "full_name": "John Doe",
+                    "bio": "Trader bio",
+                    "created_at": "2025-01-01T12:00:00Z",
+                    "updated_at": "2025-01-02T12:00:00Z"
+                }
+            ],
+            "next_cursor": 21,
+            "has_more": true
+        }
     """
-    limit = int(qs.get("limit", "50"))
-    rows = fetch_all(
-        """
-        SELECT user_id, name_es AS country_name, flag_url, cognito_sub, nickname, name, last_name, phone, email, avatar_url, sex, A.created_at, A.updated_at
-        FROM public."user" A
-        LEFT JOIN public."country" B
-        ON B.country_id = A.country_id
-        ORDER BY user_id DESC
-        LIMIT %s;
-        """,
-        (limit,),
-    )
-    return resp(200, {"items": rows})
+    return users.list_users(event, qs, params)
 
 @route("POST", r"/users")
-def create_user(event, qs, params):
+def create_user_route(event, qs, params):
     """
-    Create a new user with Pydantic validation.
+    POST /users
     
-    Validates request body against UserCreate schema.
-    Returns 400 with validation errors if invalid.
-    Returns 201 with created user if successful.
+    Create a new user.
+    
+    Request Body:
+        {
+            "cognito_user_id": "us-east-1_abc123",
+            "username": "john_doe",
+            "email": "john@example.com",
+            "full_name": "John Doe",
+            "bio": "Optional bio"
+        }
+    
+    Response 201:
+        {
+            "user_id": 1,
+            "cognito_user_id": "us-east-1_abc123",
+            "username": "john_doe",
+            "email": "john@example.com",
+            "full_name": "John Doe",
+            "bio": "Optional bio",
+            "created_at": "2025-01-01T12:00:00Z",
+            "updated_at": "2025-01-01T12:00:00Z"
+        }
     """
-    # Validate request body
-    validated_data, error = validate_body(event, UserCreate)
-    if error:
-        return resp(400, error)
-    
-    # Insert user
-    row = execute_returning(
-        """
-        INSERT INTO public."user" (cognito_sub, nickname, name, last_name, phone, email, avatar_url, sex)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-        RETURNING user_id, cognito_sub, nickname, name, last_name, phone, email, avatar_url, sex, created_at, updated_at;
-        """,
-        (
-            validated_data.cognito_sub,
-            validated_data.nickname,
-            validated_data.name,
-            validated_data.last_name,
-            validated_data.phone,
-            validated_data.email,
-            validated_data.avatar_url,
-            validated_data.sex,
-        ),
-    )
-    return resp(201, row)
+    return users.create_user(event, qs, params)
 
 @route("GET", r"/users/(?P<id>[^/]+)")
-def get_user(event, qs, params):
-    row = fetch_one(
-        """
-        SELECT user_id, name_es AS country_name, flag_url, cognito_sub, nickname, name, last_name, phone, email, avatar_url, sex, A.created_at, A.updated_at
-        FROM public."user" A
-        LEFT JOIN public."country" B
-        ON B.country_id = A.country_id WHERE cognito_sub = %s;
-        """,
-        (str(params["id"]),),
-    )
-    if not row:
-        return resp(404, {"message": "User no encontrado"})
-    user_id = row.get("user_id")
-    row_t = fetch_one(
-        """SELECT trader_id FROM public."trader" WHERE user_id = %s;""",
-        (int(user_id),),
-    )
-    row["is_trader"] = True if row_t else False
-    row["trader_id"] = row_t["trader_id"] if row_t else None
-    return resp(200, row)
+def get_user_route(event, qs, params):
+    """
+    GET /users/{id}
+    
+    Get a single user by ID.
+    
+    Path Parameters:
+        - id: User ID
+    
+    Response 200:
+        {
+            "user_id": 1,
+            "cognito_user_id": "us-east-1_abc123",
+            "username": "john_doe",
+            "email": "john@example.com",
+            "full_name": "John Doe",
+            "bio": "Trader bio",
+            "created_at": "2025-01-01T12:00:00Z",
+            "updated_at": "2025-01-02T12:00:00Z"
+        }
+    
+    Response 404:
+        {"message": "User not found"}
+    """
+    return users.get_user(event, qs, params)
 
 @route("PUT", r"/users/(?P<id>[^/]+)")
-def update_user(event, qs, params):
+def update_user_route(event, qs, params):
     """
-    Update user with Pydantic validation.
+    PUT /users/{id}
     
-    Validates request body against UserUpdate schema.
-    Only updates fields that are provided (not None).
-    Returns 400 with validation errors if invalid.
-    Returns 400 if no fields to update.
-    Returns 404 if user not found.
-    Returns 200 with updated user if successful.
+    Update a user.
+    
+    Path Parameters:
+        - id: User ID
+    
+    Request Body (all fields optional):
+        {
+            "username": "new_username",
+            "email": "new@example.com",
+            "full_name": "New Name",
+            "bio": "Updated bio"
+        }
+    
+    Response 200:
+        {
+            "user_id": 1,
+            "cognito_user_id": "us-east-1_abc123",
+            "username": "new_username",
+            "email": "new@example.com",
+            "full_name": "New Name",
+            "bio": "Updated bio",
+            "created_at": "2025-01-01T12:00:00Z",
+            "updated_at": "2025-01-03T12:00:00Z"
+        }
     """
-    # Validate request body
-    validated_data, error = validate_body(event, UserUpdate)
-    if error:
-        return resp(400, error)
-    
-    # Check if there are any fields to update
-    if not validated_data.has_updates():
-        return resp(400, {"message": "Nada que actualizar"})
-    
-    # Get fields to update
-    fields = validated_data.get_update_fields()
-    
-    # Build dynamic SQL
-    sets, params_list = [], []
-    for k, v in fields.items():
-        sets.append(f'"{k}" = %s')
-        params_list.append(v)
-    params_list.append(str(params["id"]))
-    
-    sql = f'''UPDATE public."user" SET {", ".join(sets)} WHERE cognito_sub = %s
-              RETURNING user_id, cognito_sub, nickname, name, last_name, phone, email, avatar_url, sex, country_id, created_at, updated_at;'''
-    
-    row = execute_returning(sql, params_list)
-    if not row:
-        return resp(404, {"message": "User no encontrado"})
-    
-    return resp(200, row)
+    return users.update_user(event, qs, params)
 
 @route("DELETE", r"/users/(?P<id>[^/]+)")
-def delete_user(event, qs, params):
-    row = execute_returning(
-        'DELETE FROM public."user" WHERE cognito_sub = %s RETURNING cognito_sub;',
-        (str(params["id"]),),
-    )
-    if not row:
-        return resp(404, {"message": "User no encontrado"})
-    return resp(204, {"message": "User eliminado"})
+def delete_user_route(event, qs, params):
+    """
+    DELETE /users/{id}
+    
+    Delete a user.
+    
+    Path Parameters:
+        - id: User ID
+    
+    Response 200:
+        {"message": "User deleted successfully"}
+    
+    Response 404:
+        {"message": "User not found"}
+    """
+    return users.delete_user(event, qs, params)
 
-# ---------- Handlers TRADE UPDATES ----------
+# ---------- Handlers TRADE UPDATES (delegated to routes.trade_updates) ----------
 @route("GET", r"/trade-updates")
-def list_trade_updates(event, qs, params):
-    limit = int(qs.get("limit", "50"))
-    trade_id = qs.get("trade_id")
-    if trade_id:
-        rows = fetch_all(
-            """
-            SELECT trade_update_id, trade_id, message, created_at
-            FROM public.trade_update
-            WHERE trade_id = %s
-            ORDER BY trade_update_id DESC
-            LIMIT %s;
-            """,
-            (int(trade_id), limit),
-        )
-    else:
-        rows = fetch_all(
-            """
-            SELECT trade_update_id, trade_id, message, created_at
-            FROM public.trade_update
-            ORDER BY trade_update_id DESC
-            LIMIT %s;
-            """,
-            (limit,),
-        )
-    return resp(200, {"items": rows})
+def list_trade_updates_route(event, qs, params):
+    """
+    GET /trade-updates?trade_id=<int>&cursor=<int>&limit=<int>
+    
+    List trade updates for a specific trade.
+    
+    Query Parameters:
+        - trade_id (required): ID of the trade
+        - cursor (optional): ID of the last update from the previous page
+        - limit (optional): Number of updates to return (default: 20, max: 100)
+    
+    Response 200:
+        {
+            "updates": [
+                {
+                    "trade_update_id": 1,
+                    "trade_id": 5,
+                    "content": "Price approaching target",
+                    "created_at": "2025-01-01T12:00:00Z"
+                }
+            ],
+            "next_cursor": 21,
+            "has_more": false
+        }
+    """
+    return trade_updates.list_trade_updates(event, qs, params)
 
 @route("POST", r"/trade-updates")
-def create_trade_update(event, qs, params):
-    data = parse_body(event)
-    if not data.get("trade_id"):
-        return resp(400, {"message": "trade_id es obligatorio"})
-    row = execute_returning(
-        """
-        INSERT INTO public.trade_update (trade_id, message)
-        VALUES (%s, %s)
-        RETURNING trade_update_id, trade_id, message, created_at;
-        """,
-        (int(data["trade_id"]), data.get("message")),
-    )
-    return resp(201, row)
+def create_trade_update_route(event, qs, params):
+    """
+    POST /trade-updates
+    
+    Create a trade update.
+    
+    Request Body:
+        {
+            "trade_id": 5,
+            "content": "Price approaching target"
+        }
+    
+    Response 201:
+        {
+            "trade_update_id": 1,
+            "trade_id": 5,
+            "content": "Price approaching target",
+            "created_at": "2025-01-01T12:00:00Z"
+        }
+    """
+    return trade_updates.create_trade_update(event, qs, params)
 
 @route("GET", r"/trade-updates/(?P<id>\d+)")
-def get_trade_update(event, qs, params):
-    row = fetch_one(
-        """
-        SELECT trade_update_id, trade_id, message, created_at
-        FROM public.trade_update WHERE trade_update_id = %s;
-        """,
-        (int(params["id"]),),
-    )
-    if not row:
-        return resp(404, {"message": "Trade update no encontrado"})
-    return resp(200, row)
+def get_trade_update_route(event, qs, params):
+    """
+    GET /trade-updates/{id}
+    
+    Get a single trade update.
+    
+    Path Parameters:
+        - id: Trade update ID
+    
+    Response 200:
+        {
+            "trade_update_id": 1,
+            "trade_id": 5,
+            "content": "Price approaching target",
+            "created_at": "2025-01-01T12:00:00Z"
+        }
+    """
+    return trade_updates.get_trade_update(event, qs, params)
 
 @route("PUT", r"/trade-updates/(?P<id>\d+)")
-def update_trade_update(event, qs, params):
-    data = parse_body(event)
-    fields = {k: data.get(k) for k in ["message", "trade_id"] if k in data}
-    if not fields:
-        return resp(400, {"message": "Nada que actualizar"})
-    sets, p = [], []
-    for k, v in fields.items():
-        sets.append(f'"{k}" = %s')
-        p.append(int(v) if k == "trade_id" else v)
-    p.append(int(params["id"]))
-    sql = f'''UPDATE public.trade_update
-              SET {", ".join(sets)}
-              WHERE trade_update_id = %s
-              RETURNING trade_update_id, trade_id, message, created_at;'''
-    row = execute_returning(sql, p)
-    if not row:
-        return resp(404, {"message": "Trade update no encontrado"})
-    return resp(200, row)
+def update_trade_update_route(event, qs, params):
+    """
+    PUT /trade-updates/{id}
+    
+    Update a trade update.
+    
+    Path Parameters:
+        - id: Trade update ID
+    
+    Request Body:
+        {
+            "content": "Updated content"
+        }
+    
+    Response 200:
+        {
+            "trade_update_id": 1,
+            "trade_id": 5,
+            "content": "Updated content",
+            "created_at": "2025-01-01T12:00:00Z"
+        }
+    """
+    return trade_updates.update_trade_update(event, qs, params)
 
 @route("DELETE", r"/trade-updates/(?P<id>\d+)")
-def delete_trade_update(event, qs, params):
-    row = execute_returning(
-        "DELETE FROM public.trade_update WHERE trade_update_id = %s RETURNING trade_update_id;",
-        (int(params["id"]),),
-    )
-    if not row:
-        return resp(404, {"message": "Trade update no encontrado"})
-    return resp(204, {})
+def delete_trade_update_route(event, qs, params):
+    """
+    DELETE /trade-updates/{id}
+    
+    Delete a trade update.
+    
+    Path Parameters:
+        - id: Trade update ID
+    
+    Response 200:
+        {"message": "Trade update deleted successfully"}
+    """
+    return trade_updates.delete_trade_update(event, qs, params)
 
 # ---------- Handlers TRADE ----------
 @route("GET", r"/trade")
 def list_trades_route(event, qs, params):
+    """
+    GET /trade?channel_id=<int>&cursor=<int>&limit=<int>
+    
+    List trades for a specific channel.
+    
+    Query Parameters:
+        - channel_id (required): ID of the channel
+        - cursor (optional): ID of the last trade from the previous page
+        - limit (optional): Number of trades to return (default: 20, max: 100)
+    
+    Response 200:
+        {
+            "trades": [
+                {
+                    "trade_id": 89,
+                    "channel_id": 6,
+                    "action": "BUY",
+                    "confidence": 85,
+                    "stake": 5,
+                    "description": "Strong uptrend",
+                    "entry_price": "45000.00",
+                    "stop_loss": "43000.00",
+                    "status_id": 1,
+                    "status_name": "Active",
+                    "asset_id": 3,
+                    "asset_name": "Bitcoin",
+                    "asset_type_id": 1,
+                    "asset_type_name": "Cryptocurrency",
+                    "trade_type_id": 2,
+                    "trade_type_name": "Swing Trade",
+                    "created_at": "2025-01-01T12:00:00Z",
+                    "details": [
+                        {
+                            "trade_details_id": 1,
+                            "take_profit": "50000.00",
+                            "status_id": 1,
+                            "status_name": "Active"
+                        }
+                    ]
+                }
+            ],
+            "next_cursor": 90,
+            "has_more": false
+        }
+    """
     return trades.list_trades(event, qs, params)
 
 @route("POST", r"/trade")
 def create_trade_route(event, qs, params):
+    """
+    POST /trade
+    
+    Create a new trade and send WebSocket notification to channel subscribers.
+    
+    Request Body:
+        {
+            "channel_id": 6,
+            "trade_type_id": 2,
+            "action": "BUY",
+            "confidence": 85,
+            "stake": 5,
+            "description": "Strong uptrend",
+            "entry_price": "45000.00",
+            "stop_loss": "43000.00",
+            "asset_id": 3,
+            "take_profits": [
+                {"take_profit": "50000.00"},
+                {"take_profit": "55000.00"}
+            ]
+        }
+    
+    Response 201:
+        {
+            "trade_id": 89,
+            "channel_id": 6,
+            "action": "BUY",
+            "confidence": 85,
+            "stake": 5,
+            "description": "Strong uptrend",
+            "entry_price": "45000.00",
+            "stop_loss": "43000.00",
+            "status_id": 1,
+            "status_name": "Active",
+            "asset_id": 3,
+            "asset_name": "Bitcoin",
+            "asset_type_id": 1,
+            "asset_type_name": "Cryptocurrency",
+            "trade_type_id": 2,
+            "trade_type_name": "Swing Trade",
+            "created_at": "2025-01-01T12:00:00Z",
+            "details": [
+                {
+                    "trade_details_id": 1,
+                    "take_profit": "50000.00",
+                    "status_id": 1,
+                    "status_name": "Active"
+                },
+                {
+                    "trade_details_id": 2,
+                    "take_profit": "55000.00",
+                    "status_id": 1,
+                    "status_name": "Active"
+                }
+            ]
+        }
+    
+    Note: Sends WebSocket notification of type "new_trade" to all connected clients subscribed to the channel.
+    """
     return trades.create_trade(event, qs, params)
 
 @route("PUT", r"/trade/(?P<id>\d+)")
 def update_trade_route(event, qs, params):
+    """
+    PUT /trade/{id}
+    
+    Update a trade and send WebSocket notification to channel subscribers.
+    
+    Path Parameters:
+        - id: Trade ID
+    
+    Request Body (all fields optional):
+        {
+            "action": "SELL",
+            "confidence": 90,
+            "stake": 7,
+            "description": "Updated analysis",
+            "entry_price": "46000.00",
+            "stop_loss": "44000.00",
+            "asset_id": 3,
+            "status_id": 1
+        }
+    
+    Response 200:
+        {
+            "trade_id": 89,
+            "channel_id": 6,
+            "action": "SELL",
+            "confidence": 90,
+            ... (same structure as create_trade response)
+        }
+    
+    Note: Sends WebSocket notification of type "trade_update" to all connected clients subscribed to the channel.
+    """
     return trades.update_trade(event, qs, params)
 
 @route("DELETE", r"/trade/(?P<id>\d+)")
 def delete_trade_route(event, qs, params):
+    """
+    DELETE /trade/{id}
+    
+    Delete a trade.
+    
+    Path Parameters:
+        - id: Trade ID
+    
+    Response 200:
+        {"message": "Trade deleted successfully"}
+    """
     return trades.delete_trade(event, qs, params)
 
 @route("PATCH", r"/trade/(?P<id>\d+)/close")
 def close_trade_route(event, qs, params):
+    """
+    PATCH /trade/{id}/close
+    
+    Close a trade by setting its status to completed.
+    
+    Path Parameters:
+        - id: Trade ID
+    
+    Request Body:
+        {
+            "exit_price": "48000.00",
+            "exit_reason": "Target reached"
+        }
+    
+    Response 200:
+        {
+            "trade_id": 89,
+            "status_id": 4,
+            "status_name": "Completed",
+            "exit_price": "48000.00",
+            "exit_reason": "Target reached",
+            ... (full trade data)
+        }
+    """
     return trades.close_trade(event, qs, params)
 
 @route("GET", r"/trade-message-channel/(?P<id>\d+)")
-def get_trade_message_by_channel(event, qs, params):
+def get_trade_message_by_channel_route(event, qs, params):
     """
-    Get trades (with details/TPs) and messages for a specific channel with unified pagination.
+    GET /trade-message-channel/{id}?cursor=<int>&limit=<int>
+    
+    Get combined trades and messages for a channel, sorted by timestamp descending.
+    
+    Path Parameters:
+        - id: Channel ID
     
     Query Parameters:
-        limit (int): Maximum number of combined items to return (default: 50, max: 100)
-        after_timestamp (str): ISO 8601 timestamp for cursor pagination (returns items before this)
-        after_id (str): Format "trade:123" or "message:456" - used with after_timestamp for tie-breaking
-        trade_type_id (int): Filter trades by trade type
-        product_id (int): Filter trades by product
-        asset_id (int): Filter trades by asset
-        status_id (int): Filter trades by single status (exclusive with status_ids)
-        status_ids (str): Comma-separated list of status IDs (e.g. "1,2,3")
-        action (str): Filter trades by action (BUY, SELL)
-        include_trader_details (bool): Include trader details in each trade (default: false)
+        - cursor (optional): Timestamp cursor for pagination
+        - limit (optional): Number of items to return (default: 20, max: 100)
     
-    Returns:
-        200: {
-            "channel_id": int,
+    Response 200:
+        {
             "items": [
                 {
                     "type": "trade",
-                    "id": "trade:123",
-                    "timestamp": "ISO timestamp",
-                    "trade_id": 123,
-                    "status_id": 1,
-                    "status_name": "WIN",
-                    "trade_type_id": 2,
-                    "trade_type_name": "Swing Trade",
-                    "asset_id": 3,
-                    "asset_name": "BTC_USD",
-                    "asset_type_name": "Cryptocurrency",
+                    "trade_id": 89,
+                    "channel_id": 6,
                     "action": "BUY",
-                    "entry_price": "45000.00",
-                    "stop_loss": "43000.00",
-                    "trader": {  // Only if include_trader_details=true
-                        "trader_id": 5,
-                        "fullname": "John Doe",
-                        "nickname": "johndoe",
-                        "avatar_url": "https://...",
-                        "trader_type": "Pro Trader"
-                    },
-                    "details": [
-                        {
-                            "trade_details_id": 263,
-                            "take_profit": "50000.00",
-                            "status_id": 6,
-                            "status_name": "REACHED",
-                            "created_at": "ISO timestamp",
-                            "updated_at": "ISO timestamp"
-                        }
-                    ],
-                    ... other trade fields ...
+                    "created_at": "2025-01-01T14:00:00Z",
+                    ... (full enriched trade data)
                 },
                 {
                     "type": "message",
-                    "id": "message:456",
-                    "timestamp": "ISO timestamp",
-                    "message_id": 456,
-                    "content": "Great trade!",
-                    ... other message fields ...
+                    "message_id": 45,
+                    "channel_id": 6,
+                    "trader_id": 2,
+                    "content": "Market analysis",
+                    "image_url": null,
+                    "created_at": "2025-01-01T13:00:00Z"
                 }
             ],
-            "has_more": bool,
-            "next_cursor": {
-                "after_timestamp": "ISO timestamp",
-                "after_id": "trade:123" | "message:456"
-            } | null
-        }
-        
-    Pagination:
-        - First request: GET /trade-message-channel/6?limit=50
-        - Next page: GET /trade-message-channel/6?limit=50&after_timestamp=2025-11-27T19:00:00Z&after_id=message:456
-        - Continue until has_more is false
-    """
-    # Validate query parameters
-    validated_params, error = validate_query_params(qs, TradeMessageChannelQuery)
-    if error:
-        return resp(400, error)
-    
-    channel_id = int(params["id"])
-    limit = validated_params.limit
-    after_timestamp = validated_params.after_timestamp
-    after_id = validated_params.after_id
-    include_trader_details = validated_params.include_trader_details
-    
-    # Parse cursor for tie-breaking
-    after_type = None
-    after_numeric_id = None
-    if after_id:
-        parts = after_id.split(":", 1)
-        if len(parts) == 2 and parts[0] in ("trade", "message"):
-            after_type = parts[0]
-            try:
-                after_numeric_id = int(parts[1])
-            except ValueError:
-                pass
-    
-    # === OBTENER TRADES CON DETAILS ===
-    trade_filters = ["t.channel_id = %s"]
-    trade_params = [channel_id]
-    
-    # Filtros opcionales para trades (usar validated_params)
-    if validated_params.trade_type_id is not None:
-        trade_filters.append("t.trade_type_id = %s")
-        trade_params.append(validated_params.trade_type_id)
-    
-    if validated_params.product_id is not None:
-        trade_filters.append("t.product_id = %s")
-        trade_params.append(validated_params.product_id)
-    
-    if validated_params.asset_id is not None:
-        trade_filters.append("t.asset_id = %s")
-        trade_params.append(validated_params.asset_id)
-    
-    if validated_params.action:
-        trade_filters.append("t.action = %s")
-        trade_params.append(validated_params.action)
-
-    # Multi-status filter overrides single
-    status_ids_raw = qs.get("status_ids")
-    if status_ids_raw:
-        try:
-            status_id_list = [int(x) for x in status_ids_raw.split(",") if x.strip()]
-        except ValueError:
-            return resp(400, {"message": "status_ids debe ser una lista de enteros separados por comas"})
-        if status_id_list:
-            placeholders = ",".join(["%s"] * len(status_id_list))
-            trade_filters.append(f"t.status_id IN ({placeholders})")
-            trade_params.extend(status_id_list)
-    else:
-        if validated_params.status_id is not None:
-            trade_filters.append("t.status_id = %s")
-            trade_params.append(validated_params.status_id)
-    
-    # Cursor-based pagination
-    if after_timestamp:
-        if after_type == "trade" and after_numeric_id:
-            # Timestamp match: use ID for tie-breaking
-            trade_filters.append("(t.created_at < %s OR (t.created_at = %s AND t.trade_id < %s))")
-            trade_params.extend([after_timestamp, after_timestamp, after_numeric_id])
-        else:
-            # Simple timestamp filter
-            trade_filters.append("t.created_at < %s")
-            trade_params.append(after_timestamp)
-    
-    trade_where = " WHERE " + " AND ".join(trade_filters)
-    
-    # Fetch extra to detect has_more
-    fetch_limit = limit + 1
-    
-    # Include trader details in query if requested
-    trader_select = ""
-    trader_join = ""
-    if include_trader_details:
-        trader_select = """,
-            tr.trader_id,
-            u.name || ' ' || u.last_name AS trader_fullname,
-            u.nickname AS trader_nickname,
-            u.avatar_url AS trader_avatar_url,
-            tt_trader.name AS trader_type_name"""
-        trader_join = """
-        LEFT JOIN public.channel ch ON t.channel_id = ch.channel_id
-        LEFT JOIN public.trader tr ON ch.trader_id = tr.trader_id
-        LEFT JOIN public."user" u ON tr.user_id = u.user_id
-        LEFT JOIN public.trader_type tt_trader ON tr.trader_type_id = tt_trader.trader_type_id"""
-    
-    trades_sql = f"""
-        SELECT 
-            t.trade_id, t.channel_id, t.trade_type_id, t.product_id, t.status_id,
-            t.action, t.confidence, t.stake, t.description,
-            t.entry_price, t.stop_loss, t.created_at, t.updated_at, t.asset_id,
-            s.status_name, TT.name as trade_type_name,
-            a.asset_display_name as asset_name,
-            at.type_name AS asset_type_name{trader_select}
-        FROM public.trade t
-        LEFT JOIN public.status s ON t.status_id = s.status_id
-        LEFT JOIN public.asset a ON t.asset_id = a.asset_id
-        LEFT JOIN public.asset_type at ON a.asset_type_id = at.asset_type_id
-		LEFT JOIN public.trade_type TT ON t.trade_type_id = TT.trade_type_id{trader_join}
-        {trade_where}
-        ORDER BY t.created_at DESC, t.trade_id DESC
-        LIMIT %s;
-    """
-    trade_params.append(fetch_limit)
-    
-    trades = fetch_all(trades_sql, tuple(trade_params))
-    
-    # Obtener trade_details para cada trade (con status enriquecido)
-    trade_ids = [t['trade_id'] for t in trades[:limit]]  # Solo para los que vamos a retornar
-    trade_details_map = {}
-    
-    if trade_ids:
-        details_sql = """
-            SELECT 
-                td.trade_id,
-                td.trade_details_id,
-                td.take_profit,
-                td.created_at,
-                td.updated_at,
-                s.status_id,
-                s.status_name
-            FROM public.trade_details td
-            LEFT JOIN public.status s ON td.status_id = s.status_id
-            WHERE td.trade_id = ANY(%s)
-            ORDER BY td.trade_id, td.trade_details_id;
-        """
-        details_rows = fetch_all(details_sql, (trade_ids,))
-        
-        # Agrupar por trade_id
-        for detail in details_rows:
-            tid = detail['trade_id']
-            if tid not in trade_details_map:
-                trade_details_map[tid] = []
-            trade_details_map[tid].append(dict(detail))
-    
-    # === OBTENER MENSAJES ===
-    message_filters = ["channel_id = %s"]
-    message_params = [channel_id]
-    
-    # Cursor-based pagination
-    if after_timestamp:
-        if after_type == "message" and after_numeric_id:
-            message_filters.append("(created_at < %s OR (created_at = %s AND message_id < %s))")
-            message_params.extend([after_timestamp, after_timestamp, after_numeric_id])
-        else:
-            message_filters.append("created_at < %s")
-            message_params.append(after_timestamp)
-    
-    message_where = " WHERE " + " AND ".join(message_filters)
-    
-    messages_sql = f"""
-        SELECT message_id, channel_id, trade_id, content, image_url, created_at
-        FROM public.message
-        {message_where}
-        ORDER BY created_at DESC, message_id DESC
-        LIMIT %s;
-    """
-    message_params.append(fetch_limit)
-    
-    messages = fetch_all(messages_sql, tuple(message_params))
-    
-    # === COMBINAR Y ORDENAR ===
-    combined_items = []
-    
-    # Agregar trades con details
-    for idx, trade in enumerate(trades):
-        if idx >= limit:  # Skip extra item used for has_more detection
-            break
-        trade_item = dict(trade)
-        trade_item['type'] = 'trade'
-        trade_item['timestamp'] = trade_item['created_at']
-        trade_item['id'] = f"trade:{trade_item['trade_id']}"
-        trade_item['details'] = trade_details_map.get(trade_item['trade_id'], [])
-        
-        # Add trader details if requested
-        if include_trader_details:
-            trade_item['trader'] = {
-                'trader_id': trade_item.get('trader_id'),
-                'fullname': trade_item.get('trader_fullname'),
-                'nickname': trade_item.get('trader_nickname'),
-                'avatar_url': trade_item.get('trader_avatar_url'),
-                'trader_type': trade_item.get('trader_type_name')
-            }
-            # Remove trader fields from root level
-            for key in ['trader_id', 'trader_fullname', 'trader_nickname', 'trader_avatar_url']:
-                trade_item.pop(key, None)
-        
-        combined_items.append(trade_item)
-    
-    # Agregar messages
-    for idx, message in enumerate(messages):
-        if idx >= limit:
-            break
-        message_item = dict(message)
-        message_item['type'] = 'message'
-        message_item['timestamp'] = message_item['created_at']
-        message_item['id'] = f"message:{message_item['message_id']}"
-        combined_items.append(message_item)
-    
-    # Ordenar por timestamp descendente, luego por ID descendente para consistencia
-    combined_items.sort(key=lambda x: (x['timestamp'], x['id']), reverse=True)
-    
-    # Aplicar limit y detectar has_more
-    has_more = len(combined_items) > limit
-    final_items = combined_items[:limit]
-    
-    # Construir next_cursor
-    next_cursor = None
-    if has_more and final_items:
-        last_item = final_items[-1]
-        next_cursor = {
-            "after_timestamp": last_item['timestamp'].isoformat() if hasattr(last_item['timestamp'], 'isoformat') else str(last_item['timestamp']),
-            "after_id": last_item['id']
+            "next_cursor": "2025-01-01T12:00:00Z",
+            "has_more": true
         }
     
-    return resp(200, {
-        "channel_id": channel_id,
-        "items": final_items,
-        "has_more": has_more,
-        "next_cursor": next_cursor
-    })
+    Note: Each item has a 'type' field ('trade' or 'message') to differentiate.
+    """
+    return combined.get_trade_message_by_channel(event, qs, params)
 
-# ---------- Read Tracking: mark items as read ----------
+# ---------- Read Tracking: mark items as read (delegated to routes.read_status) ----------
 @route("POST", r"/read")
 def mark_items_read(event, qs, params):
     """
+    POST /read
+    
     Mark trades or messages as read for a user.
-
-    Body JSON:
-        user_id (int): Required
-        item_type (str): 'trade' | 'message'
-        item_id (int, optional): Single item to mark as read
-        item_ids (array[int] | str, optional): Comma-separated string or array of IDs for batch
-        channel_id (int, optional): Channel context; if absent, will be derived per item when possible
-
-    Returns:
-        200: { updated: int, skipped: [ids], invalid_ids: [ids] }
-        400: Validation error
+    
+    Request Body:
+        {
+            "user_id": 5,
+            "trade_ids": [89, 90, 91],
+            "message_ids": [45, 46]
+        }
+    
+    Response 200:
+        {
+            "message": "Items marked as read",
+            "trades_marked": 3,
+            "messages_marked": 2
+        }
     """
-    validated, error = validate_body(event, MarkReadRequest)
-    if error:
-        return resp(400, error)
-
-    user_id = validated.user_id
-    item_type = validated.item_type
-    channel_id = validated.channel_id
-    ids = validated.get_ids()
-
-    # Derivar channel_id por item si no se proporcionó uno global
-    channel_map = {}
-    invalid_ids = []
-    if channel_id is None:
-        if item_type == "trade":
-            rows = fetch_all(
-                """
-                SELECT trade_id AS item_id, channel_id
-                FROM public.trade
-                WHERE trade_id = ANY(%s)
-                """,
-                (ids,)
-            )
-            channel_map = {r["item_id"]: r["channel_id"] for r in rows}
-        else:
-            rows = fetch_all(
-                """
-                SELECT message_id AS item_id, channel_id
-                FROM public.message
-                WHERE message_id = ANY(%s)
-                """,
-                (ids,)
-            )
-            channel_map = {r["item_id"]: r["channel_id"] for r in rows}
-        # Identificar IDs inexistentes
-        found_ids = set(channel_map.keys())
-        invalid_ids = [i for i in ids if i not in found_ids]
-
-    updated = 0
-    skipped = []
-    for iid in ids:
-        ch = channel_id if channel_id is not None else channel_map.get(iid)
-        if channel_id is None and ch is None:
-            # No se pudo derivar canal para este item
-            skipped.append(iid)
-            continue
-        try:
-            execute(
-                """
-                INSERT INTO user_read_item (user_id, item_id, item_type, channel_id)
-                VALUES (%s, %s, %s, %s)
-                ON CONFLICT (user_id, item_type, item_id)
-                DO UPDATE SET read_at = NOW(), channel_id = EXCLUDED.channel_id
-                """,
-                (int(user_id), int(iid), item_type, int(ch) if ch is not None else None)
-            )
-            updated += 1
-        except Exception as e:
-            # No detener el batch por un error individual
-            print(f"Error marcando como leído {item_type}:{iid} -> {e}")
-            skipped.append(iid)
-
-    return resp(200, {"updated": updated, "skipped": skipped, "invalid_ids": invalid_ids})
+    return read_status.mark_items_read(event, qs, params)
 
 
-# ---------- Unread counts per channel ----------
 @route("GET", r"/unread-counts/(?P<channelId>\d+)")
 def get_unread_counts(event, qs, params):
     """
+    GET /unread-counts/{channelId}?user_id=<int>
+    
     Get unread counts and IDs for trades and messages for a user within a channel.
-
-    Query:
-        user_id (int): Required
-
-    Returns:
-        200: { channel_id, user_id, unread: { trades: { count, ids }, messages: { count, ids } } }
-        400: Missing parameters
-    """
-    channel_id = int(params["channelId"])
-    validated_qs, error = validate_query_params(qs, UnreadCountsQuery)
-    if error:
-        return resp(400, error)
-    user_id_int = validated_qs.user_id
-
-    # Mensajes no leídos: IDs de mensajes en el canal que NO están en user_read_item
-    unread_msgs_rows = fetch_all(
-        """
-        SELECT m.message_id
-        FROM public.message m
-        WHERE m.channel_id = %s
-          AND NOT EXISTS (
-              SELECT 1 FROM user_read_item uri
-              WHERE uri.user_id = %s
-                AND uri.item_type = 'message'
-                AND uri.item_id = m.message_id
-          )
-        ORDER BY m.message_id
-        """,
-        (channel_id, user_id_int)
-    )
-    unread_message_ids = [r["message_id"] for r in unread_msgs_rows] if unread_msgs_rows else []
-
-    # Trades no leídos: IDs de trades en el canal que NO están en user_read_item
-    unread_trades_rows = fetch_all(
-        """
-        SELECT t.trade_id
-        FROM public.trade t
-        WHERE t.channel_id = %s
-          AND NOT EXISTS (
-              SELECT 1 FROM user_read_item uri
-              WHERE uri.user_id = %s
-                AND uri.item_type = 'trade'
-                AND uri.item_id = t.trade_id
-          )
-        ORDER BY t.trade_id
-        """,
-        (channel_id, user_id_int)
-    )
-    unread_trade_ids = [r["trade_id"] for r in unread_trades_rows] if unread_trades_rows else []
-
-    return resp(200, {
-        "channel_id": channel_id,
-        "user_id": user_id_int,
-        "unread": {
-            "messages": {
-                "count": len(unread_message_ids),
-                "ids": unread_message_ids
+    
+    Path Parameters:
+        - channelId: Channel ID
+    
+    Query Parameters:
+        - user_id (required): User ID
+    
+    Response 200:
+        {
+            "channel_id": 6,
+            "user_id": 5,
+            "unread_trades": {
+                "count": 3,
+                "ids": [89, 90, 91]
             },
-            "trades": {
-                "count": len(unread_trade_ids),
-                "ids": unread_trade_ids
+            "unread_messages": {
+                "count": 2,
+                "ids": [45, 46]
             }
         }
-    })
+    """
+    return read_status.get_unread_counts(event, qs, params)
 
-# ---------- Handlers ASSETS ----------
 @route("GET", r"/assets")
 def list_assets(event, qs, params):
-    rows = fetch_all(
-        """
-        SELECT a.*, b.type_name
-        FROM public."asset" a
-        INNER JOIN public."asset_type" b ON a.asset_type_id = b.asset_type_id;
-        """
-    )
-    return resp(200, {"items": rows})
+    """
+    GET /assets
+    
+    Retrieve all assets with asset types.
+    
+    Response 200:
+        {
+            "assets": [
+                {
+                    "asset_id": 3,
+                    "asset_name": "Bitcoin",
+                    "asset_type_id": 1,
+                    "asset_type_name": "Cryptocurrency",
+                    "symbol": "BTC"
+                },
+                {
+                    "asset_id": 5,
+                    "asset_name": "Apple Inc.",
+                    "asset_type_id": 2,
+                    "asset_type_name": "Stock",
+                    "symbol": "AAPL"
+                }
+            ]
+        }
+    """
+    return reference.list_assets(event, qs, params)
 
-# ---------- Handlers COUNTRIES ----------
 @route("GET", r"/countries")
 def list_countries(event, qs, params):
     """
+    GET /countries
+    
     Retrieve all countries from the database.
     
-    Returns:
-        dict: HTTP response with status 200 and a JSON body containing:
-            - items (list): List of country dictionaries with fields:
-                country_id, name_en, name_es, alpha2, alpha3, flag_url
+    Response 200:
+        {
+            "countries": [
+                {
+                    "country_id": 1,
+                    "country_name": "United States",
+                    "country_code": "US"
+                },
+                {
+                    "country_id": 2,
+                    "country_name": "Mexico",
+                    "country_code": "MX"
+                }
+            ]
+        }
     """
-    rows = fetch_all(
-        """
-        SELECT country_id, name_en, name_es, alpha2, alpha3, flag_url
-        FROM public."country"
-        ORDER BY name_en ASC;
-        """
-    )
-    return resp(200, {"items": rows})
+    return reference.list_countries(event, qs, params)
 
 # ---------- Handlers TRADER (delegated to routes.traders) ----------
 @route("GET", r"/traders")
 def list_traders_route(event, qs, params):
-    """Retrieve a paginated list of traders."""
+    """
+    GET /traders?cursor=<int>&limit=<int>
+    
+    Retrieve a paginated list of traders.
+    
+    Query Parameters:
+        - cursor (optional): ID of the last trader from the previous page
+        - limit (optional): Number of traders to return (default: 20, max: 100)
+    
+    Response 200:
+        {
+            "traders": [
+                {
+                    "trader_id": 1,
+                    "user_id": 5,
+                    "display_name": "CryptoMaster",
+                    "bio": "Expert in crypto trading",
+                    "performance_score": 95.5,
+                    "total_followers": 1250,
+                    "created_at": "2025-01-01T12:00:00Z",
+                    "updated_at": "2025-01-05T12:00:00Z"
+                }
+            ],
+            "next_cursor": 2,
+            "has_more": false
+        }
+    """
     return traders.list_traders(event, qs, params)
-
 
 @route("PUT", r"/traders/(?P<id>\d+)")
 def update_trader_route(event, qs, params):
-    """Update trader information."""
+    """
+    PUT /traders/{id}
+    
+    Update trader information.
+    
+    Path Parameters:
+        - id: Trader ID
+    
+    Request Body (all fields optional):
+        {
+            "display_name": "NewName",
+            "bio": "Updated bio",
+            "performance_score": 98.5
+        }
+    
+    Response 200:
+        {
+            "trader_id": 1,
+            "user_id": 5,
+            "display_name": "NewName",
+            "bio": "Updated bio",
+            "performance_score": 98.5,
+            "total_followers": 1250,
+            "created_at": "2025-01-01T12:00:00Z",
+            "updated_at": "2025-01-06T12:00:00Z"
+        }
+    """
     return traders.update_trader(event, qs, params)
 
-# ---------- Handlers channel ----------
 # ---------- Handlers CHANNELS (delegated to routes.channels) ----------
 @route("GET", r"/channels/(?P<id>\d+)")
 def get_channel_route(event, qs, params):
-    """Retrieve channel information."""
+    """
+    GET /channels/{id}
+    
+    Retrieve channel information.
+    
+    Path Parameters:
+        - id: Channel ID
+    
+    Response 200:
+        {
+            "channel_id": 6,
+            "channel_name": "Bitcoin Signals",
+            "description": "Premium crypto trading signals",
+            "created_by": 1,
+            "is_private": false,
+            "created_at": "2025-01-01T12:00:00Z",
+            "updated_at": "2025-01-01T12:00:00Z"
+        }
+    
+    Response 404:
+        {"message": "Channel not found"}
+    """
     return channels.get_channel(event, qs, params)
 
 # ---------- Handlers MESSAGES (delegated to routes.messages) ----------
 @route("POST", r"/messages")
 def create_channel_message_route(event, qs, params):
-    """Create a new message in a channel."""
+    """
+    POST /messages
+    
+    Create a new message in a channel.
+    
+    Request Body:
+        {
+            "channel_id": 6,
+            "trader_id": 1,
+            "content": "Market update: BTC looking strong",
+            "image_url": "https://s3.amazonaws.com/bucket/image.jpg"  // optional
+        }
+    
+    Response 201:
+        {
+            "message_id": 45,
+            "channel_id": 6,
+            "trader_id": 1,
+            "trade_id": null,
+            "content": "Market update: BTC looking strong",
+            "image_url": "https://s3.amazonaws.com/bucket/image.jpg",
+            "created_at": "2025-01-01T13:00:00Z"
+        }
+    
+    Note: Sends WebSocket notification to all connected clients subscribed to the channel.
+    """
     return messages.create_channel_message(event, qs, params)
 
 
 @route("GET", r"/messages/(?P<channelId>\d+)")
+# -----------ESTE ENDPOINT ESTÁ EN DESUSO - usar /trade-message-channel/<id> -----------
 def list_channel_messages_route(event, qs, params):
-    """Get paginated list of messages from a channel."""
+    """
+    GET /messages/{channelId}?cursor=<int>&limit=<int>
+    
+    DEPRECATED: Use /trade-message-channel/{id} instead.
+    
+    Get paginated list of messages from a channel.
+    
+    Path Parameters:
+        - channelId: Channel ID
+    
+    Query Parameters:
+        - cursor (optional): ID of the last message from the previous page
+        - limit (optional): Number of messages to return (default: 20, max: 100)
+    
+    Response 200:
+        {
+            "messages": [
+                {
+                    "message_id": 45,
+                    "channel_id": 6,
+                    "trader_id": 1,
+                    "content": "Market update",
+                    "image_url": null,
+                    "created_at": "2025-01-01T13:00:00Z"
+                }
+            ],
+            "next_cursor": 46,
+            "has_more": false
+        }
+    """
     return messages.list_channel_messages(event, qs, params)
 
-# ---------- FOLLOWERS: Seguir/Dejar de seguir traders ----------
 @route("POST", r"/follow")
 def follow_trader(event, qs, params):
     """
-    Seguir a un trader.
+    POST /follow
     
-    Body:
-        user_id (int): ID del usuario que sigue
-        trader_id (int): ID del trader a seguir
+    Follow a trader.
     
-    Returns:
-        201: Follower creado o reactivado
-        400: Parámetros faltantes o inválidos
-        409: Ya está siguiendo activamente
+    Request Body:
+        {
+            "user_id": 5,
+            "trader_id": 1
+        }
+    
+    Response 201:
+        {
+            "follower_id": 123,
+            "user_id": 5,
+            "trader_id": 1,
+            "followed_at": "2025-01-01T12:00:00Z",
+            "is_active": true
+        }
+    
+    Response 400:
+        {"message": "Already following this trader"}
     """
-    body = parse_body(event)
-    user_id = body.get("user_id")
-    trader_id = body.get("trader_id")
-    
-    if not user_id or not trader_id:
-        return resp(400, {"message": "user_id y trader_id son requeridos"})
-    
-    # Verificar si ya existe relación
-    existing = fetch_one(
-        "SELECT follower_id, is_active FROM follower WHERE user_id = %s AND trader_id = %s",
-        (user_id, trader_id)
-    )
-    
-    if existing:
-        if existing['is_active']:
-            return resp(409, {"message": "Ya estás siguiendo a este trader"})
-        
-        # Reactivar follow inactivo
-        execute(
-            "UPDATE follower SET is_active = true WHERE follower_id = %s",
-            (existing['follower_id'],)
-        )
-        
-        # Registrar en historial
-        execute(
-            "INSERT INTO follower_history (user_id, trader_id, action) VALUES (%s, %s, 'follow')",
-            (user_id, trader_id)
-        )
-        
-        return resp(200, {
-            "message": "Ahora sigues a este trader nuevamente",
-            "follower_id": existing['follower_id'],
-            "action": "reactivated"
-        })
-    
-    # Crear nueva relación
-    follower_id = execute_returning(
-        "INSERT INTO follower (user_id, trader_id, is_active) VALUES (%s, %s, true) RETURNING follower_id",
-        (user_id, trader_id)
-    )
-    
-    if not follower_id:
-        return resp(500, {"message": "Error al crear seguimiento"})
-    
-    # Registrar en historial
-    execute(
-        "INSERT INTO follower_history (user_id, trader_id, action) VALUES (%s, %s, 'follow')",
-        (user_id, trader_id)
-    )
-    
-    return resp(201, {
-        "message": "Ahora sigues a este trader",
-        "follower_id": follower_id['follower_id'],
-        "action": "created"
-    })
+    return followers.follow_trader(event, qs, params)
 
 @route("POST", r"/unfollow")
 def unfollow_trader(event, qs, params):
     """
-    Dejar de seguir a un trader.
+    POST /unfollow
     
-    Body:
-        user_id (int): ID del usuario que deja de seguir
-        trader_id (int): ID del trader a dejar de seguir
+    Unfollow a trader.
     
-    Returns:
-        200: Successfully unfollowed
-        400: Parámetros faltantes
-        404: No existe relación activa
+    Request Body:
+        {
+            "user_id": 5,
+            "trader_id": 1
+        }
+    
+    Response 200:
+        {
+            "message": "Successfully unfollowed trader",
+            "user_id": 5,
+            "trader_id": 1
+        }
+    
+    Response 404:
+        {"message": "Follow relationship not found"}
     """
-    body = parse_body(event)
-    user_id = body.get("user_id")
-    trader_id = body.get("trader_id")
-    
-    if not user_id or not trader_id:
-        return resp(400, {"message": "user_id y trader_id son requeridos"})
-    
-    # Verificar si existe relación activa
-    existing = fetch_one(
-        "SELECT follower_id, is_active FROM follower WHERE user_id = %s AND trader_id = %s",
-        (user_id, trader_id)
-    )
-    
-    if not existing or not existing['is_active']:
-        return resp(404, {"message": "No estás siguiendo a este trader"})
-    
-    # Desactivar follow (soft delete)
-    execute(
-        "UPDATE follower SET is_active = false WHERE follower_id = %s",
-        (existing['follower_id'],)
-    )
-    
-    # Registrar en historial
-    execute(
-        "INSERT INTO follower_history (user_id, trader_id, action) VALUES (%s, %s, 'unfollow')",
-        (user_id, trader_id)
-    )
-    
-    return resp(200, {
-        "message": "Has dejado de seguir a este trader",
-        "follower_id": existing['follower_id']
-    })
+    return followers.unfollow_trader(event, qs, params)
 
 @route("GET", r"/followers/(?P<traderId>\d+)")
 def get_trader_followers(event, qs, params):
     """
-    Obtener lista de seguidores activos de un trader con cursor-based pagination.
+    GET /followers/{traderId}?cursor=<int>&limit=<int>
+    
+    Get list of active followers for a trader with cursor-based pagination.
     
     Path Parameters:
-        traderId (int): ID del trader
+        - traderId: Trader ID
     
     Query Parameters:
-        limit (int): Número máximo de resultados. Default: 50, Max: 100
-        after_timestamp (str): ISO 8601 timestamp for cursor pagination (returns followers before this)
-        after_id (str): Use format "follower:123" with after_timestamp for tie-breaking
+        - cursor (optional): follower_id cursor for pagination
+        - limit (optional): Number of followers to return (default: 20, max: 100)
     
-    Returns:
-        200: Lista de seguidores con información de usuario y metadata de paginación
-        400: Parámetros inválidos
-    
-    Response:
+    Response 200:
         {
-            "items": [...],
-            "has_more": boolean,
-            "next_cursor": {"after_timestamp": "ISO", "after_id": "follower:123"} | null
+            "trader_id": 1,
+            "followers": [
+                {
+                    "follower_id": 123,
+                    "user_id": 5,
+                    "username": "john_doe",
+                    "full_name": "John Doe",
+                    "followed_at": "2025-01-01T12:00:00Z"
+                }
+            ],
+            "next_cursor": 124,
+            "has_more": false,
+            "total_count": 1250
         }
     """
-    trader_id = int(params["traderId"])
-    
-    # Validate cursor pagination params
-    validated_params, error = validate_query_params(qs, CursorPaginationParams)
-    if error:
-        return resp(400, error)
-    
-    # Cursor params
-    limit = validated_params.limit
-    after_timestamp = validated_params.after_timestamp
-    after_id = validated_params.after_id
-    after_numeric_id = None
-    if after_id:
-        parts = after_id.split(":", 1)
-        if len(parts) == 2 and parts[0] == "follower":
-            try:
-                after_numeric_id = int(parts[1])
-            except ValueError:
-                after_numeric_id = None
-    
-    # Filters
-    filters = ["f.trader_id = %s", "f.is_active = true"]
-    params_list = [trader_id]
-    
-    # Cursor filter
-    if after_timestamp:
-        if after_numeric_id:
-            filters.append("(f.created_at < %s OR (f.created_at = %s AND f.follower_id < %s))")
-            params_list.extend([after_timestamp, after_timestamp, after_numeric_id])
-        else:
-            filters.append("f.created_at < %s")
-            params_list.append(after_timestamp)
-    
-    where_clause = " WHERE " + " AND ".join(filters)
-    fetch_limit = limit + 1
-    
-    # Obtener seguidores activos con información de usuario
-    sql = f"""
-        SELECT 
-            f.follower_id,
-            f.user_id,
-            f.trader_id,
-            f.created_at as followed_at,
-            u.nickname,
-            u.email,
-            concat(u.name, ' ', u.last_name) AS user_name
-        FROM follower f
-        JOIN "user" u ON f.user_id = u.user_id
-        {where_clause}
-        ORDER BY f.created_at DESC, f.follower_id DESC
-        LIMIT %s
-    """
-    params_list.append(fetch_limit)
-    
-    rows = fetch_all(sql, tuple(params_list))
-    
-    # Build items and pagination
-    items = []
-    for r in rows[:limit]:
-        it = dict(r)
-        it['id'] = f"follower:{it['follower_id']}"
-        it['timestamp'] = it['followed_at']
-        items.append(it)
-    
-    has_more = len(rows) > limit
-    next_cursor = None
-    if has_more and items:
-        last = items[-1]
-        ts = last['timestamp']
-        ts_str = ts.isoformat() if hasattr(ts, 'isoformat') else str(ts)
-        next_cursor = {
-            'after_timestamp': ts_str,
-            'after_id': last['id']
-        }
-    
-    return resp(200, {
-        "items": items,
-        "has_more": has_more,
-        "next_cursor": next_cursor
-    })
+    return followers.get_trader_followers(event, qs, params)
 
 @route("GET", r"/following/(?P<userId>\d+)")
 def get_user_following(event, qs, params):
     """
-    Obtener lista de traders que sigue un usuario con cursor-based pagination.
+    GET /following/{userId}?cursor=<int>&limit=<int>
+    
+    Get list of traders followed by a user with cursor-based pagination.
     
     Path Parameters:
-        userId (int): ID del usuario
+        - userId: User ID
     
     Query Parameters:
-        limit (int): Número máximo de resultados. Default: 50, Max: 100
-        after_timestamp (str): ISO 8601 timestamp for cursor pagination (returns following before this)
-        after_id (str): Use format "follower:123" with after_timestamp for tie-breaking
+        - cursor (optional): follower_id cursor for pagination
+        - limit (optional): Number of traders to return (default: 20, max: 100)
     
-    Returns:
-        200: Lista de traders seguidos con metadata de paginación
-        400: Parámetros inválidos
-    
-    Response:
+    Response 200:
         {
-            "items": [...],
-            "has_more": boolean,
-            "next_cursor": {"after_timestamp": "ISO", "after_id": "follower:123"} | null
+            "user_id": 5,
+            "following": [
+                {
+                    "follower_id": 123,
+                    "trader_id": 1,
+                    "trader_name": "CryptoMaster",
+                    "trader_bio": "Expert in crypto",
+                    "followed_at": "2025-01-01T12:00:00Z"
+                }
+            ],
+            "next_cursor": 124,
+            "has_more": false,
+            "total_count": 15
         }
     """
-    user_id = int(params["userId"])
-    
-    # Validate cursor pagination params
-    validated_params, error = validate_query_params(qs, CursorPaginationParams)
-    if error:
-        return resp(400, error)
-    
-    # Cursor params
-    limit = validated_params.limit
-    after_timestamp = validated_params.after_timestamp
-    after_id = validated_params.after_id
-    after_numeric_id = None
-    if after_id:
-        parts = after_id.split(":", 1)
-        if len(parts) == 2 and parts[0] == "follower":
-            try:
-                after_numeric_id = int(parts[1])
-            except ValueError:
-                after_numeric_id = None
-    
-    # Filters
-    filters = ["f.user_id = %s", "f.is_active = true"]
-    params_list = [user_id]
-    
-    # Cursor filter
-    if after_timestamp:
-        if after_numeric_id:
-            filters.append("(f.created_at < %s OR (f.created_at = %s AND f.follower_id < %s))")
-            params_list.extend([after_timestamp, after_timestamp, after_numeric_id])
-        else:
-            filters.append("f.created_at < %s")
-            params_list.append(after_timestamp)
-    
-    where_clause = " WHERE " + " AND ".join(filters)
-    fetch_limit = limit + 1
-    
-    # Obtener traders seguidos con información del trader
-    sql = f"""
-        SELECT
-            f.follower_id,
-            f.user_id,
-            f.trader_id,
-            f.created_at as followed_at,
-            concat(u.name, ' ', u.last_name) AS trader_name,
-            u.nickname as trader_nickname,
-            tt.name as trader_type,
-            t.description as trader_bio
-        FROM follower f
-        JOIN trader t ON f.trader_id = t.trader_id
-        JOIN trader_type tt ON t.trader_type_id = tt.trader_type_id
-        JOIN "user" u ON t.user_id = u.user_id
-        {where_clause}
-        ORDER BY f.created_at DESC, f.follower_id DESC
-        LIMIT %s
-    """
-    params_list.append(fetch_limit)
-    
-    rows = fetch_all(sql, tuple(params_list))
-    
-    # Build items and pagination
-    items = []
-    for r in rows[:limit]:
-        it = dict(r)
-        it['id'] = f"follower:{it['follower_id']}"
-        it['timestamp'] = it['followed_at']
-        items.append(it)
-    
-    has_more = len(rows) > limit
-    next_cursor = None
-    if has_more and items:
-        last = items[-1]
-        ts = last['timestamp']
-        ts_str = ts.isoformat() if hasattr(ts, 'isoformat') else str(ts)
-        next_cursor = {
-            'after_timestamp': ts_str,
-            'after_id': last['id']
-        }
-    
-    return resp(200, {
-        "items": items,
-        "has_more": has_more,
-        "next_cursor": next_cursor
-    })
+    return followers.get_user_following(event, qs, params)
 
 @route("GET", r"/follow/status")
 def check_follow_status(event, qs, params):
     """
-    Verificar si un usuario está siguiendo a un trader.
+    GET /follow/status?user_id=<int>&trader_id=<int>
+    
+    Check if a user is following a trader.
     
     Query Parameters:
-        user_id (str): ID del usuario
-        trader_id (str): ID del trader
+        - user_id (required): User ID
+        - trader_id (required): Trader ID
     
-    Returns:
-        200: Estado del seguimiento
-        400: Parámetros faltantes o inválidos
+    Response 200:
+        {
+            "user_id": 5,
+            "trader_id": 1,
+            "is_following": true,
+            "followed_at": "2025-01-01T12:00:00Z"
+        }
+    
+    Response 200 (not following):
+        {
+            "user_id": 5,
+            "trader_id": 1,
+            "is_following": false
+        }
     """
-    # Validate query parameters with Pydantic
-    validated_params, error = validate_query_params(qs, FollowerParams)
-    if error:
-        return resp(400, error)
-    
-    existing = fetch_one(
-        "SELECT follower_id, is_active, created_at FROM follower WHERE user_id = %s AND trader_id = %s",
-        (validated_params.user_id, validated_params.trader_id)
-    )
-    
-    if not existing:
-        return resp(200, {
-            "is_following": False,
-            "follower_id": None
-        })
-    
-    return resp(200, {
-        "is_following": existing['is_active'],
-        "follower_id": existing['follower_id'],
-        "followed_at": existing['created_at']
-    })
+    return followers.check_follow_status(event, qs, params)
 
 # ---------- DEBUG: Listar tablas y estructura ----------
 @route("GET", r"/debug/tables")
@@ -1237,1169 +964,140 @@ def debug_tables(event, qs, params):
     return resp(200, result)
 
 
-# ============================================
-# APPLE STOREKIT 2 NOTIFICATION HANDLERS
-# ============================================
-
-def _decode_jws_payload(jws_token):
-    """
-    Decodifica el payload JWS de Apple sin verificar la firma.
-    
-    Para producción, deberías verificar la firma usando las claves públicas de Apple.
-    Esta implementación simplificada solo decodifica el payload para desarrollo/testing.
-    
-    Args:
-        jws_token (str): Token JWS firmado de Apple (formato: header.payload.signature)
-    
-    Returns:
-        dict: Payload decodificado como diccionario
-    
-    Raises:
-        ValueError: Si el token no tiene el formato correcto
-    """
-    try:
-        # JWS tiene formato: header.payload.signature
-        parts = jws_token.split('.')
-        if len(parts) != 3:
-            raise ValueError(f"Invalid JWS format: expected 3 parts, got {len(parts)}")
-        
-        # Decodificar el payload (segunda parte)
-        payload_b64 = parts[1]
-        
-        # Añadir padding si es necesario (base64 requiere múltiplos de 4)
-        padding = len(payload_b64) % 4
-        if padding:
-            payload_b64 += '=' * (4 - padding)
-        
-        # Decodificar de base64
-        payload_bytes = base64.urlsafe_b64decode(payload_b64)
-        payload_json = payload_bytes.decode('utf-8')
-        
-        return json.loads(payload_json)
-    
-    except Exception as e:
-        print(f"Error decoding JWS payload: {e}")
-        raise ValueError(f"Failed to decode JWS: {str(e)}")
-
-
-def _get_product_by_apple_id(apple_product_id):
-    """
-    Busca el producto interno y trader_id usando el apple_product_id.
-    
-    Args:
-        apple_product_id (str): ID del producto de Apple (ej: "com.safetrade.trader123")
-    
-    Returns:
-        dict: Diccionario con product_id, trader_id, product_name, price
-        None: Si no se encuentra el producto
-    """
-    try:
-        product = fetch_one(
-            """
-            SELECT 
-                p.product_id,
-                p.product_name,
-                p.price,
-                p.product_type,
-                p.apple_product_id,
-                c.trader_id
-            FROM product p
-            LEFT JOIN channel c ON c.channel_id::text = 
-                REGEXP_REPLACE(p.apple_product_id, '^.*\\.trader(\\d+).*$', '\\1')
-            WHERE p.apple_product_id = %s
-            LIMIT 1;
-            """,
-            (apple_product_id,)
-        )
-        
-        if not product:
-            print(f"⚠️ Product not found for apple_product_id: {apple_product_id}")
-            return None
-        
-        return product
-    
-    except Exception as e:
-        print(f"Error fetching product by apple_product_id: {e}")
-        return None
-
-
-def _get_product_by_google_id(google_product_id):
-    """
-    Busca el producto interno y trader_id usando el google_product_id.
-    
-    Args:
-        google_product_id (str): ID del producto de Google (ej: "trader5_monthly")
-    
-    Returns:
-        dict: Diccionario con product_id, trader_id, product_name, price
-        None: Si no se encuentra el producto
-    """
-    try:
-        product = fetch_one(
-            """
-            SELECT 
-                p.product_id,
-                p.product_name,
-                p.price,
-                p.product_type,
-                p.google_product_id,
-                c.trader_id
-            FROM product p
-            LEFT JOIN channel c ON c.channel_id::text = 
-                REGEXP_REPLACE(p.google_product_id, '^trader(\\d+)_.*$', '\\1')
-            WHERE p.google_product_id = %s
-            LIMIT 1;
-            """,
-            (google_product_id,)
-        )
-        
-        if not product:
-            print(f"⚠️ Product not found for google_product_id: {google_product_id}")
-            return None
-        
-        return product
-    
-    except Exception as e:
-        print(f"Error fetching product by google_product_id: {e}")
-        return None
-
-
-def _get_user_id_by_cognito_sub(cognito_sub):
-    """
-    Busca el user_id interno usando el cognito_sub.
-    
-    Args:
-        cognito_sub (str): Cognito subject ID del usuario
-    
-    Returns:
-        int: user_id si se encuentra
-        None: Si no se encuentra el usuario
-    """
-    try:
-        user = fetch_one(
-            "SELECT user_id FROM public.\"user\" WHERE cognito_sub = %s LIMIT 1;",
-            (cognito_sub,)
-        )
-        return user['user_id'] if user else None
-    except Exception as e:
-        print(f"Error fetching user by cognito_sub: {e}")
-        return None
-
-
-def _handle_apple_subscribed(transaction_info, renewal_info, product, user_id):
-    """
-    Maneja el evento SUBSCRIBED (compra inicial de suscripción).
-    
-    Crea un nuevo registro en la tabla access con el originalTransactionId.
-    También registra la transacción en payment_transaction.
-    
-    Args:
-        transaction_info (dict): Información decodificada de la transacción
-        renewal_info (dict): Información decodificada de renovación (puede ser None)
-        product (dict): Información del producto desde la DB
-        user_id (int): ID del usuario que realizó la compra
-    
-    Returns:
-        dict: Registro de access creado
-    """
-    try:
-        original_transaction_id = transaction_info['originalTransactionId']
-        expires_timestamp = transaction_info.get('expiresDate')
-        
-        # Convertir timestamp de milisegundos a datetime
-        expiring_dt = None
-        if expires_timestamp:
-            expiring_dt = datetime.fromtimestamp(expires_timestamp / 1000, tz=timezone.utc)
-        
-        # Determinar auto_renew_status
-        auto_renew_status = renewal_info.get('autoRenewStatus', 1) if renewal_info else 1
-        
-        # Determinar status_id (asumiendo 1=Active, ajusta según tu tabla status)
-        status_id = 1  # Active
-        
-        # Crear registro en access
-        access_record = execute_returning(
-            """
-            INSERT INTO access (
-                user_id, 
-                expiring_timestamp, 
-                original_transaction_id, 
-                platform, 
-                auto_renew_status, 
-                status_id,
-                product_id,
-                trader_id,
-                created_at,
-                updated_at
-            )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())
-            RETURNING access_id, user_id, expiring_timestamp, original_transaction_id, 
-                      platform, auto_renew_status, status_id, product_id, trader_id;
-            """,
-            (
-                user_id,
-                expiring_dt,
-                original_transaction_id,
-                'apple',
-                auto_renew_status == 1,
-                status_id,
-                product['product_id'],
-                product.get('trader_id'),
-            )
-        )
-        
-        # Registrar en payment_transaction
-        amount = product.get('price', 0)
-        _create_payment_transaction(
-            user_id=user_id,
-            product_id=product['product_id'],
-            access_id=access_record['access_id'],
-            transaction_id_gateway=transaction_info['transactionId'],
-            amount=amount,
-            status_id=1  # Completed/Active
-        )
-        
-        print(f"✅ SUBSCRIBED: Created access_id={access_record['access_id']} for user_id={user_id}")
-        return access_record
-    
-    except Exception as e:
-        print(f"❌ Error handling SUBSCRIBED event: {e}")
-        raise
-
-
-def _handle_apple_did_renew(transaction_info, renewal_info, product, user_id):
-    """
-    Maneja el evento DID_RENEW (renovación de suscripción).
-    
-    Busca el registro en access usando originalTransactionId y actualiza 
-    la fecha de expiración (expiring_timestamp).
-    
-    Args:
-        transaction_info (dict): Información decodificada de la transacción
-        renewal_info (dict): Información decodificada de renovación (puede ser None)
-        product (dict): Información del producto desde la DB
-        user_id (int): ID del usuario
-    
-    Returns:
-        dict: Registro de access actualizado
-    """
-    try:
-        original_transaction_id = transaction_info['originalTransactionId']
-        expires_timestamp = transaction_info.get('expiresDate')
-        
-        # Convertir timestamp de milisegundos a datetime
-        expiring_dt = None
-        if expires_timestamp:
-            expiring_dt = datetime.fromtimestamp(expires_timestamp / 1000, tz=timezone.utc)
-        
-        # Actualizar access
-        execute(
-            """
-            UPDATE access
-            SET expiring_timestamp = %s,
-                auto_renew_status = %s,
-                updated_at = NOW()
-            WHERE original_transaction_id = %s;
-            """,
-            (
-                expiring_dt,
-                renewal_info.get('autoRenewStatus', 1) == 1 if renewal_info else True,
-                original_transaction_id
-            )
-        )
-        
-        # Obtener el access_id para registrar la transacción
-        access_record = fetch_one(
-            "SELECT access_id, user_id FROM access WHERE original_transaction_id = %s LIMIT 1;",
-            (original_transaction_id,)
-        )
-        
-        if access_record:
-            # Registrar renovación en payment_transaction
-            amount = product.get('price', 0)
-            _create_payment_transaction(
-                user_id=access_record['user_id'],
-                product_id=product['product_id'],
-                access_id=access_record['access_id'],
-                transaction_id_gateway=transaction_info['transactionId'],
-                amount=amount,
-                status_id=1  # Completed
-            )
-            
-            print(f"✅ DID_RENEW: Updated access for original_tx={original_transaction_id}, new expiry={expiring_dt}")
-            return access_record
-        else:
-            print(f"⚠️ DID_RENEW: Access not found for original_tx={original_transaction_id}")
-            return None
-    
-    except Exception as e:
-        print(f"❌ Error handling DID_RENEW event: {e}")
-        raise
-
-
-def _handle_apple_expired(transaction_info, product):
-    """
-    Maneja el evento EXPIRED (suscripción expirada).
-    
-    Actualiza el status_id en access a inactivo (asumiendo status_id=2 para inactivo).
-    
-    Args:
-        transaction_info (dict): Información decodificada de la transacción
-        product (dict): Información del producto desde la DB
-    
-    Returns:
-        bool: True si se actualizó correctamente
-    """
-    try:
-        original_transaction_id = transaction_info['originalTransactionId']
-        
-        # Actualizar status a inactivo (ajusta el status_id según tu tabla)
-        execute(
-            """
-            UPDATE access
-            SET status_id = 2,  -- Asumiendo 2 = Inactive/Expired
-                updated_at = NOW()
-            WHERE original_transaction_id = %s;
-            """,
-            (original_transaction_id,)
-        )
-        
-        print(f"✅ EXPIRED: Deactivated subscription for original_tx={original_transaction_id}")
-        return True
-    
-    except Exception as e:
-        print(f"❌ Error handling EXPIRED event: {e}")
-        raise
-
-
-def _handle_apple_refund(transaction_info, product):
-    """
-    Maneja el evento REFUND (reembolso de compra).
-    
-    Actualiza el status_id en access a inactivo/reembolsado.
-    Opcionalmente, registra una transacción de reembolso.
-    
-    Args:
-        transaction_info (dict): Información decodificada de la transacción
-        product (dict): Información del producto desde la DB
-    
-    Returns:
-        bool: True si se procesó correctamente
-    """
-    try:
-        original_transaction_id = transaction_info['originalTransactionId']
-        
-        # Actualizar status a refunded (ajusta según tu tabla status)
-        execute(
-            """
-            UPDATE access
-            SET status_id = 3,  -- Asumiendo 3 = Refunded
-                updated_at = NOW()
-            WHERE original_transaction_id = %s;
-            """,
-            (original_transaction_id,)
-        )
-        
-        # Opcional: registrar transacción de reembolso en payment_transaction
-        access_record = fetch_one(
-            "SELECT access_id, user_id FROM access WHERE original_transaction_id = %s LIMIT 1;",
-            (original_transaction_id,)
-        )
-        
-        if access_record:
-            _create_payment_transaction(
-                user_id=access_record['user_id'],
-                product_id=product['product_id'],
-                access_id=access_record['access_id'],
-                transaction_id_gateway=transaction_info['transactionId'],
-                amount=-abs(product.get('price', 0)),  # Monto negativo para reembolso
-                status_id=3  # Refunded
-            )
-        
-        print(f"✅ REFUND: Processed refund for original_tx={original_transaction_id}")
-        return True
-    
-    except Exception as e:
-        print(f"❌ Error handling REFUND event: {e}")
-        raise
-
-
-def _create_payment_transaction(user_id, product_id, access_id, transaction_id_gateway, amount, status_id):
-    """
-    Crea un registro en payment_transaction.
-    
-    Args:
-        user_id (int): ID del usuario
-        product_id (int): ID del producto
-        access_id (int): ID del access relacionado
-        transaction_id_gateway (str): ID de transacción de Apple
-        amount (Decimal/float): Monto de la transacción
-        status_id (int): Status de la transacción
-    
-    Returns:
-        dict: Registro creado
-    """
-    try:
-        return execute_returning(
-            """
-            INSERT INTO payment_transaction (
-                user_id, 
-                product_id, 
-                access_id, 
-                status_id, 
-                amount, 
-                payment_gateway_id,
-                created_at,
-                updated_at
-            )
-            VALUES (%s, %s, %s, %s, %s, %s, NOW(), NOW())
-            RETURNING transaction_id, user_id, product_id, access_id, status_id, amount, payment_gateway_id;
-            """,
-            (user_id, product_id, access_id, status_id, amount, transaction_id_gateway)
-        )
-    except Exception as e:
-        print(f"Error creating payment_transaction: {e}")
-        raise
-
-
 @route("POST", r"/apple/notifications")
 def handle_apple_notification(event, qs, params):
     """
-    Endpoint para recibir notificaciones de Apple App Store Server Notifications V2.
+    POST /apple/notifications
     
-    Este endpoint:
-    1. Recibe el payload con signedPayload de Apple
-    2. Decodifica el JWS (sin verificar firma en desarrollo)
-    3. Mapea el productId de Apple a nuestro product_id interno
-    4. Procesa el evento según notificationType:
-       - SUBSCRIBED: Crea registro en access
-       - DID_RENEW: Actualiza expiring_timestamp
-       - EXPIRED: Marca como inactivo
-       - REFUND: Procesa reembolso
-    5. Registra cada transacción en payment_transaction
+    Handle Apple App Store Server Notifications V2.
+    Called by Apple when subscription events occur (purchase, renewal, expiration, refund).
     
-    Args:
-        event: Lambda event con el body de la notificación
-        qs: Query string parameters (no usado)
-        params: Path parameters (no usado)
+    Request Body:
+        {
+            "signedPayload": "eyJhbGciOiJFUzI1NiIsIng1YyI6W1..." // JWS token from Apple
+        }
     
-    Returns:
-        HTTP response con status 200 si éxito, 400/500 si error
+    Supported Events:
+        - SUBSCRIBED: New subscription created
+        - DID_RENEW: Subscription renewed
+        - EXPIRED: Subscription expired
+        - REFUND: Subscription refunded
+    
+    Response 200:
+        {"message": "Notification processed successfully"}
+    
+    Response 400:
+        {"message": "Invalid notification payload"}
+    
+    Note: Updates user_access table and creates payment_transaction records.
     """
-    try:
-        # Parsear y validar el body
-        validated_data, error = validate_body(event, AppleNotificationPayload)
-        if error:
-            return resp(400, {"message": "Invalid payload", "errors": error})
-        
-        notification_type = validated_data.notificationType
-        notification_uuid = validated_data.notificationUUID
-        data = validated_data.data
-        
-        print(f"📬 Apple Notification received: type={notification_type}, uuid={notification_uuid}")
-        
-        # Decodificar signedTransactionInfo
-        transaction_info = _decode_jws_payload(data.signedTransactionInfo)
-        
-        # Decodificar signedRenewalInfo si existe
-        renewal_info = None
-        if data.signedRenewalInfo:
-            renewal_info = _decode_jws_payload(data.signedRenewalInfo)
-        
-        # Extraer datos clave
-        product_id_apple = transaction_info.get('productId')
-        original_transaction_id = transaction_info.get('originalTransactionId')
-        
-        if not product_id_apple or not original_transaction_id:
-            return resp(400, {
-                "message": "Missing required fields in transaction",
-                "productId": product_id_apple,
-                "originalTransactionId": original_transaction_id
-            })
-        
-        # Mapear producto de Apple a producto interno
-        product = _get_product_by_apple_id(product_id_apple)
-        if not product:
-            return resp(404, {
-                "message": f"Product not found for apple_product_id: {product_id_apple}",
-                "notification_type": notification_type
-            })
-        
-        # TODO: Extraer user_id del payload de Apple o usar otro método
-        # Por ahora, asumimos que necesitas implementar autenticación
-        # Opción 1: Apple envía appAccountToken que mapeas a user_id
-        # Opción 2: Buscas en access por original_transaction_id existente
-        
-        # Para este ejemplo, intentamos buscar el user existente si es renovación
-        user_id = None
-        if notification_type in ['DID_RENEW', 'EXPIRED', 'REFUND']:
-            existing_access = fetch_one(
-                "SELECT user_id FROM access WHERE original_transaction_id = %s LIMIT 1;",
-                (original_transaction_id,)
-            )
-            user_id = existing_access['user_id'] if existing_access else None
-        
-        # Para SUBSCRIBED, necesitas el appAccountToken o cognito_sub del payload
-        # Este es un campo que configuras en tu app iOS
-        if notification_type == 'SUBSCRIBED':
-            # Apple puede enviar appAccountToken en el payload
-            app_account_token = transaction_info.get('appAccountToken')
-            if app_account_token:
-                # Asumiendo que usas cognito_sub como appAccountToken
-                user_id = _get_user_id_by_cognito_sub(app_account_token)
-            
-            if not user_id:
-                return resp(400, {
-                    "message": "Cannot determine user_id for SUBSCRIBED event",
-                    "hint": "Ensure appAccountToken is set when purchasing"
-                })
-        
-        # Procesar según tipo de notificación
-        result = None
-        
-        if notification_type == 'SUBSCRIBED':
-            result = _handle_apple_subscribed(transaction_info, renewal_info, product, user_id)
-        
-        elif notification_type == 'DID_RENEW':
-            result = _handle_apple_did_renew(transaction_info, renewal_info, product, user_id)
-        
-        elif notification_type == 'EXPIRED':
-            result = _handle_apple_expired(transaction_info, product)
-        
-        elif notification_type == 'REFUND':
-            result = _handle_apple_refund(transaction_info, product)
-        
-        else:
-            # Tipos no manejados: DID_CHANGE_RENEWAL_STATUS, GRACE_PERIOD_EXPIRED, etc.
-            print(f"⚠️ Unhandled notification type: {notification_type}")
-            return resp(200, {
-                "message": f"Notification type {notification_type} acknowledged but not processed",
-                "notification_uuid": notification_uuid
-            })
-        
-        return resp(200, {
-            "message": f"Notification {notification_type} processed successfully",
-            "notification_uuid": notification_uuid,
-            "original_transaction_id": original_transaction_id,
-            "product": product['product_name'],
-            "result": result
-        })
-    
-    except ValueError as ve:
-        print(f"Validation error: {ve}")
-        return resp(400, {"message": "Invalid request", "detail": str(ve)})
-    
-    except Exception as e:
-        print(f"Error processing Apple notification: {e}")
-        import traceback
-        traceback.print_exc()
-        return resp(500, {"message": "Internal server error", "detail": str(e)})
+    return apple_iap.handle_apple_notification(event, qs, params)
 
 
 # ============================================
-# GOOGLE PLAY BILLING NOTIFICATION HANDLERS
+# GOOGLE PLAY BILLING NOTIFICATION HANDLERS  
 # ============================================
-
-# Google Play Notification Types (subscriptionNotification.notificationType)
-GOOGLE_SUBSCRIPTION_RECOVERED = 1
-GOOGLE_SUBSCRIPTION_RENEWED = 2
-GOOGLE_SUBSCRIPTION_CANCELED = 3
-GOOGLE_SUBSCRIPTION_PURCHASED = 4
-GOOGLE_SUBSCRIPTION_ON_HOLD = 5
-GOOGLE_SUBSCRIPTION_IN_GRACE_PERIOD = 6
-GOOGLE_SUBSCRIPTION_RESTARTED = 7
-GOOGLE_SUBSCRIPTION_PRICE_CHANGE_CONFIRMED = 8
-GOOGLE_SUBSCRIPTION_DEFERRED = 9
-GOOGLE_SUBSCRIPTION_PAUSED = 10
-GOOGLE_SUBSCRIPTION_PAUSE_SCHEDULE_CHANGED = 11
-GOOGLE_SUBSCRIPTION_REVOKED = 12
-GOOGLE_SUBSCRIPTION_EXPIRED = 13
-
-# One-time product notification types
-GOOGLE_ONE_TIME_PRODUCT_PURCHASED = 1
-GOOGLE_ONE_TIME_PRODUCT_CANCELED = 2
-
-
-def _verify_google_purchase_token(package_name, product_id, purchase_token):
-    """
-    Verifica un purchase token con la API de Google Play Developer.
-    
-    En producción, debes hacer una llamada a la API de Google Play para obtener
-    los detalles de la compra y verificar su validez.
-    
-    API Endpoint:
-    - Subscriptions: https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{packageName}/purchases/subscriptions/{subscriptionId}/tokens/{token}
-    - Products: https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{packageName}/purchases/products/{productId}/tokens/{token}
-    
-    Args:
-        package_name (str): Package name de la app (ej: "com.safetrade.app")
-        product_id (str): ID del producto (ej: "trader5_monthly")
-        purchase_token (str): Token de compra de Google
-    
-    Returns:
-        dict: Datos de la compra desde Google API
-        None: Si la verificación falla
-    """
-    # TODO: Implementar llamada real a Google Play Developer API
-    # Por ahora, retornamos datos simulados para desarrollo
-    
-    print(f"⚠️ MOCK: Verifying Google purchase token: {purchase_token[:20]}...")
-    
-    # En producción, usar google-auth y google-api-python-client:
-    # from google.oauth2 import service_account
-    # from googleapiclient.discovery import build
-    # 
-    # credentials = service_account.Credentials.from_service_account_file(
-    #     'path/to/service-account.json',
-    #     scopes=['https://www.googleapis.com/auth/androidpublisher']
-    # )
-    # 
-    # service = build('androidpublisher', 'v3', credentials=credentials)
-    # result = service.purchases().subscriptions().get(
-    #     packageName=package_name,
-    #     subscriptionId=product_id,
-    #     token=purchase_token
-    # ).execute()
-    
-    # Mock data para desarrollo
-    return {
-        "kind": "androidpublisher#subscriptionPurchase",
-        "startTimeMillis": str(int(datetime.now(timezone.utc).timestamp() * 1000)),
-        "expiryTimeMillis": str(int((datetime.now(timezone.utc) + timedelta(days=30)).timestamp() * 1000)),
-        "autoRenewing": True,
-        "priceCurrencyCode": "USD",
-        "priceAmountMicros": "9990000",  # $9.99
-        "countryCode": "US",
-        "paymentState": 1,  # 1 = paid
-        "orderId": f"GPA.{purchase_token[:10]}..{purchase_token[-10:]}"
-    }
-
-
-def _handle_google_subscription_purchased(notification, purchase_data, product, user_id):
-    """
-    Maneja SUBSCRIPTION_PURCHASED (nueva suscripción).
-    
-    Args:
-        notification (dict): Google subscription notification
-        purchase_data (dict): Datos de la compra desde Google API
-        product (dict): Información del producto desde DB
-        user_id (int): ID del usuario
-    
-    Returns:
-        dict: Registro de access creado
-    """
-    try:
-        purchase_token = notification['purchaseToken']
-        
-        # Convertir timestamp de milisegundos a datetime
-        expiry_millis = int(purchase_data.get('expiryTimeMillis', 0))
-        expiring_dt = datetime.fromtimestamp(expiry_millis / 1000, tz=timezone.utc) if expiry_millis else None
-        
-        auto_renew = purchase_data.get('autoRenewing', False)
-        order_id = purchase_data.get('orderId', purchase_token)
-        
-        # Crear registro en access
-        access_record = execute_returning(
-            """
-            INSERT INTO access (
-                user_id,
-                expiring_timestamp,
-                original_transaction_id,
-                platform,
-                auto_renew_status,
-                status_id,
-                product_id,
-                trader_id,
-                created_at,
-                updated_at
-            )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())
-            RETURNING access_id, user_id, expiring_timestamp, original_transaction_id,
-                      platform, auto_renew_status, status_id, product_id, trader_id;
-            """,
-            (
-                user_id,
-                expiring_dt,
-                purchase_token,  # Google usa purchase_token como identificador único
-                'google',
-                auto_renew,
-                1,  # Active
-                product['product_id'],
-                product.get('trader_id'),
-            )
-        )
-        
-        # Registrar en payment_transaction
-        price_micros = int(purchase_data.get('priceAmountMicros', 0))
-        amount = price_micros / 1000000  # Convertir micros a dólares
-        
-        _create_payment_transaction(
-            user_id=user_id,
-            product_id=product['product_id'],
-            access_id=access_record['access_id'],
-            transaction_id_gateway=order_id,
-            amount=amount or product.get('price', 0),
-            status_id=1
-        )
-        
-        print(f"✅ GOOGLE SUBSCRIPTION_PURCHASED: Created access_id={access_record['access_id']} for user_id={user_id}")
-        return access_record
-    
-    except Exception as e:
-        print(f"❌ Error handling Google SUBSCRIPTION_PURCHASED: {e}")
-        raise
-
-
-def _handle_google_subscription_renewed(notification, purchase_data, product):
-    """
-    Maneja SUBSCRIPTION_RENEWED (renovación automática).
-    
-    Args:
-        notification (dict): Google subscription notification
-        purchase_data (dict): Datos de la compra desde Google API
-        product (dict): Información del producto desde DB
-    
-    Returns:
-        dict: Registro de access actualizado
-    """
-    try:
-        purchase_token = notification['purchaseToken']
-        
-        # Convertir timestamp
-        expiry_millis = int(purchase_data.get('expiryTimeMillis', 0))
-        expiring_dt = datetime.fromtimestamp(expiry_millis / 1000, tz=timezone.utc) if expiry_millis else None
-        
-        auto_renew = purchase_data.get('autoRenewing', False)
-        
-        # Actualizar access
-        execute(
-            """
-            UPDATE access
-            SET expiring_timestamp = %s,
-                auto_renew_status = %s,
-                updated_at = NOW()
-            WHERE original_transaction_id = %s;
-            """,
-            (expiring_dt, auto_renew, purchase_token)
-        )
-        
-        # Obtener access_id
-        access_record = fetch_one(
-            "SELECT access_id, user_id FROM access WHERE original_transaction_id = %s LIMIT 1;",
-            (purchase_token,)
-        )
-        
-        if access_record:
-            # Registrar renovación
-            price_micros = int(purchase_data.get('priceAmountMicros', 0))
-            amount = price_micros / 1000000
-            order_id = purchase_data.get('orderId', purchase_token)
-            
-            _create_payment_transaction(
-                user_id=access_record['user_id'],
-                product_id=product['product_id'],
-                access_id=access_record['access_id'],
-                transaction_id_gateway=order_id,
-                amount=amount or product.get('price', 0),
-                status_id=1
-            )
-            
-            print(f"✅ GOOGLE SUBSCRIPTION_RENEWED: Updated access for token={purchase_token[:20]}..., new expiry={expiring_dt}")
-            return access_record
-        else:
-            print(f"⚠️ GOOGLE SUBSCRIPTION_RENEWED: Access not found for token={purchase_token[:20]}...")
-            return None
-    
-    except Exception as e:
-        print(f"❌ Error handling Google SUBSCRIPTION_RENEWED: {e}")
-        raise
-
-
-def _handle_google_subscription_expired(notification):
-    """
-    Maneja SUBSCRIPTION_EXPIRED (suscripción expirada).
-    
-    Args:
-        notification (dict): Google subscription notification
-    
-    Returns:
-        bool: True si se actualizó correctamente
-    """
-    try:
-        purchase_token = notification['purchaseToken']
-        
-        execute(
-            """
-            UPDATE access
-            SET status_id = 2,  -- Expired
-                updated_at = NOW()
-            WHERE original_transaction_id = %s;
-            """,
-            (purchase_token,)
-        )
-        
-        print(f"✅ GOOGLE SUBSCRIPTION_EXPIRED: Deactivated subscription for token={purchase_token[:20]}...")
-        return True
-    
-    except Exception as e:
-        print(f"❌ Error handling Google SUBSCRIPTION_EXPIRED: {e}")
-        raise
-
-
-def _handle_google_subscription_revoked(notification):
-    """
-    Maneja SUBSCRIPTION_REVOKED (reembolso/revocación).
-    
-    Args:
-        notification (dict): Google subscription notification
-    
-    Returns:
-        bool: True si se procesó correctamente
-    """
-    try:
-        purchase_token = notification['purchaseToken']
-        
-        execute(
-            """
-            UPDATE access
-            SET status_id = 3,  -- Refunded
-                updated_at = NOW()
-            WHERE original_transaction_id = %s;
-            """,
-            (purchase_token,)
-        )
-        
-        # Registrar reembolso en payment_transaction
-        access_record = fetch_one(
-            "SELECT access_id, user_id, product_id FROM access WHERE original_transaction_id = %s LIMIT 1;",
-            (purchase_token,)
-        )
-        
-        if access_record:
-            product = fetch_one(
-                "SELECT price FROM product WHERE product_id = %s;",
-                (access_record['product_id'],)
-            )
-            
-            _create_payment_transaction(
-                user_id=access_record['user_id'],
-                product_id=access_record['product_id'],
-                access_id=access_record['access_id'],
-                transaction_id_gateway=f"REFUND_{purchase_token[:20]}",
-                amount=-abs(product.get('price', 0)),
-                status_id=3
-            )
-        
-        print(f"✅ GOOGLE SUBSCRIPTION_REVOKED: Processed refund for token={purchase_token[:20]}...")
-        return True
-    
-    except Exception as e:
-        print(f"❌ Error handling Google SUBSCRIPTION_REVOKED: {e}")
-        raise
-
 
 @route("POST", r"/google/notifications")
 def handle_google_notification(event, qs, params):
     """
-    Endpoint para recibir notificaciones de Google Play Billing (Real-Time Developer Notifications).
+    POST /google/notifications
     
-    Google envía notificaciones vía Cloud Pub/Sub en formato:
-    {
-      "message": {
-        "data": "<base64-encoded DeveloperNotification>",
-        "messageId": "123456789",
-        "publishTime": "2024-01-10T14:30:00Z"
-      },
-      "subscription": "projects/PROJECT_ID/subscriptions/SUBSCRIPTION_ID"
-    }
+    Handle Google Play Real-Time Developer Notifications via Cloud Pub/Sub.
+    Called by Google when subscription events occur.
     
-    Este endpoint:
-    1. Decodifica el mensaje base64 de Pub/Sub
-    2. Extrae la notificación de suscripción
-    3. Verifica el purchase_token con Google Play API
-    4. Procesa según notificationType:
-       - SUBSCRIPTION_PURCHASED (4): Crear access
-       - SUBSCRIPTION_RENEWED (2): Actualizar expiring_timestamp
-       - SUBSCRIPTION_EXPIRED (13): Marcar como inactivo
-       - SUBSCRIPTION_REVOKED (12): Procesar reembolso
+    Request Body (Pub/Sub format):
+        {
+            "message": {
+                "data": "eyJ2ZXJzaW9uIjoi...",  // base64-encoded notification
+                "messageId": "123456789",
+                "publishTime": "2025-01-01T12:00:00Z"
+            },
+            "subscription": "projects/PROJECT/subscriptions/SUB"
+        }
     
-    Args:
-        event: Lambda event con el body de Pub/Sub
-        qs: Query string parameters
-        params: Path parameters
+    Supported Notification Types:
+        - Type 1: SUBSCRIPTION_RECOVERED
+        - Type 2: SUBSCRIPTION_RENEWED
+        - Type 3: SUBSCRIPTION_CANCELED
+        - Type 4: SUBSCRIPTION_PURCHASED
+        - Type 5: SUBSCRIPTION_ON_HOLD
+        - Type 6: SUBSCRIPTION_IN_GRACE_PERIOD
+        - Type 7: SUBSCRIPTION_RESTARTED
+        - Type 8: SUBSCRIPTION_PRICE_CHANGE_CONFIRMED
+        - Type 9: SUBSCRIPTION_DEFERRED
+        - Type 10: SUBSCRIPTION_PAUSED
+        - Type 11: SUBSCRIPTION_PAUSE_SCHEDULE_CHANGED
+        - Type 12: SUBSCRIPTION_REVOKED (refund)
+        - Type 13: SUBSCRIPTION_EXPIRED
     
-    Returns:
-        HTTP response con status 200
+    Response 200:
+        {"message": "Notification processed successfully"}
+    
+    Response 400:
+        {"message": "Invalid notification format"}
+    
+    Note: Requires purchase_token mapping to exist (see POST /purchase-tokens).
     """
-    try:
-        # Parsear body
-        body = parse_body(event)
-        
-        # Extraer mensaje de Pub/Sub
-        if 'message' not in body:
-            return resp(400, {"message": "Invalid Pub/Sub message: missing 'message' field"})
-        
-        pubsub_message = body['message']
-        message_id = pubsub_message.get('messageId', 'unknown')
-        
-        # Decodificar data (base64)
-        if 'data' not in pubsub_message:
-            # Puede ser notificación de test
-            if 'attributes' in pubsub_message:
-                print(f"📬 Google Test Notification received: {message_id}")
-                return resp(200, {"message": "Test notification acknowledged"})
-            return resp(400, {"message": "Invalid Pub/Sub message: missing 'data' field"})
-        
-        data_b64 = pubsub_message['data']
-        data_json = base64.b64decode(data_b64).decode('utf-8')
-        developer_notification = json.loads(data_json)
-        
-        print(f"📬 Google Notification received: messageId={message_id}")
-        
-        # Validar con Pydantic
-        try:
-            validated_notification = GoogleDeveloperNotification(**developer_notification)
-        except Exception as validation_error:
-            print(f"Validation error: {validation_error}")
-            return resp(400, {"message": "Invalid DeveloperNotification format", "detail": str(validation_error)})
-        
-        # Procesar según tipo de notificación
-        if validated_notification.testNotification:
-            print(f"✅ Google Test Notification: version={validated_notification.testNotification.get('version')}")
-            return resp(200, {"message": "Test notification acknowledged", "messageId": message_id})
-        
-        # Notificación de suscripción
-        if validated_notification.subscriptionNotification:
-            sub_notif = validated_notification.subscriptionNotification
-            notification_type = sub_notif.notificationType
-            purchase_token = sub_notif.purchaseToken
-            product_id_google = sub_notif.subscriptionId
-            package_name = validated_notification.packageName
-            
-            print(f"Subscription notification: type={notification_type}, product={product_id_google}")
-            
-            # Mapear producto
-            product = _get_product_by_google_id(product_id_google)
-            if not product:
-                return resp(404, {
-                    "message": f"Product not found for google_product_id: {product_id_google}",
-                    "notification_type": notification_type
-                })
-            
-            # Verificar purchase token con Google API
-            purchase_data = _verify_google_purchase_token(package_name, product_id_google, purchase_token)
-            if not purchase_data:
-                return resp(400, {"message": "Failed to verify purchase token with Google Play API"})
-            
-            # Obtener user_id (Google no provee identificador directo en notificaciones)
-            # Opción 1: Buscar en access existente por purchase_token
-            # Opción 2: Tu app debe enviar el user_id/cognito_sub cuando hace la compra inicial
-            #           y guardarlo en una tabla de mapeo purchase_token → user_id
-            
-            user_id = None
-            
-            # Para PURCHASED, necesitas identificar al usuario
-            if notification_type == GOOGLE_SUBSCRIPTION_PURCHASED:
-                # TODO: Implementar lógica para obtener user_id
-                # Opción: Tabla purchase_tokens (purchase_token, user_id, created_at)
-                # Tu app Android debe llamar a tu API después de comprar para registrar el token
-                
-                # Por ahora, devolvemos error indicando que falta implementar
-                return resp(400, {
-                    "message": "Cannot determine user_id for SUBSCRIPTION_PURCHASED",
-                    "hint": "Implement purchase_token → user_id mapping. App should call your API after purchase."
-                })
-            
-            # Para renovaciones/expiración, buscar user existente
-            if notification_type in [GOOGLE_SUBSCRIPTION_RENEWED, GOOGLE_SUBSCRIPTION_EXPIRED, 
-                                     GOOGLE_SUBSCRIPTION_REVOKED, GOOGLE_SUBSCRIPTION_RECOVERED]:
-                existing_access = fetch_one(
-                    "SELECT user_id FROM access WHERE original_transaction_id = %s LIMIT 1;",
-                    (purchase_token,)
-                )
-                user_id = existing_access['user_id'] if existing_access else None
-            
-            # Procesar según tipo
-            result = None
-            
-            if notification_type == GOOGLE_SUBSCRIPTION_PURCHASED:
-                result = _handle_google_subscription_purchased(
-                    sub_notif.dict(), purchase_data, product, user_id
-                )
-            
-            elif notification_type in [GOOGLE_SUBSCRIPTION_RENEWED, GOOGLE_SUBSCRIPTION_RECOVERED]:
-                result = _handle_google_subscription_renewed(
-                    sub_notif.dict(), purchase_data, product
-                )
-            
-            elif notification_type == GOOGLE_SUBSCRIPTION_EXPIRED:
-                result = _handle_google_subscription_expired(sub_notif.dict())
-            
-            elif notification_type in [GOOGLE_SUBSCRIPTION_REVOKED, GOOGLE_SUBSCRIPTION_CANCELED]:
-                result = _handle_google_subscription_revoked(sub_notif.dict())
-            
-            else:
-                print(f"⚠️ Unhandled Google notification type: {notification_type}")
-                return resp(200, {
-                    "message": f"Notification type {notification_type} acknowledged but not processed",
-                    "messageId": message_id
-                })
-            
-            return resp(200, {
-                "message": f"Google notification type {notification_type} processed successfully",
-                "messageId": message_id,
-                "purchaseToken": purchase_token[:20] + "...",
-                "product": product['product_name'],
-                "result": result
-            })
-        
-        # Notificación de producto único (no implementado aún)
-        if validated_notification.oneTimeProductNotification:
-            print("⚠️ One-time product notifications not implemented yet")
-            return resp(200, {"message": "One-time product notification acknowledged", "messageId": message_id})
-        
-        return resp(400, {"message": "Unknown notification type"})
-    
-    except Exception as e:
-        print(f"Error processing Google notification: {e}")
-        import traceback
-        traceback.print_exc()
-        return resp(500, {"message": "Internal server error", "detail": str(e)})
+    return google_iap.handle_google_notification(event, qs, params)
 
 
-# ---------- PURCHASE TOKEN MAPPING (Google Play) ----------
 @route("POST", r"/purchase-tokens")
 def register_purchase_token(event, qs, params):
     """
-    Registra un purchase_token de Google Play con el user_id.
+    POST /purchase-tokens
     
-    La app Android debe llamar este endpoint INMEDIATAMENTE después
-    de una compra exitosa para mapear el token con el usuario.
+    Register a Google Play purchase_token with user_id.
+    Android app must call this immediately after successful purchase.
     
-    Esto es necesario porque las notificaciones de Google Play solo
-    incluyen el purchase_token, no el user_id.
+    Request Body:
+        {
+            "user_id": 5,
+            "purchase_token": "abcdefghijklmnop.AO-J1Ox...",
+            "product_id_google": "trader5_monthly",
+            "platform": "google_play"  // optional, defaults to "google_play"
+        }
     
-    Body:
-        purchase_token (str): Token único de la compra de Google Play
-        cognito_sub (str): Cognito user sub del comprador
-        platform (str, optional): "google" (default)
-        product_id (str, optional): google_product_id para referencia
+    Response 201:
+        {
+            "purchase_token": "abcdefghijklmnop.AO-J1Ox...",
+            "user_id": 5,
+            "product_id_google": "trader5_monthly",
+            "platform": "google_play",
+            "created_at": "2025-01-01T12:00:00Z"
+        }
     
-    Returns:
-        201: Purchase token registrado exitosamente
-        400: Parámetros faltantes
-        404: Usuario no encontrado
-        500: Error de base de datos
+    Response 409:
+        {"message": "Purchase token already registered"}
+    
+    Note: This mapping is required because Google notifications don't include user_id.
     """
-    try:
-        body = parse_body(event)
-        
-        purchase_token = body.get('purchase_token')
-        cognito_sub = body.get('cognito_sub')
-        platform = body.get('platform', 'google')
-        product_id_google = body.get('product_id')
-        
-        if not all([purchase_token, cognito_sub]):
-            return resp(400, {"message": "purchase_token and cognito_sub are required"})
-        
-        # Obtener user_id desde cognito_sub
-        user = fetch_one(
-            'SELECT user_id, username FROM public."user" WHERE cognito_sub = %s;',
-            (cognito_sub,)
-        )
-        
-        if not user:
-            return resp(404, {"message": f"User not found with cognito_sub: {cognito_sub}"})
-        
-        user_id = user['user_id']
-        
-        # Insertar o actualizar mapeo
-        execute(
-            """
-            INSERT INTO purchase_token_mapping 
-                (purchase_token, user_id, platform, product_id_google, created_at, updated_at)
-            VALUES (%s, %s, %s, %s, NOW(), NOW())
-            ON CONFLICT (purchase_token) 
-            DO UPDATE SET 
-                user_id = EXCLUDED.user_id,
-                platform = EXCLUDED.platform,
-                product_id_google = EXCLUDED.product_id_google,
-                updated_at = NOW();
-            """,
-            (purchase_token, user_id, platform, product_id_google)
-        )
-        
-        print(f"✅ Registered purchase_token mapping: {purchase_token[:30]}... → user_id={user_id} ({user['username']})")
-        
-        return resp(201, {
-            "message": "Purchase token registered successfully",
-            "purchase_token": purchase_token[:20] + "..." if len(purchase_token) > 20 else purchase_token,
-            "user_id": user_id,
-            "username": user['username'],
-            "platform": platform,
-            "product_id": product_id_google
-        })
-    
-    except Exception as e:
-        print(f"❌ Error registering purchase token: {e}")
-        import traceback
-        traceback.print_exc()
-        return resp(500, {"message": "Internal server error", "detail": str(e)})
+    return purchase_tokens.register_purchase_token(event, qs, params)
 
 
 @route("GET", r"/purchase-tokens/(?P<purchase_token>[^/]+)")
 def get_purchase_token_mapping(event, qs, params):
     """
-    Consulta el mapeo de un purchase_token específico.
+    GET /purchase-tokens/{purchase_token}
     
-    Path:
-        purchase_token (str): Token de compra de Google Play
+    Query the mapping of a specific purchase_token to find the associated user.
     
-    Returns:
-        200: Mapeo encontrado
-        404: Token no encontrado
+    Path Parameters:
+        - purchase_token: Google Play purchase token
+    
+    Response 200:
+        {
+            "purchase_token": "abcdefghijklmnop.AO-J1Ox...",
+            "user_id": 5,
+            "product_id_google": "trader5_monthly",
+            "platform": "google_play",
+            "created_at": "2025-01-01T12:00:00Z"
+        }
+    
+    Response 404:
+        {"message": "Purchase token not found"}
     """
-    try:
-        purchase_token = params.get('purchase_token')
-        
-        if not purchase_token:
-            return resp(400, {"message": "purchase_token is required"})
-        
-        mapping = fetch_one(
-            """
-            SELECT 
-                ptm.purchase_token,
-                ptm.user_id,
-                ptm.platform,
-                ptm.product_id_google,
-                ptm.created_at,
-                ptm.updated_at,
-                u.username,
-                u.email
-            FROM purchase_token_mapping ptm
-            LEFT JOIN "user" u ON ptm.user_id = u.user_id
-            WHERE ptm.purchase_token = %s;
-            """,
-            (purchase_token,)
-        )
-        
-        if not mapping:
-            return resp(404, {"message": f"Purchase token not found: {purchase_token[:20]}..."})
-        
-        return resp(200, {
-            "purchase_token": mapping['purchase_token'][:20] + "..." if len(mapping['purchase_token']) > 20 else mapping['purchase_token'],
-            "user_id": mapping['user_id'],
-            "username": mapping['username'],
-            "email": mapping['email'],
-            "platform": mapping['platform'],
-            "product_id": mapping['product_id_google'],
-            "created_at": mapping['created_at'].isoformat() if mapping['created_at'] else None,
-            "updated_at": mapping['updated_at'].isoformat() if mapping['updated_at'] else None
-        })
-    
-    except Exception as e:
-        print(f"❌ Error retrieving purchase token mapping: {e}")
-        return resp(500, {"message": "Internal server error", "detail": str(e)})
+    return purchase_tokens.get_purchase_token_mapping(event, qs, params)
 
 
 # ---------- Despachador ----------

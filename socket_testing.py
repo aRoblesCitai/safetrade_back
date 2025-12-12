@@ -12,8 +12,8 @@ def connect():
 	
 	## USE THIS LIST TO FILTER AND RECEIVE ONLY INSTRUMENTS YOU NEED. LEAVE EMPTY TO RECEIVE ALL
 	#if you want to subscribe only specific instruments, emit instruments. To receive all instruments, comment the lines below.
-	#instruments = ['ETHUSD']
-	#sio.emit('instruments', instruments)
+	instruments = ['GOLD']
+	sio.emit('instruments', instruments)
 	
 	
 	#Use the 'trial' as key to establish a 2-minute streaming connection with real-time data.
