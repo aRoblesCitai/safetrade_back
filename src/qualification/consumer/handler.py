@@ -192,12 +192,30 @@ def handle_tp_reached(event: Dict[str, Any], conn, stats: Dict):
         
         if reached_count == total_count:
             # All TPs reached - WIN
+            # Compute PnL percentage at final TP using action + entry_price
+            cursor.execute(
+                "SELECT action, entry_price FROM trade WHERE trade_id = %s",
+                (trade_id,)
+            )
+            tr = cursor.fetchone()
+            pnl_percent = None
+            if tr and tr[0] and tr[1]:
+                action = str(tr[0]).upper()
+                entry = Decimal(str(tr[1]))
+                if entry and entry != 0:
+                    if action == 'BUY':
+                        pnl_percent = (price - entry) / entry * Decimal('100')
+                    elif action == 'SELL':
+                        pnl_percent = (entry - price) / entry * Decimal('100')
             cursor.execute("""
                 UPDATE trade 
-                SET status_id = %s
+                SET status_id = %s,
+                    last_evaluated_price = %s,
+                    pnl_percent = %s,
+                    updated_at = NOW()
                 WHERE trade_id = %s
                 RETURNING status_id
-            """, (STATUS_WIN, trade_id))
+            """, (STATUS_WIN, price, pnl_percent, trade_id))
             
             new_status = STATUS_WIN
             print(f"Trade {trade_id} completed: {reached_count}/{total_count} TPs reached -> WIN")
@@ -258,7 +276,7 @@ def handle_sl_hit(event: Dict[str, Any], conn, stats: Dict):
     try:
         # Get current trade state
         cursor.execute(
-            "SELECT status_id, reached_tp_count FROM trade WHERE trade_id = %s",
+            "SELECT status_id, reached_tp_count, action, entry_price FROM trade WHERE trade_id = %s",
             (trade_id,)
         )
         trade = cursor.fetchone()
@@ -278,6 +296,8 @@ def handle_sl_hit(event: Dict[str, Any], conn, stats: Dict):
         
         previous_status = trade[0]
         reached_count = trade[1]
+        action = str(trade[2]).upper() if trade[2] else None
+        entry = Decimal(str(trade[3])) if trade[3] is not None else None
         
         # Determine new status
         if reached_count == 0:
@@ -287,16 +307,28 @@ def handle_sl_hit(event: Dict[str, Any], conn, stats: Dict):
             new_status = STATUS_CLOSED
             status_name = 'CLOSED'
         
+        # Compute PnL percent; if no TPs reached, mark as 0 per requirement
+        pnl_percent = None
+        if reached_count == 0:
+            pnl_percent = Decimal('0')
+        else:
+            if action and entry and entry != 0:
+                if action == 'BUY':
+                    pnl_percent = (price - entry) / entry * Decimal('100')
+                elif action == 'SELL':
+                    pnl_percent = (entry - price) / entry * Decimal('100')
+
         # Update trade
         cursor.execute("""
             UPDATE trade 
             SET status_id = %s,
                 last_evaluated_price = %s,
+                pnl_percent = %s,
                 qualified_at = COALESCE(qualified_at, NOW()),
                 updated_at = NOW()
             WHERE trade_id = %s
               AND status_id NOT IN (%s, %s, %s)
-        """, (new_status, price, trade_id, STATUS_WIN, STATUS_LOSS, STATUS_CLOSED))
+        """, (new_status, price, pnl_percent, trade_id, STATUS_WIN, STATUS_LOSS, STATUS_CLOSED))
         
         if cursor.rowcount == 0:
             # print(f"Trade {trade_id} already closed, skipping")

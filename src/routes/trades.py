@@ -478,17 +478,52 @@ def close_trade(event, qs, params):
     
     print(f"   🔄 Cerrando trade {trade_id} - status actual: {trade['status_id']}, nuevo status: {closed_status}")
     
-    # Update trade status to "Closed"
+    # Fetch data needed for PnL calculation
+    trade_state = fetch_one(
+        """
+        SELECT action, entry_price, reached_tp_count, last_evaluated_price
+        FROM trade
+        WHERE trade_id = %s
+        """,
+        (trade_id,)
+    )
+
+    # Compute pnl_percent: if no TP reached, mark 0; else compute if close_price provided
+    from decimal import Decimal
+    pnl_percent = None
+    try:
+        reached_count = trade_state.get('reached_tp_count') if trade_state else 0
+        action = str(trade_state.get('action')).upper() if trade_state and trade_state.get('action') else None
+        entry = Decimal(str(trade_state.get('entry_price'))) if trade_state and trade_state.get('entry_price') is not None else None
+        close = Decimal(str(close_price)) if close_price is not None else None
+        if reached_count == 0:
+            pnl_percent = Decimal('0')
+        else:
+            # Prefer provided close_price; fall back to last_evaluated_price
+            if close is None:
+                lev = trade_state.get('last_evaluated_price')
+                close = Decimal(str(lev)) if lev is not None else None
+            if action and entry and close and entry != 0:
+                if action == 'BUY':
+                    pnl_percent = (close - entry) / entry * Decimal('100')
+                elif action == 'SELL':
+                    pnl_percent = (entry - close) / entry * Decimal('100')
+    except Exception:
+        pnl_percent = None
+
+    # Update trade status to "Closed" and persist pnl_percent when available
     updated_trade = execute_returning(
         """
         UPDATE trade
-        SET status_id = %s
+        SET status_id = %s,
+            pnl_percent = %s,
+            updated_at = NOW()
         WHERE trade_id = %s
         RETURNING trade_id, channel_id, trade_type_id, product_id,
                   action, confidence, stake, description,
                   entry_price, stop_loss, created_at, updated_at, asset_id, status_id;
         """,
-        (closed_status, trade_id)
+        (closed_status, str(pnl_percent) if pnl_percent is not None else None, trade_id)
     )
     
     if not updated_trade:
