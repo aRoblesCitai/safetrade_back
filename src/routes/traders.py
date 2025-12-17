@@ -100,7 +100,11 @@ def list_traders(event, qs, params):
             C.flag_url,
             C.name_es,
             TT.name as trader_type,
-            10 as followers,
+            (
+                SELECT COUNT(*)
+                FROM public."follower" f
+                WHERE f.trader_id = T.trader_id AND f.is_active = true
+            ) AS followers_count,
             0.10 as ROI 
         FROM public."trader" T
         LEFT JOIN public."user" U on U.user_id = T.user_id

@@ -117,7 +117,12 @@ def list_trades(event, qs, params):
             u.name || ' ' || u.last_name AS trader_fullname,
             u.nickname AS trader_nickname,
             u.avatar_url AS trader_avatar_url,
-            tt_trader.name AS trader_type_name"""
+            tt_trader.name AS trader_type_name,
+            (
+                SELECT COUNT(*)
+                FROM public."follower" f
+                WHERE f.trader_id = tr.trader_id AND f.is_active = true
+            ) AS followers_count"""
         trader_join = """
         LEFT JOIN public.channel ch ON t.channel_id = ch.channel_id
         LEFT JOIN public.trader tr ON ch.trader_id = tr.trader_id
@@ -193,10 +198,11 @@ def list_trades(event, qs, params):
                 'fullname': it.get('trader_fullname'),
                 'nickname': it.get('trader_nickname'),
                 'avatar_url': it.get('trader_avatar_url'),
-                'trader_type': it.get('trader_type_name')
+                'trader_type': it.get('trader_type_name'),
+                'followers_count': it.get('followers_count')
             }
             # Remove trader fields from root level
-            for key in ['trader_id', 'trader_fullname', 'trader_nickname', 'trader_avatar_url', 'trader_type_name']:
+            for key in ['trader_id', 'trader_fullname', 'trader_nickname', 'trader_avatar_url', 'trader_type_name', 'followers_count']:
                 it.pop(key, None)
         
         items.append(it)

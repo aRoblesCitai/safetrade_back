@@ -212,7 +212,12 @@ def get_user_following(event, qs, params):
             concat(u.name, ' ', u.last_name) AS trader_name,
             u.nickname as trader_nickname,
             tt.name as trader_type,
-            t.description as trader_bio
+            t.description as trader_bio,
+            (
+                SELECT COUNT(*)
+                FROM public."follower" f2
+                WHERE f2.trader_id = f.trader_id AND f2.is_active = true
+            ) AS followers_count
         FROM follower f
         JOIN trader t ON f.trader_id = t.trader_id
         JOIN trader_type tt ON t.trader_type_id = tt.trader_type_id

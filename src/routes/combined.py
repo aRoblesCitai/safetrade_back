@@ -90,7 +90,12 @@ def get_trade_message_by_channel(event, qs, params):
             u.name || ' ' || u.last_name AS trader_fullname,
             u.nickname AS trader_nickname,
             u.avatar_url AS trader_avatar_url,
-            tt_trader.name AS trader_type_name"""
+            tt_trader.name AS trader_type_name,
+            (
+                SELECT COUNT(*)
+                FROM public."follower" f
+                WHERE f.trader_id = tr.trader_id AND f.is_active = true
+            ) AS followers_count"""
         trader_join = """
         LEFT JOIN public.channel ch ON t.channel_id = ch.channel_id
         LEFT JOIN public.trader tr ON ch.trader_id = tr.trader_id
@@ -188,9 +193,10 @@ def get_trade_message_by_channel(event, qs, params):
                 'fullname': trade_item.get('trader_fullname'),
                 'nickname': trade_item.get('trader_nickname'),
                 'avatar_url': trade_item.get('trader_avatar_url'),
-                'trader_type': trade_item.get('trader_type_name')
+                'trader_type': trade_item.get('trader_type_name'),
+                'followers_count': trade_item.get('followers_count')
             }
-            for key in ['trader_id', 'trader_fullname', 'trader_nickname', 'trader_avatar_url']:
+            for key in ['trader_id', 'trader_fullname', 'trader_nickname', 'trader_avatar_url', 'followers_count']:
                 trade_item.pop(key, None)
         
         combined_items.append(trade_item)
