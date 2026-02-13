@@ -364,6 +364,13 @@ Resources:
               Ref: Api
             Path: /traders/{id}
             Method: PUT
+        TraderStatistics:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /trader-statistics
+            Method: GET
         DebugTables:
           Type: HttpApi
           Properties:

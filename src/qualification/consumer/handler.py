@@ -17,6 +17,7 @@ from datetime import datetime
 from typing import Dict, List, Any, Optional
 
 from db import get_connection
+from utils import compute_portfolio_impact
 
 import boto3
 
@@ -276,7 +277,7 @@ def handle_sl_hit(event: Dict[str, Any], conn, stats: Dict):
     try:
         # Get current trade state
         cursor.execute(
-            "SELECT status_id, reached_tp_count, action, entry_price FROM trade WHERE trade_id = %s",
+            "SELECT status_id, reached_tp_count, action, entry_price, stake FROM trade WHERE trade_id = %s",
             (trade_id,)
         )
         trade = cursor.fetchone()
@@ -318,17 +319,29 @@ def handle_sl_hit(event: Dict[str, Any], conn, stats: Dict):
                 elif action == 'SELL':
                     pnl_percent = (entry - price) / entry * Decimal('100')
 
+        # Compute portfolio impact based on outcome
+        stake_percent = trade[4] if len(trade) > 4 else None  # stake from query
+        stop_loss_hit = (new_status == STATUS_LOSS)  # True if SL triggered
+        
+        portfolio_impact = compute_portfolio_impact(
+            stake_percent=stake_percent,
+            pnl_percent=pnl_percent,
+            status_id=new_status,
+            stop_loss_hit=stop_loss_hit
+        )
+
         # Update trade
         cursor.execute("""
             UPDATE trade 
             SET status_id = %s,
                 last_evaluated_price = %s,
                 pnl_percent = %s,
+                portfolio_impact = %s,
                 qualified_at = COALESCE(qualified_at, NOW()),
                 updated_at = NOW()
             WHERE trade_id = %s
               AND status_id NOT IN (%s, %s, %s)
-        """, (new_status, price, pnl_percent, trade_id, STATUS_WIN, STATUS_LOSS, STATUS_CLOSED))
+        """, (new_status, price, pnl_percent, portfolio_impact, trade_id, STATUS_WIN, STATUS_LOSS, STATUS_CLOSED))
         
         if cursor.rowcount == 0:
             # print(f"Trade {trade_id} already closed, skipping")

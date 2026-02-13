@@ -107,6 +107,96 @@ def _coerce(obj):
     # Si llega algo raro, convierte a string como último recurso
     return str(obj)
 
+def compute_portfolio_impact(stake_percent: int | float | Decimal | None, 
+                             pnl_percent: Decimal | float | None,
+                             status_id: int,
+                             stop_loss_hit: bool = False) -> Decimal | None:
+    """
+    Calcula el impacto real en el portafolio del trader basándose en el resultado del trade.
+    
+    Esta función implementa un modelo de riesgo agresivo tipo "Isolated Margin":
+    - En trades ganadores: el impacto es proporcional al ROI y al stake
+    - En trades perdedores (Stop Loss): se asume PÉRDIDA TOTAL del stake asignado
+    - En trades cerrados manualmente: se calcula el impacto basado en el PnL real
+    
+    Business Rules (CRÍTICO):
+        1. Trade Ganador (Take Profit alcanzado, status_id=1):
+           Impacto = stake% * (pnl% / 100)
+           Ejemplo: stake=20%, pnl=+50% → impacto=+10% (cartera crece 10%)
+        
+        2. Trade Perdedor (Stop Loss hit, status_id=2):
+           Impacto = -stake%  (pérdida total del stake)
+           Ejemplo: stake=20% → impacto=-20% (cartera decrece 20%)
+           NOTA: No importa cuánto bajó el activo, asumimos liquidación total.
+        
+        3. Trade Cerrado Manualmente (status_id=5):
+           Impacto = stake% * (pnl% / 100)
+           Basado en el PnL real al momento del cierre.
+        
+        4. Trade Activo/Pendiente (status_id=4 u otros):
+           Impacto = None (no aplica hasta que se cierre)
+    
+    Args:
+        stake_percent: Porcentaje del portafolio asignado al trade (1-100)
+        pnl_percent: Porcentaje de ganancia/pérdida del trade (puede ser None)
+        status_id: ID del status del trade (1=Win, 2=Loss, 4=Active, 5=Closed)
+        stop_loss_hit: Si True, fuerza pérdida total del stake (override para status_id=2)
+    
+    Returns:
+        Decimal: Impacto en portafolio como porcentaje (puede ser positivo o negativo)
+        None: Si el trade no está cerrado o faltan datos necesarios
+    
+    Examples:
+        >>> compute_portfolio_impact(20, Decimal('50'), 1)  # Win: 20% stake, +50% ROI
+        Decimal('10.0000')  # Portafolio crece +10%
+        
+        >>> compute_portfolio_impact(20, Decimal('-10'), 2, stop_loss_hit=True)  # Loss (SL)
+        Decimal('-20.0000')  # Portafolio decrece -20% (pérdida total del stake)
+        
+        >>> compute_portfolio_impact(15, Decimal('5.5'), 5)  # Closed: 15% stake, +5.5% ROI
+        Decimal('0.8250')  # Portafolio crece +0.825%
+        
+        >>> compute_portfolio_impact(10, None, 4)  # Active trade
+        None  # No aplica hasta que se cierre
+    """
+    # Status IDs (basados en el código actual)
+    STATUS_WIN = 1      # Take Profit alcanzado
+    STATUS_LOSS = 2     # Stop Loss hit
+    STATUS_ACTIVE = 4   # Trade activo
+    STATUS_CLOSED = 5   # Cerrado manualmente
+    
+    # Validaciones básicas
+    if stake_percent is None or stake_percent == 0:
+        return None
+    
+    # Convertir stake a Decimal para precisión financiera
+    stake = Decimal(str(stake_percent))
+    
+    # CASO 1: Stop Loss Hit (Pérdida Total del Stake)
+    # Regla de negocio: Si toca SL, asumimos liquidación completa de la posición
+    if status_id == STATUS_LOSS or stop_loss_hit:
+        return -stake  # Pérdida total del porcentaje asignado
+    
+    # CASO 2: Trade aún Activo (no cerrado)
+    # No calculamos impacto hasta que se cierre
+    if status_id == STATUS_ACTIVE:
+        return None
+    
+    # CASO 3: Trade Ganador o Cerrado
+    # Requiere PnL para calcular impacto proporcional
+    if pnl_percent is None:
+        return None
+    
+    pnl = Decimal(str(pnl_percent))
+    
+    # Fórmula: Impacto = stake% * (pnl% / 100)
+    # Esto representa cuánto crece/decrece la cartera total
+    impact = stake * (pnl / Decimal('100'))
+    
+    # Redondear a 4 decimales (consistente con NUMERIC(9,4) en BD)
+    return impact.quantize(Decimal('0.0001'))
+
+
 def resp(status: int, data=None):
     return {
         "statusCode": status,

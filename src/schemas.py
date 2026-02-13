@@ -395,3 +395,41 @@ class GoogleNotificationPayload(BaseModel):
     """Schema for the outer Google Pub/Sub payload."""
     message: dict = Field(..., description="Contains 'data' (base64 encoded DeveloperNotification) and 'messageId'")
     subscription: str = Field(..., description="Pub/Sub subscription path")
+
+
+# ============================================
+# TRADER STATISTICS MODELS
+# ============================================
+
+class TraderStatistics(BaseModel):
+    """Schema for trader performance statistics."""
+    trader_id: int = Field(..., ge=1, description="Trader ID")
+    username: str = Field(..., max_length=100, description="Trader username")
+    period: str = Field(..., pattern="^(WEEKLY|MONTHLY|QUARTERLY|ANNUAL)$", description="Time period")
+    total_pnl_percent: Decimal = Field(..., description="Total PnL percentage (sum of all trades)")
+    total_portfolio_impact_percent: Decimal = Field(..., description="Total portfolio impact percentage across closed trades in period")
+    winning_trades: int = Field(..., ge=0, description="Number of trades with positive PnL")
+    losing_trades: int = Field(..., ge=0, description="Number of trades with negative PnL")
+    total_trades: int = Field(..., ge=0, description="Total number of closed trades")
+    avg_win_percent: Optional[Decimal] = Field(None, description="Average PnL % for winning trades")
+    avg_loss_percent: Optional[Decimal] = Field(None, description="Average PnL % for losing trades (negative value)")
+    avg_portfolio_impact_percent: Optional[Decimal] = Field(None, description="Average portfolio impact percentage across closed trades in period")
+    max_drawdown_percent: Decimal = Field(..., description="Maximum drawdown in percentage")
+    period_start: datetime = Field(..., description="Start date of the period")
+    period_end: datetime = Field(..., description="End date of the period")
+
+
+class TraderStatisticsQuery(CursorPaginationParams):
+    """Schema for trader statistics query parameters."""
+    trader_id: Optional[int] = Field(None, ge=1, description="Filter by single trader ID")
+    period: Optional[str] = Field(
+        default="MONTHLY",
+        pattern="^(WEEKLY|MONTHLY|QUARTERLY|ANNUAL)$",
+        description="Time period for statistics (WEEKLY, MONTHLY, QUARTERLY, ANNUAL)"
+    )
+    
+    @field_validator('period')
+    @classmethod
+    def uppercase_period(cls, v: Optional[str]) -> Optional[str]:
+        """Convert period to uppercase."""
+        return v.upper() if v else v

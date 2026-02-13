@@ -4,7 +4,7 @@ from utils import resp
 from db import fetch_all
 
 # Import modular routes
-from routes import trades, traders, channels, messages, users, trade_updates, combined, read_status, reference, followers
+from routes import trades, traders, channels, messages, users, trade_updates, combined, read_status, reference, followers, statistics
 
 # Import IAP services
 from services import apple_iap, google_iap, purchase_tokens
@@ -698,6 +698,49 @@ def update_trader_route(event, qs, params):
         }
     """
     return traders.update_trader(event, qs, params)
+
+@route("GET", r"/trader-statistics")
+def get_trader_statistics_route(event, qs, params):
+    """
+    GET /trader-statistics?trader_id=<int>&period=<str>&limit=<int>&after_id=<str>
+    
+    Retrieve trader performance statistics with period-based filtering.
+    
+    Query Parameters:
+        - trader_id (optional): Filter by specific trader ID
+        - period (optional): Time period for statistics (WEEKLY, MONTHLY, QUARTERLY, ANNUAL; default: MONTHLY)
+        - limit (optional): Number of results (1-100, default: 50)
+        - after_id (optional): Cursor ID for pagination (format: trader:ID)
+        - after_timestamp (optional): Cursor timestamp for pagination
+    
+    Response 200:
+        {
+            "data": [
+                {
+                    "trader_id": 1,
+                    "username": "crypto_trader",
+                    "period": "MONTHLY",
+                    "total_pnl_percent": 15.5,
+                    "total_portfolio_impact_percent": 9.3,
+                    "winning_trades": 12,
+                    "losing_trades": 3,
+                    "total_trades": 15,
+                    "avg_win_percent": 2.5,
+                    "avg_loss_percent": -1.8,
+                    "avg_portfolio_impact_percent": 0.62,
+                    "max_drawdown_percent": 5.2,
+                    "period_start": "2025-12-01T00:00:00",
+                    "period_end": "2025-12-31T23:59:59"
+                }
+            ],
+            "pagination": {
+                "limit": 50,
+                "has_more": false,
+                "next_cursor": "trader:2"
+            }
+        }
+    """
+    return statistics.get_trader_statistics(event, qs, params)
 
 # ---------- Handlers CHANNELS (delegated to routes.channels) ----------
 @route("GET", r"/channels/(?P<id>\d+)")

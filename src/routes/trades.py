@@ -1,6 +1,6 @@
 """Trade endpoints for SafeTrade API."""
 from db import fetch_one, fetch_all, execute_returning, execute, _get_conn
-from utils import resp, parse_body, validate_query_params, validate_body
+from utils import resp, parse_body, validate_query_params, validate_body, compute_portfolio_impact
 from schemas import TradeCreate, TradeUpdate, TradeListQuery, TakeProfit
 from services.auth_service import get_user_id_from_token, verify_channel_ownership
 from services.trade_service import get_enriched_trade
@@ -413,30 +413,23 @@ def close_trade(event, qs, params):
         403: User does not own this trade
         400: Trade already closed or invalid status
     """
-    print(f"🔍 PATCH /trade/{{id}}/close - Iniciando cierre de trade")
     
     try:
         trade_id = int(params["id"])
-        print(f"   Trade ID: {trade_id}")
     except (KeyError, ValueError) as e:
-        print(f"❌ Error parseando trade_id: {e}")
         return resp(400, {"message": "Invalid trade_id"})
     
     # Extract user_id from Cognito token
-    print(f"   Extrayendo user_id del token...")
     user_id = get_user_id_from_token(event)
     if not user_id:
-        print(f"❌ No se encontró user_id en el token")
         return resp(401, {"message": "Usuario no autenticado o no encontrado"})
     
-    print(f"   User ID: {user_id}")
     
     # Parse optional body data
     try:
         body = parse_body(event)
         close_price = body.get("close_price") if body else None
         notes = body.get("notes", "Manually closed by trader") if body else "Manually closed by trader"
-        print(f"   Close price: {close_price}, Notes: {notes}")
     except Exception as e:
         print(f"⚠️ Error parseando body: {e}")
         close_price = None
@@ -481,7 +474,7 @@ def close_trade(event, qs, params):
     # Fetch data needed for PnL calculation
     trade_state = fetch_one(
         """
-        SELECT action, entry_price, reached_tp_count, last_evaluated_price
+        SELECT action, entry_price, reached_tp_count, last_evaluated_price, stake
         FROM trade
         WHERE trade_id = %s
         """,
@@ -496,7 +489,15 @@ def close_trade(event, qs, params):
         action = str(trade_state.get('action')).upper() if trade_state and trade_state.get('action') else None
         entry = Decimal(str(trade_state.get('entry_price'))) if trade_state and trade_state.get('entry_price') is not None else None
         close = Decimal(str(close_price)) if close_price is not None else None
-        if reached_count == 0:
+        
+        # If close_price is provided, calculate PnL regardless of reached_tp_count
+        if close is not None and action and entry and entry != 0:
+            if action == 'BUY':
+                pnl_percent = (close - entry) / entry * Decimal('100')
+            elif action == 'SELL':
+                pnl_percent = (entry - close) / entry * Decimal('100')
+        elif reached_count == 0:
+            # No TPs reached and no close_price provided
             pnl_percent = Decimal('0')
         else:
             # Prefer provided close_price; fall back to last_evaluated_price
@@ -511,19 +512,37 @@ def close_trade(event, qs, params):
     except Exception:
         pnl_percent = None
 
-    # Update trade status to "Closed" and persist pnl_percent when available
+    # Fetch stake to compute portfolio_impact
+    stake_percent = trade_state.get('stake') if trade_state else None
+    
+    # Compute portfolio impact (closed manually = status 5)
+    portfolio_impact = compute_portfolio_impact(
+        stake_percent=stake_percent,
+        pnl_percent=pnl_percent,
+        status_id=closed_status,  # 5 = CLOSED
+        stop_loss_hit=False  # Manual close, not SL
+    )
+    print(f"   💼 Portfolio impact calculado: {portfolio_impact}%")
+
+    # Update trade status to "Closed" and persist pnl_percent + portfolio_impact
     updated_trade = execute_returning(
         """
         UPDATE trade
         SET status_id = %s,
             pnl_percent = %s,
-            updated_at = NOW()
+            portfolio_impact = %s
         WHERE trade_id = %s
         RETURNING trade_id, channel_id, trade_type_id, product_id,
                   action, confidence, stake, description,
-                  entry_price, stop_loss, created_at, updated_at, asset_id, status_id;
+                  entry_price, stop_loss, created_at, updated_at, asset_id, status_id,
+                  pnl_percent, portfolio_impact;
         """,
-        (closed_status, str(pnl_percent) if pnl_percent is not None else None, trade_id)
+        (
+            closed_status,
+            str(pnl_percent) if pnl_percent is not None else None,
+            str(portfolio_impact) if portfolio_impact is not None else None,
+            trade_id
+        )
     )
     
     if not updated_trade:
@@ -551,7 +570,9 @@ def close_trade(event, qs, params):
         "closed_manually": True,
         "close_price": close_price,
         "notes": notes,
-        "closed_at": updated_trade.get('updated_at').isoformat() if updated_trade.get('updated_at') else None
+        "closed_at": updated_trade.get('updated_at').isoformat() if updated_trade.get('updated_at') else None,
+        "portfolio_impact": str(portfolio_impact) if portfolio_impact is not None else None
     }
     
     return resp(200, response_data)
+

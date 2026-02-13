@@ -2,17 +2,59 @@
   "info": {
     "name": "SafeTrade API",
     "_postman_id": "safetrade-api-v1",
-    "description": "Complete API collection for SafeTrade trading platform",
+    "description": "Complete API collection for SafeTrade trading platform.\n\nChangelog (2025-12-17):\n- Added GET /trader-statistics endpoint with period filters (WEEKLY, MONTHLY, QUARTERLY, ANNUAL), pagination and max drawdown metric.\n- Fixed collection baseUrl to include /dev stage.\n- Added collection-level Bearer auth; set {{idToken}} with Cognito IdToken.\n- Stats uses trader nickname for display (from users.nickname).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "https://rrmbdjqcnb.execute-api.us-east-1.amazonaws.com",
+      "value": "https://rrmbdjqcnb.execute-api.us-east-1.amazonaws.com/dev",
+      "type": "string"
+    },
+    {
+      "key": "idToken",
+      "value": "PASTE_ID_TOKEN",
       "type": "string"
     }
   ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{idToken}}",
+        "type": "string"
+      }
+    ]
+  },
   "item": [
+    {
+      "name": "Statistics",
+      "item": [
+        {
+          "name": "Trader Statistics",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{idToken}}" }
+            ],
+            "description": "Returns aggregated performance metrics per trader for the selected period.\n\nQuery params:\n- trader_id (optional): filter a single trader\n- period: WEEKLY|MONTHLY|QUARTERLY|ANNUAL (default: MONTHLY)\n- limit: 1-100 (default: 50)\n- after_id (optional): cursor for pagination (format: trader:123)\n- after_timestamp (optional): ISO8601 timestamp cursor\n\nResponse shape:\n{ data: TraderStatistics[], pagination: { limit, has_more, next_cursor? } }\n\nNotes:\n- Uses user nickname as display name\n- Includes max_drawdown_percent computed from pnl_percent series\n- Only closed trades with non-null pnl_percent are considered",
+            "url": {
+              "raw": "{{baseUrl}}/trader-statistics?limit=50&period=MONTHLY",
+              "host": ["{{baseUrl}}"],
+              "path": ["trader-statistics"],
+              "query": [
+                { "key": "limit", "value": "50", "description": "Max results (default: 50, max: 100)" },
+                { "key": "period", "value": "MONTHLY", "description": "WEEKLY|MONTHLY|QUARTERLY|ANNUAL" },
+                { "key": "trader_id", "value": "2", "disabled": true, "description": "Filter by trader id" },
+                { "key": "after_id", "value": "trader:123", "disabled": true, "description": "Pagination cursor" },
+                { "key": "after_timestamp", "value": "2025-12-01T00:00:00Z", "disabled": true, "description": "ISO8601 cursor" }
+              ]
+            }
+          }
+        }
+      ]
+    },
     {
       "name": "Users",
       "item": [
